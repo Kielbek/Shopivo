@@ -2,17 +2,22 @@
 {%- elsif catalog.category_name -%}{%- assign heading = catalog.category_name -%}
 {%- elsif catalog.q != blank -%}{%- assign heading = 'Wyniki wyszukiwania' -%}
 {%- else -%}{%- assign heading = section.settings.title -%}{%- endif -%}
-<nav class="district-category-rail" aria-label="Kategorie produktów"><a href="/produkty">WSZYSTKIE</a>{% for c in shop.categories %}<a href="/kategoria/{{ c.slug }}"{% if c.slug == catalog.category %} aria-current="page"{% endif %}>{{ c.name | upcase }}</a>{% endfor %}<a href="/produkty?promocje=tak">WYPRZEDAŻ</a></nav><div class="studio-catalog-hero">{% for c in shop.all_categories %}{% if c.slug == catalog.category and c.image %}<img src="{{ c.image | image_url: 'w1200' }}" alt="" loading="eager">{% endif %}{% endfor %}<div>{% render 'page-title', text: heading %}{% if catalog.q != blank %}<p>Wyniki dla: „{{ catalog.q }}”</p>{% endif %}</div></div>
-<button type="button" class="pill vm-light studio-filter-button" data-studio-filter aria-controls="studioFilters" aria-expanded="false">FILTRUJ</button>
+<nav class="district-category-rail" aria-label="Kategorie produktów"><a href="/produkty">WSZYSTKIE</a>{% for c in shop.categories %}<a href="/kategoria/{{ c.slug }}"{% if c.slug == catalog.category %} aria-current="page"{% endif %}>{{ c.name | upcase }}</a>{% endfor %}<a href="/produkty?promocje=tak">WYPRZEDAŻ</a></nav><div class="studio-catalog-hero" data-shop-region="catalog-heading">{% for c in shop.all_categories %}{% if c.slug == catalog.category and c.image %}<img src="{{ c.image | image_url: 'w1200' }}" alt="" loading="eager">{% endif %}{% endfor %}<div>{% render 'page-title', text: heading %}{% if catalog.q != blank %}<p>Wyniki dla: „{{ catalog.q }}”</p>{% endif %}</div></div>
+<button type="button" class="pill vm-light studio-filter-button" data-studio-filter aria-controls="district-filters" aria-haspopup="dialog" aria-expanded="false">Filtry i sortowanie</button>
+<dialog id="district-filters" aria-labelledby="district-filter-title">
+<header><h2 id="district-filter-title">Filtry i sortowanie</h2>
+<button type="button" aria-label="Zamknij filtry" data-filter-close>×</button></header>
 <form action="/produkty" method="get" id="studioFilters" class="catalog-filters" role="search" data-shop-filter>
 <label class="studio-sale-filter"><input type="checkbox" name="promocje" value="tak"{% if catalog.sale %} checked{% endif %}> Tylko promocje</label>
 <input class="field" name="q" type="search" value="{{ catalog.q }}" placeholder="{{ section.settings.search_placeholder }}" aria-label="{{ section.settings.search_placeholder }}" maxlength="100">
 {%- assign shown_sort = catalog.sort | default: catalog.default_sort -%}
-<select class="field" name="kategoria" aria-label="Kategoria"><option value="">Wszystkie</option>{% for c in shop.categories %}<option value="{{ c.slug }}"{% if c.slug == catalog.category %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+<select class="field" name="kategoria" aria-label="Kategoria"><option value="">Wszystkie</option>{% for c in shop.all_categories %}<option value="{{ c.slug }}"{% if c.slug == catalog.category %} selected{% endif %}>{% if c.depth > 0 %}— {% endif %}{{ c.name }}</option>{% endfor %}</select>
 <select class="field" name="sort" aria-label="Sortowanie"><option value="NEWEST"{% if shown_sort == 'NEWEST' %} selected{% endif %}>Najnowsze</option><option value="BESTSELLERS"{% if shown_sort == 'BESTSELLERS' %} selected{% endif %}>Najpopularniejsze</option><option value="PRICE_ASC"{% if shown_sort == 'PRICE_ASC' %} selected{% endif %}>Cena rosnąco</option><option value="PRICE_DESC"{% if shown_sort == 'PRICE_DESC' %} selected{% endif %}>Cena malejąco</option><option value="NAME"{% if shown_sort == 'NAME' %} selected{% endif %}>Nazwa A–Z</option>{% if catalog.sale %}<option value="DISCOUNT"{% if shown_sort == 'DISCOUNT' %} selected{% endif %}>Największa obniżka</option>{% endif %}</select>
-<button type="submit" class="pill">Pokaż</button>
+
 {% render 'shop-catalog-filters', catalog: catalog %}
+<button type="submit" class="pill">Pokaż produkty</button>
 </form>
+</dialog>
 <div data-shop-region="results">
 <div class="studio-chips">{% if catalog.q != blank %}<span>Szukasz: {{ catalog.q }}</span>{% endif %}{% if catalog.category_name %}<span>{{ catalog.category_name }}</span>{% endif %}{% if catalog.sale %}<span>Promocje</span>{% endif %}{% if catalog.sort != blank %}<span>Sortowanie aktywne</span>{% endif %}{% if catalog.q != blank or catalog.category_name or catalog.sale or catalog.sort != blank %}<a href="/produkty">Wyczyść wszystkie ×</a>{% endif %}</div><p class="tiny vm-count" aria-live="polite">Znaleziono: {{ catalog.total }}</p>
 {%- if catalog.items.size > 0 %}

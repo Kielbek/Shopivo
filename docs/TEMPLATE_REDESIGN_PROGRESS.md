@@ -4,19 +4,19 @@ Baza 0a6d35c. W katalogu roboczym nie było niedokończonych zmian. Commit eeb7a
 
 | Etap | AutoMoto | District | Velmira | Nordivo | Lullora | Bawiloo |
 |---|---|---|---|---|---|---|
-| Kierunek i grafiki | ✓ | | | | | |
-| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | | | | | |
-| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | | | | | |
-| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | | | | | |
-| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | | | | | |
-| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | | | | | |
-| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | | | | | |
-| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | | | | | |
-| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | | | | | |
-| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | | | | | |
-| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | | | | | |
-| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | | | | | |
-| Commit ukończonego szablonu | ✓ | | | | | |
+| Kierunek i grafiki | ✓ | ✓ | | | | |
+| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | ✓ | | | | |
+| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | ✓ | | | | |
+| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | ✓ | | | | |
+| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | ✓ | | | | |
+| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | ✓ | | | | |
+| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | ✓ | | | | |
+| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | ✓ | | | | |
+| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | ✓ | | | | |
+| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | ✓ | | | | |
+| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | ✓ | | | | |
+| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | ✓ | | | | |
+| Commit ukończonego szablonu | ✓ | ✓ | | | | |
 
 Szerokości dla każdego widoku w px: 1920, 1536, 1440, 1366, 1280, 1024, 820, 768, 430, 390, 375, 360, 320. Test samego renderowania nie zamyka testów interakcji.
 
@@ -83,3 +83,15 @@ Przejrzano publiczne karty Prestige, Impact, Dawn, Pipeline, Warehouse i Impulse
 - [x] Chromium z dotykiem, logowanie, rejestracja i checkout przy 390 i 320 px. Po zmniejszeniu wysokości do 340 px pole e-mail pozostaje dostępne. To symulacja klawiatury.
 - [x] Playwright 15/15, storefront 155/155, runtime 4/4, template:check, Maven 91 zaliczonych i jeden pominięty test S3. Dodatkowo 18/18 testów integracyjnych z PostgreSQL i Redis.
 - ✓ oznacza realizację w zakresie opisanych testów lokalnych. Bez fizycznych urządzeń, produkcyjnych płatności i rzeczywistego logowania u zewnętrznych operatorów. Zrzuty w /workspace/AutoMoto-widoki.zip.
+
+## District 2.7.0
+
+- [x] Lokalny stan odniesienia z szablonu sprzed zmian. 34 widoki przed zmianami. Dane przykładowe wyłącznie w zewnętrznym środowisku testowym.
+- [x] Zdjęcie kampanii w WebP 640, 960 i 1536 px. Ustawienia zdjęcia, opisu, hasła i linku w Studio. Trzy konfigurowalne listy produktów z pominięciem pustych grup, wpisy blogowe, FAQ i edycja znaku sklepu. Własne menu i menu panelu. Widoczne nazwy, ceny, dostępność, rekomendacje i Omnibus.
+- [x] Dialog filtrów, sterowanie klawiaturą i dotykiem, fokus po zamknięciu, podkategorie w selektorze, powiększenie, zmiana zdjęć strzałkami i gestem. Test 37 kategorii, długiego szyldu i dostępu do ostatniego linku, wyłączonych kont, FAQ, bloga i powiadomień. Katalog 1253 pozycji, promocje, premiery, warianty, niedostępność, brak wyników.
+- [x] Panele koszyka i ulubionych, puste listy, rabat, karta, odbiór, checkout, potwierdzenie i status. Konto, logowanie i pozostałe formularze, zwroty, reklamacja z walidacją i historią. Zrzuty kart punktowych z saldem, nagrodami i wersją EN/EUR. jsQR odczytał oczekiwaną treść w 39 z 39 prób. Sprawdzono zmianę języka i waluty w aktywnych filtrach.
+- [x] Widoki treści, blog i artykuł, FAQ, kontakt, regulamin, o nas, potwierdzenie i wypis z newslettera, formularz opinii i 404. Usunięta przykładowa treść FAQ ze stron z treścią. Własne pytania z panelu pod /faq.
+- [x] Chromium, 13 szerokości dla podstawowego zestawu 34 widoków. Galeria /workspace/District-widoki.zip zawiera 60 widoków i stanów, 240 pełnych zrzutów po zmianach, 136 przed i 5 z testów rzeczywistej aplikacji. Archiwum zweryfikowane. Dodatkowe stany nie mają kompletu zrzutów porównawczych.
+- [x] Studio i zakup na lokalnym Spring, PostgreSQL, Redis i Mailpit. Zapis szkicu bez zmiany na żywo, publikacja kampanii, zamówienie z przelewem, potwierdzenia po obu stronach, magazyn 10 → 9. Playwright 3/3 oraz runtime 15/15, testy storefront 155/155, runtime Node 4/4 i kontrakt szablonów. Opis siatki zaktualizowany w rejestrze, panelu i na stronie platformy.
+- Granice testów jak w AutoMoto. Wiele stanów wymuszono danymi testowymi lub odpowiedziami lokalnego API. Nie testowano zewnętrznych operatorów na żywo. Przewijanie gestem sprawdzone przy 390 px, klawiatura z ograniczoną wysokością przy 320 i 390 px.
+- [x] Maven Tests run: 92, Failures: 0, Errors: 0, Skipped: 1

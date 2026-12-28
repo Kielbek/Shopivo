@@ -1,27 +1,34 @@
 import { expect, test } from '@playwright/test';
 import { PanelApi, publishedStore } from './support/store-api';
 
-test('AutoMoto publikuje tytuł banera ze Studio w sklepie klienta', async ({ page, browser }) => {
+const campaigns = [
+  { code: 'AUTOMOTO', name: 'AutoMoto', product: 'Filtr oleju z uszczelką', heading: '.am-intro h1',
+    section: 'AutoMoto', label: 'Tytuł banera', title: 'Wszystko do serwisu auta' },
+  { code: 'DISTRICTSTUDIO', name: 'District', product: 'Kurtka z denimu', heading: '.district-cover p',
+    section: 'DISTRICT — katalog startowy', label: 'Hasło kampanii', title: 'Wiosenna kolekcja' },
+];
+
+for (const campaign of campaigns) test(`${campaign.name} publikuje hasło ze Studio w sklepie klienta`, async ({ page, browser }) => {
   const api = new PanelApi(page.request);
-  const store = await publishedStore(api, { name: 'Filtr oleju z uszczelką', priceMinor: 5990 });
+  const store = await publishedStore(api, { name: campaign.product, priceMinor: 5990 });
   const base = `/tenants/${store.tenant}`;
   const theme = await api.send<{ state: { version: number } }>('GET', base + '/theme');
-  await api.send('PUT', base + '/theme', { code: 'AUTOMOTO', version: theme.state.version });
+  await api.send('PUT', base + '/theme', { code: campaign.code, version: theme.state.version });
   await api.send('POST', base + '/theme/publish', {});
 
   const shop = await browser.newPage({ locale: 'pl-PL' });
   try {
     const url = `http://${store.host}:${process.env['E2E_STOREFRONT_PORT'] ?? '4000'}/`;
-    const heading = shop.locator('.am-intro h1');
+    const heading = shop.locator(campaign.heading);
     await shop.goto(url);
     await expect(heading).toBeVisible();
-    const original = await heading.innerText();
+    const original = await heading.textContent();
 
     await page.goto(`/sklep/${store.tenant}/edytor-wygladu`);
-    await page.locator('.te-row button').filter({ hasText: 'AutoMoto' }).first().click();
-    const title = 'Wszystko do serwisu auta';
+    await page.locator('.te-row button').filter({ hasText: campaign.section }).first().click();
+    const title = campaign.title;
     const saved = page.waitForResponse(r => r.url().endsWith('/template/draft') && r.request().method() === 'PUT');
-    await page.getByLabel('Tytuł banera', { exact: true }).fill(title);
+    await page.getByLabel(campaign.label, { exact: true }).fill(title);
     expect((await saved).ok()).toBeTruthy();
     await shop.reload();
     await expect(heading).toHaveText(original);

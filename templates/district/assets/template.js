@@ -67,13 +67,14 @@
       }
     }
     tabs.forEach((tab) => tab.addEventListener('click', () => {
-      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      tabs.forEach(t => { t.tabIndex = t === tab ? 0 : -1; t.setAttribute('aria-selected', String(t === tab)); });
       tracks.forEach((t) => { t.hidden = t.dataset.track !== tab.dataset.tab; t.style.transform = ''; });
       offset = 0;
       move(0);
     }));
     section.querySelector('.tabs')?.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      if (!tabs.length || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+      e.preventDefault();
       const i = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
       const target = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
       target.focus();
@@ -157,10 +158,39 @@
       const dialog = gallery.querySelector('[data-studio-lightbox]');
       const large = gallery.querySelector('[data-studio-large]');
       if (!main || !dialog || !large) return;
-      gallery.querySelectorAll('[data-studio-thumb]').forEach(thumb => thumb.addEventListener('click', () => {
-        main.src = thumb.dataset.src; main.alt = thumb.dataset.alt || '';
-        gallery.querySelectorAll('[data-studio-thumb]').forEach(t => t.setAttribute('aria-pressed', String(t === thumb)));
+      const thumbs = [...gallery.querySelectorAll('[data-studio-thumb]')];
+      const move = direction => {
+        const active = thumbs.findIndex(t => t.getAttribute('aria-pressed') === 'true');
+        const index = (Math.max(0, active) + direction + thumbs.length) % thumbs.length;
+        thumbs[index].click();
+      };
+      thumbs.forEach(thumb => thumb.addEventListener('click', () => {
+        main.src = thumb.dataset.src;
+        main.alt = thumb.dataset.alt || '';
+        thumbs.forEach(t => t.setAttribute('aria-pressed', String(t === thumb)));
+        if (dialog.open) { large.src = main.src; large.alt = main.alt; }
       }));
+      if (thumbs.length > 1) {
+        gallery.addEventListener('keydown', event => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          move(event.key === 'ArrowLeft' ? -1 : 1);
+          if (thumbs.includes(event.target)) thumbs.find(t => t.getAttribute('aria-pressed') === 'true')?.focus();
+        });
+        for (const target of [zoom,large]) {
+          let start;
+          target?.addEventListener('touchstart', event => {
+            start = event.touches.length === 1 ? event.touches[0] : null;
+          }, { passive:true });
+          target?.addEventListener('touchend', event => {
+            if (!start || event.touches.length) return;
+            const dx = event.changedTouches[0].clientX - start.clientX;
+            const dy = event.changedTouches[0].clientY - start.clientY;
+            start = null;
+            if (Math.abs(dx) > Math.max(50, Math.abs(dy)*1.5)) move(dx < 0 ? 1 : -1);
+          }, { passive:true });
+        }
+      }
       zoom?.addEventListener('click', () => {
         large.src = main.currentSrc || main.src; large.alt = main.alt;
         if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -184,11 +214,23 @@
     });
     root.querySelectorAll('[data-studio-filter]').forEach(button => {
       if (button.dataset.studioReady) return;
-      const form = document.getElementById(button.getAttribute('aria-controls')); if (!form) return;
-      button.dataset.studioReady = '1'; form.dataset.studioEnhanced = '1'; if(location.hash==='#filtry')button.setAttribute('aria-expanded','true');
-      const close = () => button.setAttribute('aria-expanded','false');
-      button.addEventListener('click', () => button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded') !== 'true')));
-      form.addEventListener('submit',close); mobile.addEventListener('change',close);
+      const panel = document.getElementById(button.getAttribute('aria-controls'));
+      if (!panel) return;
+      button.dataset.studioReady = '1';
+      const open = () => {
+        panel.showModal();
+        button.setAttribute('aria-expanded', 'true');
+      };
+      button.addEventListener('click', open);
+      panel.querySelector('[data-filter-close]').addEventListener('click', () => panel.close());
+      panel.addEventListener('submit', () => panel.close());
+      panel.addEventListener('close', () => button.setAttribute('aria-expanded', 'false'));
+      panel.addEventListener('click', event => {
+        if (event.target !== panel) return;
+        const rect = panel.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientY < rect.top) panel.close();
+      });
+      if (location.hash === '#filtry') open();
     });
     root.querySelectorAll('[data-studio-mobile-buy]').forEach(bar => {
       if (bar.dataset.studioReady) return;
@@ -204,7 +246,6 @@
     if (e.key !== 'Escape') return;
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls')); if(form){closeSearch(button,form);button.focus();}});
     document.querySelectorAll('.studio-mega[open]').forEach(el => {el.open=false;el.querySelector('summary')?.focus();});
-    document.querySelectorAll('[data-studio-filter][aria-expanded=true]').forEach(el => {el.setAttribute('aria-expanded','false');el.focus();});
   });
   document.addEventListener('click', e => {
     if (!(e.target instanceof Element)) return;

@@ -1,9 +1,185 @@
 <section class="district-home-grid" id="products">
 <nav class="district-category-rail" aria-label="Kategorie produktów"><a href="/produkty" aria-current="page">WSZYSTKIE</a>{% for c in shop.categories %}<a href="{{ c.url | link }}">{{ c.name | upcase }}</a>{% endfor %}<a href="/produkty?promocje=tak">WYPRZEDAŻ</a></nav>
-<div class="district-index-label"><h1{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h1><a href="/produkty">KATALOG ↗</a></div>
-{% render 'product-grid', products: section.settings.products.items %}
-<a class="district-index-more pill" href="/produkty#filtry">FILTRUJ</a>
+{% assign photo = section.settings.campaign %}
+{% if photo %}
+<div class="district-cover">
+  <img src="{{ photo | image_url: 'w1200' }}" alt="{{ section.settings.alt }}"
+    {% if photo.srcset %}srcset="{{ photo.srcset }}" sizes="100vw"{% endif %}
+    fetchpriority="high"{{ section | edit: 'campaign' }}>
+  <div>
+    {% if section.settings.headline != blank %}<p{{ section | edit: 'headline' }}>{{ section.settings.headline }}</p>{% endif %}
+    {% if section.settings.label != blank and section.settings.destination != blank %}
+      <a href="{{ section.settings.destination | link }}"{{ section | edit: 'label' }}>{{ section.settings.label }} <span aria-hidden="true">↗</span></a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+<div class="district-index-label">
+  <h1{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h1>
+  <a href="/produkty">Katalog ↗</a>
+</div>
+{% assign groups = 'products,best,sale' | split: ',' %}
+{% assign count = 0 %}
+{% for key in groups %}
+  {% if section.settings[key].items.size > 0 %}{% assign count = count | plus: 1 %}{% endif %}
+{% endfor %}
+{% if count > 0 %}
+<div data-product-tabs>
+  {% if count > 1 %}
+    <div class="tabs district-collections" role="tablist" aria-label="Kolekcje">
+      {% assign active = true %}
+      {% for key in groups %}
+        {% if section.settings[key].items.size > 0 %}
+          {% assign label = key | append: '_label' %}
+          <button type="button" role="tab" data-tab="{{ key }}" id="tab-{{ section.id }}-{{ key }}"
+            aria-selected="{{ active }}" tabindex="{% if active %}0{% else %}-1{% endif %}"
+            aria-controls="list-{{ section.id }}-{{ key }}"{{ section | edit: label }}>{{ section.settings[label] }}</button>
+          {% assign active = false %}
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% assign active = true %}
+  {% for key in groups %}
+    {% assign items = section.settings[key].items %}
+    {% if items.size > 0 %}
+      <div id="list-{{ section.id }}-{{ key }}" data-track="{{ key }}"
+        {% if count > 1 %}role="tabpanel" aria-labelledby="tab-{{ section.id }}-{{ key }}"{% endif %}
+        {% unless active %}hidden{% endunless %}>
+        {% render 'product-grid', products: items %}
+      </div>
+      {% assign active = false %}
+    {% endif %}
+  {% endfor %}
+</div>
+<a class="district-index-more pill" href="/produkty"{{ section | edit: 'more' }}>{{ section.settings.more }} ↗</a>
+{% else %}
+  {% render 'product-grid', products: section.settings.products.items %}
+{% endif %}
+{% if section.posts.size > 0 %}
+  <div class="district-index-label">
+    <h2{{ section | edit: 'journal' }}>{{ section.settings.journal }}</h2>
+    <a href="/blog">Wszystkie wpisy ↗</a>
+  </div>
+  <div class="district-journal">
+    {% for post in section.posts %}{% render 'shop-post-card', post: post, heading: 'h3' %}{% endfor %}
+  </div>
+{% endif %}
+{% if shop.faq_url %}<a class="district-help-link" href="{{ shop.faq_url }}"{{ section | edit: 'help' }}>{{ section.settings.help }} ↗</a>{% endif %}
 </section>
 {% schema %}
-{"name":"DISTRICT — katalog startowy","settings":[{"id":"heading","type":"text","label":"Tytuł kolekcji","default":"DROP 001 / COLLECTION","max":60},{"id":"products","type":"product_list","label":"Produkty","default":{"source":"newest","count":12}}]}
+{
+  "name": "DISTRICT — katalog startowy",
+  "settings": [
+    {
+      "id": "heading",
+      "type": "text",
+      "label": "Tytuł kolekcji",
+      "default": "DROP 001 / COLLECTION",
+      "max": 60
+    },
+    {
+      "id": "products",
+      "type": "product_list",
+      "label": "Produkty",
+      "default": {
+        "source": "newest",
+        "count": 12
+      }
+    },
+    {
+      "type": "image",
+      "id": "campaign",
+      "label": "Zdjęcie otwierające"
+    },
+    {
+      "type": "text",
+      "id": "alt",
+      "label": "Opis zdjęcia",
+      "default": "",
+      "max": 160
+    },
+    {
+      "type": "text",
+      "id": "headline",
+      "label": "Hasło kampanii",
+      "default": "",
+      "max": 65
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Tekst odnośnika",
+      "default": "Zobacz kolekcję",
+      "max": 45
+    },
+    {
+      "type": "url",
+      "id": "destination",
+      "label": "Link kampanii",
+      "default": "/produkty"
+    },
+    {
+      "type": "text",
+      "label": "Nazwa pierwszej zakładki",
+      "id": "products_label",
+      "default": "Nowości",
+      "max": 50
+    },
+    {
+      "type": "text",
+      "label": "Nazwa drugiej zakładki",
+      "id": "best_label",
+      "default": "Bestsellery",
+      "max": 50
+    },
+    {
+      "type": "text",
+      "label": "Nazwa trzeciej zakładki",
+      "id": "sale_label",
+      "default": "Promocje",
+      "max": 50
+    },
+    {
+      "type": "text",
+      "label": "Link do katalogu",
+      "id": "more",
+      "default": "Cała kolekcja",
+      "max": 50
+    },
+    {
+      "type": "text",
+      "label": "Tytuł sekcji z wpisami",
+      "id": "journal",
+      "default": "Magazyn",
+      "max": 50
+    },
+    {
+      "type": "text",
+      "label": "Link do FAQ",
+      "id": "help",
+      "default": "Pytania i odpowiedzi",
+      "max": 50
+    },
+    {
+      "type": "product_list",
+      "id": "best",
+      "label": "Bestsellery",
+      "default": {
+        "source": "bestsellers",
+        "count": 4
+      }
+    },
+    {
+      "type": "product_list",
+      "id": "sale",
+      "label": "Promocje",
+      "default": {
+        "source": "sale",
+        "count": 4
+      }
+    }
+  ],
+  "blog_posts": 3
+}
 {% endschema %}

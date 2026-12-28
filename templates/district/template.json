@@ -1,8 +1,8 @@
 {
   "code": "DISTRICTSTUDIO",
   "name": "DISTRICT / 02 — Grid edition",
-  "version": "2.6.3",
-  "description": "Katalog fotograficzny streetwear. Centralne menu, siatka 6/4/2, typografia condensed i minimalistyczny koszyk.",
+  "version": "2.7.0",
+  "description": "Katalog fotograficzny streetwear. Centralne menu, siatka 4/3/2, edytowalna kampania i minimalistyczny koszyk.",
   "industries": [],
   "source": "DISTRICT / adaptacja Shopivo v2",
   "styles": ["component-base.css", "styles.css", "components.css"],

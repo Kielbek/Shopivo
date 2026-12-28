@@ -31,7 +31,7 @@ export interface LandingTemplate { code: string; name: string; description: stri
 export const TEMPLATES: LandingTemplate[] = [
   { code: 'automoto', name: 'AutoMoto — części i akcesoria', description: 'Klasyczny sklep motoryzacyjny, wyszukiwarka, kategorie, czytelne karty produktów, responsywny proces zakupu.' },
   { code: 'bawiloo', name: 'Bawiloo', description: 'Radosny, jasny sklep z zabawkami: złoty nagłówek, kategorie ze zdjęciami bez tła, slider promocji i ilustrowane korzyści.' },
-  { code: 'districtstudio', name: 'DISTRICT / 02 — Grid edition', description: 'Katalog fotograficzny streetwear. Centralne menu, siatka 6/4/2, typografia condensed i minimalistyczny koszyk.' },
+  { code: 'districtstudio', name: 'DISTRICT / 02 — Grid edition', description: 'Katalog fotograficzny streetwear. Centralne menu, siatka 4/3/2, edytowalna kampania i minimalistyczny koszyk.' },
   { code: 'lullora', name: 'Lullora', description: 'Jasny sklep dla rodziców i maluszków: zieleń i mięta, zdjęcie z wycięciami, katalog z filtrem kategorii na stronie głównej, osobne widoki sklepu.' },
   { code: 'nordivo', name: 'Nordivo', description: 'Jasny sklep meblowy: zdjęcie aranżacji z cenami produktów, karuzela nowości, katalog z filtrem kategorii, slider zestawów i redakcyjny newsletter.' },
   { code: 'velmira', name: 'Velmira', description: 'Spokojny, premium sklep z kosmetykami: szałwiowa zieleń, duży slider, karuzela produktów z zakładkami, rytuały krok po kroku i FAQ.' },
@@ -974,7 +974,7 @@ export const TEMPLATE_DETAILS: Record<string, { style: string; industries: strin
   bawiloo: { style: 'Radosny', industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'],
     features: ['Jasny, złoty wygląd', 'Kategorie ze zdjęciami bez tła i slider promocji', 'Ilustrowane ikony korzyści'] },
   districtstudio: { style: 'Minimalistyczny', industries: ['FASHION', 'FOOTWEAR'],
-    features: ['Fotograficzna siatka 6/4/2 kolumny z opisem po najechaniu', 'Odliczanie do premiery (dropu) na stronie głównej', 'Centralne menu i kompaktowy koszyk'] },
+    features: ['Siatka 4/3/2 z widocznymi nazwami i cenami', 'Edytowalna kampania i zakładki kolekcji', 'Centralne menu i kompaktowy koszyk'] },
   lullora: { style: 'Delikatny', industries: ['KIDS', 'TOYS', 'COSMETICS', 'GIFTS'],
     features: ['Zdjęcie z wycięciami i kafelki pod banerem', 'Katalog z filtrem kategorii na stronie głównej', 'Spójne widoki koszyka, konta i zamówienia'] },
   nordivo: { style: 'Minimalistyczny', industries: ['FURNITURE', 'HOME', 'GARDEN', 'HANDMADE'],

@@ -26,7 +26,7 @@ export const THEME_META: Record<string, ThemeMeta> = {
     features: ['Wyszukiwarka i kategorie części na stronie głównej', 'Czytelne karty produktów z ceną i dostępnością', 'Responsywny koszyk i proces zakupu'] },
   DISTRICTSTUDIO: { summary: 'Modowa siatka zdjęć, kompaktowe menu i odliczanie do premiery kolekcji.',
     industries: ['FASHION', 'FOOTWEAR'], style: 'minimal',
-    features: ['Fotograficzna siatka 6/4/2 kolumny z opisem po najechaniu', 'Odliczanie do premiery (dropu) na stronie głównej', 'Centralne menu, kompaktowy koszyk i dolne skróty na telefonie'] },
+    features: ['Siatka 4/3/2 z widocznymi nazwami i cenami', 'Edytowalna kampania i zakładki kolekcji', 'Centralne menu, kompaktowy koszyk i dolne skróty na telefonie'] },
   LULLORA: { summary: 'Pastelowe banery, wyróżnione kolekcje i katalog artykułów dziecięcych.',
     industries: ['KIDS', 'TOYS', 'COSMETICS', 'GIFTS'], style: 'colorful',
     features: ['Zdjęcie z wycięciami i kafelki pod banerem', 'Katalog z filtrem kategorii na stronie głównej', 'Osobne, spójne widoki koszyka, konta i zamówienia'] },

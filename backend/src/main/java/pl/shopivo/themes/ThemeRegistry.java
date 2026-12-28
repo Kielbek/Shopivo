@@ -36,7 +36,7 @@ public final class ThemeRegistry {
                     List.of("#079B68", "#075D43", "#FFFFFF", "#24352F")),
             new Preset("NORDIVO", "Nordivo", "Jasny sklep meblowy: zdjęcie aranżacji z cenami produktów, karuzela nowości, katalog z filtrem kategorii i slider zestawów.",
                     List.of("#1F201E", "#A7683D", "#FFFFFF", "#22221F")),
-            new Preset("DISTRICTSTUDIO", "DISTRICT / 02 — Grid edition", "Katalog fotograficzny streetwear. Centralne menu, siatka 6/4/2, typografia condensed i minimalistyczny koszyk.",
+            new Preset("DISTRICTSTUDIO", "DISTRICT / 02 — Grid edition", "Katalog fotograficzny streetwear. Centralne menu, siatka 4/3/2, edytowalna kampania i minimalistyczny koszyk.",
                     List.of("#111111", "#A72B25", "#FFFFFF", "#111111")),
             new Preset("AUTOMOTO", "AutoMoto — części i akcesoria", "Klasyczny sklep motoryzacyjny, wyszukiwarka, kategorie, czytelne karty produktów, responsywny proces zakupu.",
                     List.of("#BF4B0D", "#172B44", "#FFFFFF", "#172437")));
