@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import {
   PagerComponent, AlertComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent,
-  PageHeaderComponent, ToastService, rxResource } from '@shopivo/shared-ui';
+  PageHeaderComponent, SelectComponent, SelectOption, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 const PERIODS: { value: number | null; label: string }[] = [
@@ -17,7 +17,7 @@ const PERIODS: { value: number | null; label: string }[] = [
 
 @Component({
   selector: 'sv-admin-audit',
-  imports: [FormsModule, PagerComponent, PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, DatePipe,
+  imports: [FormsModule, SelectComponent, PagerComponent, PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, DatePipe,
     CardComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -31,9 +31,8 @@ const PERIODS: { value: number | null; label: string }[] = [
         <form class="flex flex-wrap items-end gap-3" (ngSubmit)="saveRetention()">
           <div>
             <label class="sv-label" for="retention-months">Przechowuj wpisy</label>
-            <select class="sv-input w-48" id="retention-months" name="months" [disabled]="!isAdmin" [(ngModel)]="months">
-              @for (p of periods; track p.label) {<option [ngValue]="p.value">{{ p.label }}</option>}
-            </select>
+            <sv-select class="block w-48" inputId="retention-months" [options]="periodOptions" [disabled]="!isAdmin"
+              [value]="selected() === null ? '' : String(selected())" (valueChange)="selected.set($event ? +$event : null)" />
           </div>
           @if (isAdmin) {
             <button sv-button type="submit" size="sm" variant="secondary" [disabled]="!changed()" [loading]="saving()">Zapisz</button>
@@ -86,19 +85,12 @@ export class AdminAuditPage {
   private readonly api = inject(AdminApi);
   private readonly toast = inject(ToastService);
   protected readonly isAdmin = inject(SessionStore).user()?.platformRole === 'PLATFORM_ADMIN';
-  protected readonly periods = PERIODS;
+  protected readonly periodOptions: SelectOption[] = PERIODS.map((p) => ({ value: p.value === null ? '' : String(p.value), label: p.label }));
+  protected readonly String = String;
   protected readonly retention = rxResource({ stream: () => this.api.auditRetention() });
   protected readonly saving = signal(false);
   protected readonly selected = signal<number | null>(null);
   protected readonly changed = computed(() => this.retention.value() !== undefined && this.selected() !== this.retention.value()!.months);
-
-  protected get months(): number | null {
-    return this.selected();
-  }
-
-  protected set months(v: number | null) {
-    this.selected.set(v);
-  }
 
   constructor() {
     effect(() => {

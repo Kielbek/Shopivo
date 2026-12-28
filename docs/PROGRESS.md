@@ -57,6 +57,11 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin platformy: okres przechowywania dziennika w `sv-select`
+
+- `audit.page.ts`: natywny `<select>` okresu przechowywania wpisów zamieniony na `sv-select` (te same wartości, `null` = bez limitu, zablokowany dla wsparcia). W panelu admina nie ma już natywnych selectów.
+- Sprawdzone: `ng build platform-admin` OK, testy jednostkowe admina, zrzut rozwiniętej listy na lokalnym stosie.
 ## Landing: ilustrowane sekcje dla Zacznij sprzedawać, Przenieś sklep i Kreator sklepu
 
 - `frontend/libs/landing/src/capabilities.ts`: blok `reports` (po 6 pozycji) dla `zacznij-sprzedawac` („Od rejestracji do pierwszego zamówienia”), `przenies-sklep` („Przenosiny bez przepisywania katalogu”) i `kreator-sklepu` („Edytor, w którym klikasz w sam sklep”). Teksty sprawdzone w kodzie: lista braków przed publikacją (`StorePublishCheck` i kontrole modułów), import CSV produktów (podgląd, SKU, 5 MB, szablon) i klientów (tylko e-mail, zgoda po potwierdzeniu, 10 000 wierszy), przekierowania 301, domena z CNAME/TXT i automatycznym HTTPS, edytor szablonu (edycja na podglądzie, ukrywanie i kolejność sekcji, paleta i kolory sekcji, szkic, cofnij/ponów, historia publikacji, przykładowe produkty szablonu).
