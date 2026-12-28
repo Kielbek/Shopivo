@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, Signal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AdminGrowth, AdminOverview, AdminTenantRow, AuditLogEntry, Page, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
+import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AuditLogEntry, Page, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -22,6 +22,10 @@ export class AdminApi {
     if (query.trim()) params = params.set('q', query.trim());
     if (status) params = params.set('status', status);
     return this.http.get<Page<AdminTenantRow>>(`${this.base}/tenants`, { params });
+  }
+
+  tenantDetails(id: string): Observable<AdminTenantDetails> {
+    return this.http.get<AdminTenantDetails>(`${this.base}/tenants/${encodeURIComponent(id)}/details`);
   }
 
   suspendTenant(id: string, reason: string): Observable<TenantView> {

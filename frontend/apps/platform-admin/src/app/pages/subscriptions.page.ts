@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminBillingApi, ApiError, SessionStore } from '@shopivo/api-client';
 import {
@@ -178,6 +178,9 @@ export class SubscriptionsPage {
   protected readonly query = signal('');
   protected readonly status = signal<SubscriptionStatus | ''>('');
   protected readonly selected = signal<AdminSubscriptionRow | null>(null);
+  /** ?sklep=<tenantId> (from a store's card): opens that store's subscription once the list is in. */
+  readonly sklep = input<string>();
+  private opened = false;
   protected readonly busy = signal(false);
   protected readonly override = signal<{ key: string; label: string; value: string; reason: string; expires: string } | null>(null);
   protected extendDays = 7;
@@ -192,6 +195,17 @@ export class SubscriptionsPage {
     params: () => this.selected()?.tenantId,
     stream: ({ params }) => this.api.subscription(params),
   });
+
+  constructor() {
+    effect(() => {
+      const id = this.sklep();
+      const row = id && !this.opened ? this.rows.value()?.find((r) => r.tenantId === id) : undefined;
+      if (row) {
+        this.opened = true;
+        this.selected.set(row);
+      }
+    });
+  }
 
   protected readonly money = (v: number | null | undefined) => (v === undefined ? null : formatMoney(v));
   protected count(status: SubscriptionStatus): string | null {

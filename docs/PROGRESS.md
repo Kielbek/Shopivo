@@ -52,6 +52,18 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin platformy: karta sklepu
+
+- Backend: `GET /api/v1/admin/tenants/{id}/details` (`TenantFacts`, odczyt jako system, tylko zapytania agregujące):
+  - liczniki: produkty (bez zarchiwizowanych) i aktywne, zamówienia łącznie i z 30 dni, sprzedaż z 30 dni (opłacone, bez anulowanych, w walucie sklepu), klienci, data ostatniego zamówienia;
+  - zespół sklepu (e-mail, imię, rola, status) i domeny (bez usuniętych);
+  - adres witryny (`storeUrl`).
+- Panel admina: nowa strona `/sklepy/:id`, a nazwa na liście sklepów prowadzi do niej:
+  - nagłówek ze statusem, „Otwórz sklep”, „Zawieś” / „Przywróć” (tylko PLATFORM_ADMIN), powód zawieszenia;
+  - 4 liczniki, zespół, ostatnie zdarzenia z dziennika, subskrypcja (plan, status, koniec próby/okresu, zaległość), dane sklepu, domeny.
+- „Zarządzaj subskrypcją” otwiera `/subskrypcje?sklep=<id>` z oknem szczegółów tego sklepu.
+- Testy: `PlatformAdminIT` 3/3 (nowy `storeCardShowsCountsTeamAndDomains`, także 403 dla sprzedawcy); `ng build platform-admin` OK; testy panelu admina 3/3; zrzut na lokalnym stosie.
 ## E2E: kody jednorazowe w kasie sklepu
 
 - Nowy test `frontend/e2e/discount-unique.spec.ts` sprawdza cały przepływ w przeglądarce:

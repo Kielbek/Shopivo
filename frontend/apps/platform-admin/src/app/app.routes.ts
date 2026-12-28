@@ -12,6 +12,7 @@ export const routes: Routes = [
     children: [
       { path: '', title: 'Przegląd · Sklepoo Admin', loadComponent: () => import('./pages/overview.page').then((m) => m.OverviewPage) },
       { path: 'sklepy', title: 'Sklepy · Sklepoo Admin', loadComponent: () => import('./pages/tenants.page').then((m) => m.TenantsPage) },
+      { path: 'sklepy/:id', title: 'Sklep · Sklepoo Admin', loadComponent: () => import('./pages/tenant-detail.page').then((m) => m.TenantDetailPage) },
       { path: 'uzytkownicy', title: 'Użytkownicy · Sklepoo Admin', loadComponent: () => import('./pages/users.page').then((m) => m.UsersPage) },
       { path: 'subskrypcje', title: 'Subskrypcje · Sklepoo Admin', loadComponent: () => import('./pages/subscriptions.page').then((m) => m.SubscriptionsPage) },
       { path: 'plany', title: 'Plany i limity · Sklepoo Admin', loadComponent: () => import('./pages/plans.page').then((m) => m.PlansPage) },

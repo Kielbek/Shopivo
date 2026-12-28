@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { AdminTenantRow, TenantStatus } from '@shopivo/shared-models';
 import {
@@ -10,7 +11,7 @@ import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'sv-admin-tenants',
-  imports: [PagerComponent, FormsModule, PageHeaderComponent, LoadingComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe,
+  imports: [PagerComponent, FormsModule, RouterLink, PageHeaderComponent, LoadingComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe,
     DialogComponent, EmptyStateComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -37,7 +38,7 @@ import { firstValueFrom } from 'rxjs';
             @for (row of rows.value()!.items; track row.tenant.id) {
               <tr>
                 <td data-card="full">
-                  <p class="font-medium">{{ row.tenant.name }}</p>
+                  <a class="font-medium hover:underline" [routerLink]="['/sklepy', row.tenant.id]">{{ row.tenant.name }}</a>
                   <p class="text-ink-muted">{{ row.store?.primaryHostname ?? '—' }}</p>
                 </td>
                 <td data-label="Właściciel">{{ row.owner?.email ?? '—' }}</td>

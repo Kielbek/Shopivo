@@ -31,6 +31,7 @@ import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.security.SecurityUtils;
 import pl.shopivo.shared.tenancy.TenantContext;
 import pl.shopivo.shared.web.PageResponse;
+import pl.shopivo.stores.StoreEmailBranding;
 import pl.shopivo.stores.StoreView;
 import pl.shopivo.stores.Stores;
 import pl.shopivo.tenants.TenantAdministration;
@@ -55,10 +56,14 @@ class AdminController {
     private final AuditLog auditLog;
     private final TransactionTemplate tx;
     private final AuditRetention retention;
+    private final TenantFacts facts;
+    private final StoreEmailBranding storeUrls;
 
     AdminController(TenantAdministration tenants, Stores stores, UserAccounts users, AuditLog auditLog,
-            TransactionTemplate tx, AuditRetention retention) {
+            TransactionTemplate tx, AuditRetention retention, TenantFacts facts, StoreEmailBranding storeUrls) {
         this.retention = retention;
+        this.facts = facts;
+        this.storeUrls = storeUrls;
         this.tenants = tenants;
         this.stores = stores;
         this.users = users;
@@ -124,6 +129,18 @@ class AdminController {
             return new TenantRow(t, stores.byTenantIds(java.util.List.of(tenantId)).get(tenantId),
                     users.findById(t.createdBy()).orElse(null));
         });
+    }
+
+    /** {@code storeUrl}: the storefront's address (null before the store has one). */
+    record TenantDetails(TenantRow row, String storeUrl, TenantFacts.Facts facts) {
+    }
+
+    /** The store's card: the row from the list plus counts, team and domains. */
+    @GetMapping("/tenants/{tenantId}/details")
+    TenantDetails tenantDetails(@PathVariable UUID tenantId) {
+        TenantRow row = tenant(tenantId);
+        String currency = row.store() == null || row.store().defaultCurrency() == null ? "PLN" : row.store().defaultCurrency();
+        return new TenantDetails(row, row.store() == null ? null : storeUrls.storeUrl(row.store()), facts.of(tenantId, currency));
     }
 
     @PostMapping("/tenants/{tenantId}/suspend")
