@@ -4,19 +4,19 @@ Baza 0a6d35c. W katalogu roboczym nie było niedokończonych zmian. Commit eeb7a
 
 | Etap | AutoMoto | District | Velmira | Nordivo | Lullora | Bawiloo |
 |---|---|---|---|---|---|---|
-| Kierunek i grafiki | w toku | | | | | |
-| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | | | | | | |
-| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | | | | | | |
-| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | | | | | | |
-| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | | | | | | |
-| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | | | | | | |
-| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | | | | | | |
-| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | | | | | | |
-| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | | | | | | |
-| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | | | | | | |
-| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | | | | | | |
-| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | | | | | | |
-| Commit ukończonego szablonu | | | | | | |
+| Kierunek i grafiki | ✓ | | | | | |
+| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | | | | | |
+| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | | | | | |
+| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | | | | | |
+| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | | | | | |
+| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | | | | | |
+| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | | | | | |
+| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | | | | | |
+| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | | | | | |
+| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | | | | | |
+| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | | | | | |
+| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | | | | | |
+| Commit ukończonego szablonu | ✓ | | | | | |
 
 Szerokości dla każdego widoku w px: 1920, 1536, 1440, 1366, 1280, 1024, 820, 768, 430, 390, 375, 360, 320. Test samego renderowania nie zamyka testów interakcji.
 
@@ -70,3 +70,16 @@ Przejrzano publiczne karty Prestige, Impact, Dawn, Pipeline, Warehouse i Impulse
 - [x] 44a593c, cecc893 — filtry cenowe, zmiana PLN na EUR, języki angielski i niemiecki, poprawne wyświetlanie waluty bazowej nagród. Trzy warianty konta × 13 szerokości, 39/39 odczytów QR przez jsQR.
 - [x] Storefront 155/155, runtime 2/2, audyt kontraktów i 6 scenariuszy Playwright. Galeria robocza /workspace/AutoMoto-widoki.zip zawiera 55 widoków i stanów, 216 zrzutów po zmianach, 136 przed i 5 z testu lokalnego stosu. W katalogu /workspace/AutoMoto/qa znajdują się skrypty i logi.
 - [ ] Do dalszej weryfikacji pozostają m.in. kompletność tłumaczeń, konfiguracje sprzedawców, brakujące materiały graficzne, dotyk z klawiaturą ekranową, zewnętrzne płatności i odbiory oraz operacje zwrotu i reklamacji. AutoMoto w toku.
+
+### AutoMoto — obsługa po zakupie, sekcje Studio i nawigacja
+
+- [x] 190ab15 — włączono 11 commitów z gałęzi zdalnej do 8aca424 włącznie. Zachowano poprawki obsługi kodów jednorazowych.
+- [x] bca0d18 — formularz zwrotu i reklamacji pokazuje miniatury i warianty. Klient otrzymuje komunikat o zbyt krótkim opisie wady, braku pozycji lub błędnym numerze rachunku przed wysłaniem formularza. Test Playwright sprawdził wybór wariantu B, treść wysłaną do testowego API i fokus po potwierdzeniu. Pełne zrzuty zwrotu, walidacji, potwierdzenia i historii.
+- [x] 6155929 — widoki o-nas i o-marce z konfigurowalnym zdjęciem, opisem i przyciskiem, nowa fotografia WebP w rozmiarach 640, 960 i 1536 px. Osobno sprawdzono regulamin. Zmienione domyślne treści opcjonalnych sekcji bez migracji zapisanych danych.
+- [x] 905a680 — długi szyld i 37 niepustych kategorii głównych. Na 13 szerokościach Chromium sprawdzono przewijanie do ostatniego linku i zamknięcie klawiszem Escape. Podkategoria widoczna w filtrach, pusta kategoria pominięta. Ukryte wyłączone konta, FAQ, blog i formularz powiadomień.
+- [x] Galeria robocza zawiera teraz 60 widoków i stanów, 236 aktualnych zrzutów, 136 sprzed zmian oraz 5 dodatkowych z lokalnego zakupu i Studio. Archiwum ZIP sprawdzone pod kątem integralności.
+
+### AutoMoto – zamknięcie etapu po scaleniu a4159f5
+- [x] Chromium z dotykiem, logowanie, rejestracja i checkout przy 390 i 320 px. Po zmniejszeniu wysokości do 340 px pole e-mail pozostaje dostępne. To symulacja klawiatury.
+- [x] Playwright 15/15, storefront 155/155, runtime 4/4, template:check, Maven 91 zaliczonych i jeden pominięty test S3. Dodatkowo 18/18 testów integracyjnych z PostgreSQL i Redis.
+- ✓ oznacza realizację w zakresie opisanych testów lokalnych. Bez fizycznych urządzeń, produkcyjnych płatności i rzeczywistego logowania u zewnętrznych operatorów. Zrzuty w /workspace/AutoMoto-widoki.zip.
