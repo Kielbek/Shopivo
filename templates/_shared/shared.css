@@ -496,8 +496,10 @@ a.pdp-rating:hover span:last-child{text-decoration:underline}
 .shop-reviews__pages{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;padding-top:20px;
   border-top:1px solid color-mix(in srgb,var(--shop-ink,#1d1d1b) 12%,transparent);font-size:14px}
 .shop-reviews__pages a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.shop-reviews__empty{max-width:640px;margin:0;padding:20px 22px;border:1px dashed color-mix(in srgb,var(--shop-ink,#1d1d1b) 22%,transparent);
-  border-radius:var(--shop-radius,12px);font-size:14px;line-height:1.6;opacity:.85}
+.shop-reviews__empty{display:flex;align-items:flex-start;gap:14px;padding-block:4px 2px;text-align:start}
+.shop-reviews__empty svg{flex:none;margin-top:2px;color:inherit}
+.shop-reviews__empty strong{display:block;font:inherit;font-weight:600;line-height:1.45}
+.shop-reviews__empty p{margin:4px 0 0;max-width:48ch;font-size:13px;line-height:1.55;color:color-mix(in srgb,currentColor 76%,transparent);text-wrap:pretty}
 
 /* Przerwa w zamówieniach (Sklep i zakupy → Koszyk i zamówienie): the engine puts this bar at the top of every page and
    shows the checkout buttons as unavailable. */
