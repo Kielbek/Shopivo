@@ -1,3 +1,4 @@
+import { BulkEditComponent } from './bulk-edit';
 import { ProductCurrencyPricesComponent } from './product-currency-prices';
 import { CameraScan } from '../../shared/camera-scan';
 import { ProductRecommendationsComponent } from './product-recommendations';
@@ -58,7 +59,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [CameraScan, ProductCurrencyPricesComponent, ProductTranslationsComponent, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [CameraScan, ProductCurrencyPricesComponent, ProductTranslationsComponent, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, BulkEditComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent, ProductGiftCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -164,6 +165,14 @@ function emptyVariant(): VariantRow {
         <fieldset class="editor-grid" [disabled]="!canWrite">
           <div class="min-w-0 space-y-4">
             <sv-card heading="Dane produktu">
+              @if (!isNew() && canWrite && saved) {
+                <div card-actions class="flex gap-1.5">
+                  @if (onSale()) {
+                    <button sv-button type="button" size="sm" variant="ghost" (click)="endSale()">Zakończ przecenę</button>
+                  }
+                  <button sv-button type="button" size="sm" variant="secondary" (click)="openReprice()"><svg [lucideIcon]="icons.discount" />Przeceń</button>
+                </div>
+              }
               <div class="space-y-4">
                 <sv-field label="Nazwa produktu" for="p-name" [error]="attempted() && !name.trim() ? 'Podaj nazwę produktu.' : null">
                   <input id="p-name" name="name" class="sv-input" maxlength="200" required [attr.aria-invalid]="attempted() && !name.trim()" aria-describedby="p-name-error" [(ngModel)]="name" placeholder="np. Koszula lniana" />
@@ -441,6 +450,9 @@ function emptyVariant(): VariantRow {
       </form>
     }
 
+    @if (repricing() && saved) {
+      <sv-bulk-edit kind="prices" [ids]="[saved.id]" [productName]="saved.name" (closed)="repricing.set(false)" (saved)="repriced()" />
+    }
     <sv-dialog heading="Usunąć produkt?" [open]="confirmDelete()" (closed)="confirmDelete.set(false)">
       Produkt „{{ name }}” zostanie usunięty razem z wariantami i historią stanów. Tej operacji nie można cofnąć —
       jeśli chcesz tylko ukryć produkt, zmień status na „Zarchiwizowany”.
@@ -724,6 +736,42 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     const v = this.variants()[this.activeCell()?.row ?? 0];
     const value = String((column === 'p' ? v?.price : v?.stock) ?? '').trim();
     return value ? value + (column === 'p' ? ' zł' : ' szt.') : '…';
+  }
+
+  /** "Przeceń": the list's price change for this one product (preview of every variant, old price crossed out). */
+  protected readonly repricing = signal(false);
+
+  /** Some variant shows a crossed-out price above its price. */
+  protected onSale(): boolean {
+    return this.variants().some((v) => {
+      const was = parseMoney(v.compareAt);
+      const now = parseMoney(v.price);
+      return !!was && !!now && was > now;
+    });
+  }
+
+  /** Back to the price before the markdown: price = crossed-out price, no crossed-out price. Saved with "Zapisz". */
+  protected endSale(): void {
+    this.variants.update((vs) => vs.map((v) => {
+      const was = parseMoney(v.compareAt);
+      return was && was > (parseMoney(v.price) ?? 0) ? { ...v, price: moneyInput(was), compareAt: '' } : v;
+    }));
+    this.changes.touch();
+    this.toast.success('Przywrócono ceny sprzed przeceny. Zapisz zmiany, żeby trafiły do sklepu.');
+  }
+
+  protected openReprice(): void {
+    if (this.changes.dirty()) {
+      this.toast.error('Najpierw zapisz albo odrzuć zmiany, potem przeceń produkt.');
+      return;
+    }
+    this.repricing.set(true);
+  }
+
+  protected async repriced(): Promise<void> {
+    this.repricing.set(false);
+    const id = this.saved?.id;
+    if (id) this.fill(await firstValueFrom(this.api.product(this.ctx.tenantId(), id)));
   }
 
   protected fillColumn(column: 'p' | 'q'): void {

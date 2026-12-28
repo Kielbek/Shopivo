@@ -18,8 +18,11 @@ type StockMode = 'ADD' | 'REMOVE' | 'SET';
   imports: [FormsModule, SelectComponent, DialogComponent, ButtonComponent, AlertComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-dialog [heading]="kind() === 'prices' ? 'Zmień ceny' : 'Zmień stany magazynowe'" [open]="true" [width]="640" (closed)="closed.emit()">
-      <p class="-mt-1 mb-4 text-[13px] text-ink-muted">Zaznaczone produkty: {{ ids().length }}. Zmiana dotyczy wszystkich ich wariantów.</p>
+    <sv-dialog [heading]="kind() === 'prices' ? (productName() ? 'Przeceń produkt' : 'Zmień ceny') : 'Zmień stany magazynowe'" [open]="true" [width]="640" (closed)="closed.emit()">
+      <p class="-mt-1 mb-4 text-[13px] text-ink-muted">
+        @if (productName(); as n) {{{ n }}. Zmiana dotyczy wszystkich wariantów produktu.}
+        @else {Zaznaczone produkty: {{ ids().length }}. Zmiana dotyczy wszystkich ich wariantów.}
+      </p>
 
       @if (kind() === 'prices') {
         <div class="grid gap-3 sm:grid-cols-[1fr_9rem]">
@@ -127,6 +130,8 @@ export class BulkEditComponent {
 
   readonly kind = input.required<BulkEditKind>();
   readonly ids = input.required<string[]>();
+  /** One product (its row menu or its editor): its name instead of the count. */
+  readonly productName = input<string | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
 

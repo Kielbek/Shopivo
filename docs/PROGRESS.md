@@ -73,6 +73,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Szybka przecena produktu (28.12.2026)
+
+- „Przeceń” w menu ⋯ każdego produktu na liście i przycisk „Przeceń” w karcie „Dane produktu” w edytorze. Otwiera to samo okno co zbiorcza zmiana cen, ale dla jednego produktu („Przeceń produkt”): obniżka o procent lub kwotę albo jedna cena, zaokrąglenie (,99 / pełne złote), dotychczasowa cena jako przekreślona i podgląd każdego wariantu przed zapisem. Omnibus liczy się sam z historii cen.
+- W edytorze przecena działa na zapisanym produkcie: przy niezapisanych zmianach prosi najpierw o zapis lub odrzucenie, a po przecenie wczytuje nowe ceny.
+- „Zakończ przecenę” (widoczne, gdy jakiś wariant ma cenę przekreśloną wyższą od ceny): przywraca cenę sprzed obniżki i usuwa przekreślenie; zapisuje się przez „Zapisz”.
+- Testy: panel sklepu 228/228, build OK. W przeglądarce: −20% dla 3 wariantów (199,00 → 159,20 zł, 199,00 zł przekreślone), „Przeceń” w menu listy, „Zakończ przecenę” → 199,00 zł bez przekreślenia. Testowe produkty usunięte.
 ## Tabela wariantów: bez skakania kolumn, ←/→ między polami, pasek zapisu przy nowym produkcie (28.12.2026)
 
 - „Ustaw wszystkim” w nagłówku kolumny ma stałe miejsce (ukryte, gdy kursor jest w innej kolumnie), więc kolumny nie przesuwają się po kliknięciu w pole. Wartość, która się skopiuje, jest w podpowiedzi i etykiecie dla czytników.

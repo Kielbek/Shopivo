@@ -183,6 +183,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
                       <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
                       <button sv-menu-item type="button" (click)="open(p)"><svg [lucideIcon]="icons.pencil" />Edytuj</button>
                       @if (canWrite) {
+                        <button sv-menu-item type="button" (click)="editing.set({ kind: 'prices', ids: [p.id], name: p.name })"><svg [lucideIcon]="icons.discount" />Przeceń</button>
                         <button sv-menu-item type="button" (click)="duplicate(p)"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
                         @if (p.status !== 'ACTIVE') {<button sv-menu-item type="button" (click)="rowAction(p, 'ACTIVATE')"><svg [lucideIcon]="icons.check" />Aktywuj</button>}
                         @if (p.status !== 'DRAFT') {<button sv-menu-item type="button" (click)="rowAction(p, 'DRAFT')"><svg [lucideIcon]="icons.pages" />Przenieś do szkiców</button>}
@@ -201,7 +202,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
     </sv-card>
 
     @if (editing(); as e) {
-      <sv-bulk-edit [kind]="e.kind" [ids]="e.ids" (closed)="editing.set(null)" (saved)="editSaved()" />
+      <sv-bulk-edit [kind]="e.kind" [ids]="e.ids" [productName]="e.name ?? null" (closed)="editing.set(null)" (saved)="editSaved()" />
     }
 
     <sv-dialog heading="Usunąć zaznaczone produkty?" [open]="confirmDelete()" (closed)="confirmDelete.set(false)">
@@ -261,7 +262,7 @@ export class ProductsPage implements OnInit {
   protected readonly page = signal(0);
   protected readonly selected = signal(new Set<string>());
   protected readonly confirmDelete = signal(false);
-  protected readonly editing = signal<{ kind: BulkEditKind; ids: string[] } | null>(null);
+  protected readonly editing = signal<{ kind: BulkEditKind; ids: string[]; name?: string } | null>(null);
   protected readonly busy = signal(false);
   protected readonly exporting = signal(false);
 
