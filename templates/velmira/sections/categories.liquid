@@ -1,3 +1,19 @@
+{% if section.settings.live %}
+  {% if shop.categories.size > 0 %}
+    <section class="vm-directory" id="{{ section.settings.anchor | default: 'rituals' }}">
+      <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
+      <div>
+        {% for c in shop.categories limit: 8 %}
+          <a href="{{ c.url | link }}">
+            {% if c.image %}<img src="{{ c.image.w400 }}" alt="" width="68" height="68" loading="lazy">{% endif %}
+            {{ c.name }}<span aria-hidden="true">↗</span>
+          </a>
+        {% endfor %}
+      </div>
+      {% if shop.categories.size > 8 %}<a class="pill" href="/produkty">Wszystkie produkty</a>{% endif %}
+    </section>
+  {% endif %}
+{% else %}
 <section class="categories{% if section.settings.layout == 'compact' %} categories--compact{% endif %}" id="{{ section.settings.anchor | default: 'rituals' }}">
 {%- for block in section.blocks %}
 <a class="category" href="{{ block.settings.url | link }}"{{ block | block_attrs }}>
@@ -12,10 +28,13 @@
 {%- endfor %}
 </section>
 
+{% endif %}
 {% schema %}
 {
   "name": "Duże kafelki kategorii",
   "settings": [
+    { "id": "live", "type": "checkbox", "label": "Kategorie z katalogu zamiast ręcznych kafelków", "default": false },
+    { "id": "heading", "type": "text", "label": "Tytuł listy kategorii", "default": "Odkrywaj według kategorii", "max": 80 },
     { "id": "layout", "type": "select", "label": "Układ", "default": "large", "options": [ { "value": "large", "label": "Dwa duże kafelki w rzędzie" }, { "value": "compact", "label": "Cztery mniejsze kafelki w rzędzie" } ] },
     { "id": "anchor", "type": "text", "label": "Kotwica (do linków w menu)", "default": "rituals", "max": 30 }
   ],

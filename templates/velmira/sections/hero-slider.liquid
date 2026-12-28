@@ -1,7 +1,7 @@
 <section class="hero-layout" id="home">
 <div class="hero" aria-label="{{ section.settings.label }}" aria-roledescription="karuzela" data-hero-slider data-autoplay="{{ section.settings.autoplay }}">
 {%- for block in section.blocks %}
-{%- if block.settings.image %}<img class="hero-image" src="{{ block.settings.image | image_url: 'w1200' }}" alt="{{ block.settings.image_alt }}" data-slide="{{ forloop.index0 }}"{% unless forloop.first %} hidden{% endunless %}{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}{{ block | block_attrs }}{{ block | edit: 'image' }}>{% endif %}
+{%- if block.settings.image %}<img class="hero-image" {% if block.settings.image.srcset %}srcset="{{ block.settings.image.srcset }}" sizes="(max-width:760px) 100vw, 55vw"{% endif %} src="{{ block.settings.image | image_url: 'w1200' }}" alt="{{ block.settings.image_alt }}" data-slide="{{ forloop.index0 }}"{% unless forloop.first %} hidden{% endunless %}{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}{{ block | block_attrs }}{{ block | edit: 'image' }}>{% endif %}
 {%- endfor %}
 {%- for block in section.blocks %}
 <div class="hero-copy" data-hero-copy="{{ forloop.index0 }}"{% unless forloop.first %} hidden{% endunless %}>
@@ -9,8 +9,8 @@
 {%- if forloop.first %}<h1{{ block | edit: 'title' }}>{{ block.settings.title | lines }}</h1>{% else %}<h2 class="hero-h1"{{ block | edit: 'title' }}>{{ block.settings.title | lines }}</h2>{% endif %}
 <p{{ block | edit: 'subtitle' }}>{{ block.settings.subtitle }}</p>
 <div class="flex flex-wrap gap-2">
-{%- if section.settings.button_label != blank %}<a class="pill white" href="{{ section.settings.button_url | link }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
-{%- if section.settings.button2_label != blank %}<a class="pill outline" href="{{ section.settings.button2_url | link }}"{{ section | edit: 'button2_label' }}>{{ section.settings.button2_label }}</a>{% endif %}
+{%- if section.settings.button_label != blank %}<a class="pill" href="{{ section.settings.button_url | link }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
+{%- if section.settings.button2_label != blank %}<a class="vm-guide-link" href="{{ section.settings.button2_url | link }}"{{ section | edit: 'button2_label' }}>{{ section.settings.button2_label }}</a>{% endif %}
 </div>
 </div>
 {%- endfor %}

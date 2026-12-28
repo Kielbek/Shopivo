@@ -3,17 +3,21 @@
     "hero": {
       "type": "hero-slider",
       "settings": {
-        "label": "Kolekcja Velmira",
-        "side_url": "/kategoria/nawilzanie"
+        "label": "Codzienna pielęgnacja",
+        "side_url": "/produkty",
+        "side_show": false,
+        "button2_url": "/#guide",
+        "button2_label": "Poznaj rytuał",
+        "button_label": "Zobacz kosmetyki"
       },
       "blocks": {
         "slide-1": {
           "type": "slide",
           "settings": {
-            "image": "asset:hero.webp",
-            "image_alt": "Portret modelki na szałwiowym tle",
-            "title": "Piękno, któremu\nmożesz zaufać.",
-            "subtitle": "Proste rytuały. Delikatne formuły. Piękno w Twoim własnym rytmie."
+            "image": "asset:morning.webp",
+            "image_alt": "Poranna pielęgnacja twarzy",
+            "title": "Poranek dla\nTwojej skóry.",
+            "subtitle": "Od lekkiego serum po odżywczy krem. Dobierz pielęgnację na dobry początek dnia."
           }
         },
         "slide-2": {
@@ -29,7 +33,7 @@
           "type": "slide",
           "settings": {
             "image": "asset:kampania.webp",
-            "image_alt": "Kosmetyki Velmira na jasnym kamieniu",
+            "image_alt": "Kosmetyki na jasnym kamieniu",
             "title": "Chwila tylko\ndla Ciebie.",
             "subtitle": "Odkryj prostotę codziennej pielęgnacji."
           }
@@ -44,11 +48,11 @@
     "products": {
       "type": "product-tabs",
       "settings": {
-        "kicker": "Kolekcja Velmira",
-        "heading": "Twoja codzienna pielęgnacja",
-        "text": "Odkryj kosmetyki, które tworzą prosty rytuał od pierwszego do ostatniego kroku.",
+        "kicker": "Wybór kosmetyków",
+        "heading": "Na Twojej półce",
+        "text": "",
         "start_tab": 1,
-        "layout": "grid"
+        "layout": "carousel"
       },
       "blocks": {
         "tab-1": {
@@ -74,22 +78,10 @@
         "tab-3": {
           "type": "tab",
           "settings": {
-            "label": "Pielęgnacja",
+            "label": "Promocje",
             "products": {
-              "source": "category",
-              "category": "nawilzanie",
-              "count": 9
-            }
-          }
-        },
-        "tab-4": {
-          "type": "tab",
-          "settings": {
-            "label": "Glow",
-            "products": {
-              "source": "category",
-              "category": "glow",
-              "count": 9
+              "source": "sale",
+              "count": 8
             }
           }
         },
@@ -108,74 +100,14 @@
         "tab-1",
         "tab-2",
         "tab-3",
-        "tab-4",
         "rated"
       ]
     },
     "rituals": {
       "type": "categories",
       "settings": {
+        "live": true,
         "layout": "compact"
-      },
-      "blocks": {
-        "card-1": {
-          "type": "card",
-          "settings": {
-            "image": "asset:nawilzenie.webp",
-            "image_alt": "Aksamitna konsystencja kremu",
-            "kicker": "Odkryj rytuał",
-            "title": "Nawilżanie",
-            "link_label": "Odkryj kolekcję",
-            "url": "/kategoria/nawilzanie"
-          }
-        },
-        "card-2": {
-          "type": "card",
-          "settings": {
-            "image": "asset:oczyszczanie.webp",
-            "image_alt": "Przezroczysty żel i zielony liść",
-            "kicker": "Odkryj rytuał",
-            "title": "Oczyszczanie",
-            "link_label": "Poznaj produkty",
-            "url": "/kategoria/oczyszczanie"
-          }
-        },
-        "card-3": {
-          "type": "card",
-          "settings": {
-            "image": "asset:kolekcja.webp",
-            "image_alt": "Kosmetyki Velmira w zestawie",
-            "kicker": "Odkryj rytuał",
-            "title": "Zestawy",
-            "link_label": "Zobacz zestawy",
-            "url": "/kategoria/zestawy"
-          }
-        },
-        "card-4": {
-          "type": "card",
-          "settings": {
-            "image": "asset:spf.webp",
-            "image_alt": "Krem ochronny SPF 50",
-            "kicker": "Odkryj rytuał",
-            "title": "Ochrona SPF",
-            "link_label": "Zobacz produkty",
-            "url": "/kategoria/ochrona-spf"
-          }
-        }
-      },
-      "block_order": [
-        "card-1",
-        "card-2",
-        "card-3",
-        "card-4"
-      ]
-    },
-    "set": {
-      "type": "editorial-set",
-      "settings": {
-        "image_alt": "Trzy kosmetyki Velmira na kamiennym podłożu",
-        "text": "Oczyszczanie, serum i krem w jednym zestawie. Trzy kosmetyki, które możesz włączyć do swojej codziennej rutyny.",
-        "product": "zestaw-codziennej-pielegnacji"
       }
     },
     "guide": {
@@ -190,36 +122,36 @@
           "type": "step",
           "settings": {
             "image": "asset:zel.webp",
-            "image_alt": "Żel oczyszczający Velmira",
+            "image_alt": "Żel oczyszczający",
             "number": "01 / OCZYSZCZANIE",
             "title": "Zacznij od świeżości.",
             "text": "Oczyść twarz delikatnym żelem, a następnie osusz skórę bez pocierania.",
-            "link_label": "Poznaj żel ↗",
-            "url": "/produkt/delikatny-zel-oczyszczajacy"
+            "link_label": "",
+            "url": "/produkty"
           }
         },
         "step-2": {
           "type": "step",
           "settings": {
             "image": "asset:serum.webp",
-            "image_alt": "Serum nawilżające Velmira",
+            "image_alt": "Serum nawilżające",
             "number": "02 / SERUM",
             "title": "Chwila na nawilżenie.",
             "text": "Sięgnij po lekkie serum i rozprowadź je zgodnie z instrukcją stosowania.",
-            "link_label": "Poznaj serum ↗",
-            "url": "/produkt/nawilzajace-serum-do-twarzy"
+            "link_label": "",
+            "url": "/produkty"
           }
         },
         "step-3": {
           "type": "step",
           "settings": {
             "image": "asset:krem.webp",
-            "image_alt": "Krem nawilżający Velmira",
+            "image_alt": "Krem nawilżający",
             "number": "03 / KREM",
             "title": "Otul swoją skórę.",
             "text": "Zakończ rytuał kremem. Rano pamiętaj także o odpowiedniej ochronie przeciwsłonecznej.",
-            "link_label": "Poznaj krem ↗",
-            "url": "/produkt/krem-nawilzajacy-na-dzien"
+            "link_label": "",
+            "url": "/produkty"
           }
         }
       },
@@ -227,74 +159,6 @@
         "step-1",
         "step-2",
         "step-3"
-      ]
-    },
-    "story": {
-      "type": "story",
-      "settings": {
-        "text": "Odkryj nowe propozycje pielęgnacji — od porannej ochrony po wieczorny relaks.",
-        "image_alt": "Nowe kosmetyki Velmira na kamieniu",
-        "style": "panel",
-        "kicker": "The new edit",
-        "heading": "Pięć nowych sposobów\nna Twój rytuał.",
-        "button_label": "Poznaj nowości ↗",
-        "button_url": "/produkty",
-        "image": "asset:kolekcja.webp"
-      }
-    },
-    "faq": {
-      "type": "faq",
-      "settings": {
-        "text": "Wszystko, co warto wiedzieć przed zakupem.",
-        "heading": "Masz pytania? Mamy odpowiedzi."
-      },
-      "blocks": {
-        "question-1": {
-          "type": "question",
-          "settings": {
-            "question": "Od czego zacząć pielęgnację?",
-            "answer": "Od delikatnego oczyszczania, następnie możesz zastosować serum i krem. Rano pamiętaj o ochronie przeciwsłonecznej. Dostosuj rutynę do potrzeb skóry."
-          }
-        },
-        "question-2": {
-          "type": "question",
-          "settings": {
-            "question": "Co zawiera zestaw codziennej pielęgnacji?",
-            "answer": "Serum 30 ml, żel oczyszczający 100 ml i krem 50 ml.",
-            "link_label": "Zobacz szczegóły zestawu.",
-            "link_url": "/produkt/zestaw-codziennej-pielegnacji"
-          }
-        },
-        "question-3": {
-          "type": "question",
-          "settings": {
-            "question": "Gdzie znajdę skład kosmetyków?",
-            "answer": "Pełny skład INCI każdego kosmetyku znajdziesz w opisie produktu."
-          }
-        },
-        "question-4": {
-          "type": "question",
-          "settings": {
-            "question": "Jak działa dostawa i zwroty?",
-            "answer": "Wysyłamy w ciągu 1–2 dni roboczych, a na zwrot masz 14 dni. Szczegóły znajdziesz w zakładce",
-            "link_label": "Dostawa i zwroty.",
-            "link_url": "legal:SHIPPING"
-          }
-        },
-        "question-5": {
-          "type": "question",
-          "settings": {
-            "question": "Czy mogę zapisać produkty na później?",
-            "answer": "Tak. Kliknij serce przy produkcie, aby dodać go do ulubionych."
-          }
-        }
-      },
-      "block_order": [
-        "question-1",
-        "question-2",
-        "question-3",
-        "question-4",
-        "question-5"
       ]
     },
     "benefits": {
@@ -363,13 +227,13 @@
       "type": "story",
       "settings": {
         "style": "panel",
-        "kicker": "Filozofia Velmira",
+        "kicker": "Nasze podejście",
         "heading": "Mniej pośpiechu.\nWięcej dla siebie.",
         "text": "Odkrywaj pielęgnację w swoim rytmie — od codziennych podstaw po chwile tylko dla Ciebie.",
         "button_label": "Odkryj kolekcję ↗",
         "button_url": "/produkty",
         "image": "asset:kampania.webp",
-        "image_alt": "Kosmetyki Velmira w ciepłym świetle",
+        "image_alt": "Kosmetyki w ciepłym świetle",
         "anchor": "philosophy"
       }
     }
@@ -377,16 +241,13 @@
   "order": [
     "hero",
     "benefits",
-    "shipping",
     "campaign",
     "products",
+    "shipping",
     "rituals",
     "drop",
     "guide",
-    "set",
-    "story",
     "philosophy",
-    "journal",
-    "faq"
+    "journal"
   ]
 }

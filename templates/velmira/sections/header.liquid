@@ -4,7 +4,7 @@
 {%- assign show_contact = section.settings.show_contact -%}
 {%- for item in shop.menu %}{% assign item_url = item.url | link %}{% if item_url == '/kontakt' %}{% assign show_contact = false %}{% endif %}{% endfor -%}
 {%- if section.settings.menu_source == 'links' %}{% assign use_links = true %}{% endif -%}
-<a class="logo{% if logo_name.size > 16 %} logo--long{% endif %}" href="/" title="{{ logo_name }}"{{ section | edit: 'logo_text' }}>{{ logo_name | upcase }}</a>
+<a class="logo{% if logo_name.size > 16 %} logo--long{% endif %}" href="/" title="{{ logo_name }}"{{ section | edit: 'logo_text' }}>{% if section.settings.logo %}<img src="{{ section.settings.logo | image_url: 'w400' }}" alt="{{ logo_name }}"{{ section | edit: 'logo' }}>{% else %}{{ logo_name | upcase }}{% endif %}</a>
 <nav class="nav" aria-label="Menu główne" data-shop-nav="{{ section.settings.menu_limit }}">
 {%- if use_links %}
 {%- for block in section.blocks %}
@@ -52,6 +52,7 @@
       "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
       "info": "Ustaw kolejność w panelu w sekcji Menu sklepu. Bez własnego menu pokazujemy główne kategorie z produktami, również w podkategoriach." },
     { "id": "show_contact", "type": "checkbox", "label": "Link „Kontakt” w menu (strona z formularzem kontaktowym)", "default": true },
+    { "id": "logo", "type": "image", "label": "Logo sklepu" },
     { "id": "logo_text", "type": "text", "label": "Nazwa w logo", "default": "", "info": "Puste pole: nazwa sklepu (wielkimi literami)." }
   ],
   "blocks": [

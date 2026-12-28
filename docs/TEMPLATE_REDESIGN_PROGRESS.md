@@ -4,19 +4,19 @@ Baza 0a6d35c. W katalogu roboczym nie było niedokończonych zmian. Commit eeb7a
 
 | Etap | AutoMoto | District | Velmira | Nordivo | Lullora | Bawiloo |
 |---|---|---|---|---|---|---|
-| Kierunek i grafiki | ✓ | ✓ | | | | |
-| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | ✓ | | | | |
-| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | ✓ | | | | |
-| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | ✓ | | | | |
-| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | ✓ | | | | |
-| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | ✓ | | | | |
-| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | ✓ | | | | |
-| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | ✓ | | | | |
-| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | ✓ | | | | |
-| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | ✓ | | | | |
-| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | ✓ | | | | |
-| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | ✓ | | | | |
-| Commit ukończonego szablonu | ✓ | ✓ | | | | |
+| Kierunek i grafiki | ✓ | ✓ | ✓ | | | |
+| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | ✓ | ✓ | | | |
+| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | ✓ | ✓ | | | |
+| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | ✓ | ✓ | | | |
+| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | ✓ | ✓ | | | |
+| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | ✓ | ✓ | | | |
+| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | ✓ | ✓ | | | |
+| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | ✓ | ✓ | | | |
+| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | ✓ | ✓ | | | |
+| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | ✓ | ✓ | | | |
+| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | ✓ | ✓ | | | |
+| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | ✓ | ✓ | | | |
+| Commit ukończonego szablonu | ✓ | ✓ | ✓ | | | |
 
 Szerokości dla każdego widoku w px: 1920, 1536, 1440, 1366, 1280, 1024, 820, 768, 430, 390, 375, 360, 320. Test samego renderowania nie zamyka testów interakcji.
 
@@ -95,3 +95,11 @@ Przejrzano publiczne karty Prestige, Impact, Dawn, Pipeline, Warehouse i Impulse
 - [x] Studio i zakup na lokalnym Spring, PostgreSQL, Redis i Mailpit. Zapis szkicu bez zmiany na żywo, publikacja kampanii, zamówienie z przelewem, potwierdzenia po obu stronach, magazyn 10 → 9. Playwright 3/3 oraz runtime 15/15, testy storefront 155/155, runtime Node 4/4 i kontrakt szablonów. Opis siatki zaktualizowany w rejestrze, panelu i na stronie platformy.
 - Granice testów jak w AutoMoto. Wiele stanów wymuszono danymi testowymi lub odpowiedziami lokalnego API. Nie testowano zewnętrznych operatorów na żywo. Przewijanie gestem sprawdzone przy 390 px, klawiatura z ograniczoną wysokością przy 320 i 390 px.
 - [x] Maven Tests run: 92, Failures: 0, Errors: 0, Skipped: 1
+
+Commity zamykające pierwsze etapy to 742d95b (AutoMoto, dokumentacja po weryfikacji) i 8a24f52 (District). W obu nowych galeriach produktów District i Velmira ujednolicono wartości opcji w danych testowych. Ponowne sprawdzenie wyboru wariantu i ilości na 320, 390, 820 i 1440 px.
+
+## Velmira 3.8.0
+- [x] Sesja zdjęciowa w WebP 640, 960 i 1536 px. Nowe proporcje kampanii, typografia, dotykowa obsługa slajdów i galerii, spójne formularze, nagłówki, konto i płatność. Dynamiczne kategorie z katalogu, pomijanie pustych zakładek, edycja logo i zdjęcia O nas. Usunięte z nowej konfiguracji odnośniki do przykładowych produktów, kolekcji i stron. Ręczne sekcje nadal obsługiwane. Formularze dostępu bez ilustracji newslettera. Osobna ilustracja 404.
+- [x] 34 podstawowe widoki, 13 szerokości. Dodatkowo rozbudowane menu, wyłączone funkcje, katalog 1253 pozycji, EN/DE i EUR z filtrem i sortowaniem, stany produktu i koszyka, kody, paczkomat, zamówienie, formularz opinii i potwierdzanie newslettera, reklamacje, zwroty, klawiatura i gesty. Aktywne filtry jako formularz na komputerze i panel modalny na telefonie. Dekodowanie QR 39/39, sprawdzone wyszukiwanie, FAQ, powiększenie, warianty i ilość.
+- [x] Zakup lokalny z kontrolą e-maili i stanu magazynowego. W Studio osobno sprawdzono szkic i publikację nadtytułu kampanii. Playwright 15/15, storefront 155/155 po przywróceniu wartości domyślnych zmiennych CSS, runtime 4/4, kontrakt szablonów, Maven 91 zaliczonych, 1 pominięty.
+- [x] /workspace/Velmira-widoki.zip zawiera 60 widoków i stanów, 237 zrzutów po zmianach, 136 przed i 5 z pełnej aplikacji. Menu i mobilne filtry tylko w szerokościach, na których występują. Sprawdzono integralność archiwum. Te same ograniczenia środowiska testowego co dla District.

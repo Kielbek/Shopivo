@@ -6,6 +6,17 @@
 </article>
 {%- elsif contact %}
 {% render 'shop-contact-page', entry: entry, contact: contact %}
+{%- elsif entry.slug == 'o-marce' or entry.slug == 'o-nas' %}
+<article class="vm-origin">
+  {% assign photo = section.settings.photo %}
+  {% if photo %}<img src="{{ photo | image_url: 'w1200' }}" alt="{{ section.settings.alt }}" {% if photo.srcset %}srcset="{{ photo.srcset }}" sizes="(max-width:760px) 100vw, 48vw"{% endif %}{{ section | edit: 'photo' }}>{% endif %}
+  <div>
+    <p class="kicker">{{ shop.name }}</p>
+    {% render 'page-title', text: entry.title %}
+    {% render 'rich-text', blocks: entry.blocks %}
+    {% if shop.faq_url %}<a class="vm-guide-link" href="{{ shop.faq_url }}">Pytania i odpowiedzi ↗</a>{% endif %}
+  </div>
+</article>
 {%- else %}
 <article class="vm-article">
 {% render 'page-title', text: entry.title %}
@@ -14,5 +25,8 @@
 {%- endif %}
 
 {% schema %}
-{ "name": "Strona z treścią", "settings": [] }
+{ "name": "Strona z treścią", "settings": [
+  {"type":"image","id":"photo","label":"O nas — zdjęcie","default":"asset:story.webp"},
+  {"type":"text","id":"alt","label":"O nas — opis zdjęcia","default":"Kosmetyki na jasnym kamieniu","max":160}
+] }
 {% endschema %}

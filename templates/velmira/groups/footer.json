@@ -12,7 +12,7 @@
         "links": [
           {
             "label": "Nasza filozofia",
-            "url": "/#about"
+            "url": "/#philosophy"
           },
           {
             "label": "Sklep",
@@ -59,20 +59,20 @@
             "title": "Odkrywaj",
             "links": [
               {
-                "label": "Zestawy",
-                "url": "/#sets"
+                "label": "Kosmetyki",
+                "url": "/produkty"
               },
               {
                 "label": "Rytuał krok po kroku",
                 "url": "/#guide"
               },
               {
-                "label": "Konsystencje",
-                "url": "/#formulas"
+                "label": "Polecane",
+                "url": "/#products"
               },
               {
                 "label": "Najczęstsze pytania",
-                "url": "/#faq"
+                "url": "/faq"
               },
               {
                 "label": "Blog",

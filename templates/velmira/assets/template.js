@@ -21,15 +21,31 @@
       copies.forEach((c) => { c.hidden = c.dataset.heroCopy !== String(current); });
       dots.forEach((d) => d.setAttribute('aria-current', String(d.dataset.slide === String(current))));
     }
+    let start;
+    hero.addEventListener('touchstart', event => {
+      start = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    hero.addEventListener('touchend', event => {
+      if (!start || event.touches.length) return;
+      const dx = event.changedTouches[0].clientX - start.clientX;
+      const dy = event.changedTouches[0].clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > Math.max(50, Math.abs(dy)*1.5)) {
+        show(current + (dx < 0 ? 1 : -1));
+        restart();
+      }
+    }, { passive: true });
     dots.forEach((d) => d.addEventListener('click', () => { show(Number(d.dataset.slide)); restart(); }));
     const seconds = Number(hero.dataset.autoplay) || 0;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function restart() {
       clearInterval(timer);
-      if (seconds > 0 && !reduced) timer = setInterval(() => show(current + 1), seconds * 1000);
+      if (seconds > 0 && !reduced && !hero.matches(":focus-within,:hover")) timer = setInterval(() => show(current + 1), seconds * 1000);
     }
     hero.addEventListener('focusin', () => clearInterval(timer));
-    hero.addEventListener('focusout', restart);
+    hero.addEventListener('focusout', () => requestAnimationFrame(restart));
+    hero.addEventListener('mouseenter', () => clearInterval(timer));
+    hero.addEventListener('mouseleave', restart);
     restart();
   }
 
@@ -41,6 +57,7 @@
     const next = section.querySelector('[data-track-next]');
     const progress = section.querySelector('[data-track-progress]');
     const windowEl = section.querySelector('[data-track-window]');
+    tabs.forEach(tab => { tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1; });
     let offset = 0;
     const active = () => tracks.find((t) => !t.hidden) || tracks[0];
     function move(delta) {
@@ -67,7 +84,7 @@
       }
     }
     tabs.forEach((tab) => tab.addEventListener('click', () => {
-      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      tabs.forEach(t => { t.tabIndex = t === tab ? 0 : -1; t.setAttribute('aria-selected', String(t === tab)); });
       tracks.forEach((t) => { t.hidden = t.dataset.track !== tab.dataset.tab; t.style.transform = ''; });
       offset = 0;
       move(0);
@@ -141,10 +158,39 @@
       const dialog = gallery.querySelector('[data-studio-lightbox]');
       const large = gallery.querySelector('[data-studio-large]');
       if (!main || !dialog || !large) return;
-      gallery.querySelectorAll('[data-studio-thumb]').forEach(thumb => thumb.addEventListener('click', () => {
-        main.src = thumb.dataset.src; main.alt = thumb.dataset.alt || '';
-        gallery.querySelectorAll('[data-studio-thumb]').forEach(t => t.setAttribute('aria-pressed', String(t === thumb)));
+      const thumbs = [...gallery.querySelectorAll('[data-studio-thumb]')];
+      const move = direction => {
+        const active = thumbs.findIndex(t => t.getAttribute('aria-pressed') === 'true');
+        const index = (Math.max(0, active) + direction + thumbs.length) % thumbs.length;
+        thumbs[index].click();
+      };
+      thumbs.forEach(thumb => thumb.addEventListener('click', () => {
+        main.src = thumb.dataset.src;
+        main.alt = thumb.dataset.alt || '';
+        thumbs.forEach(t => t.setAttribute('aria-pressed', String(t === thumb)));
+        if (dialog.open) { large.src = main.src; large.alt = main.alt; }
       }));
+      if (thumbs.length > 1) {
+        gallery.addEventListener('keydown', event => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          move(event.key === 'ArrowLeft' ? -1 : 1);
+          if (thumbs.includes(event.target)) thumbs.find(t => t.getAttribute('aria-pressed') === 'true')?.focus();
+        });
+        for (const target of [zoom,large]) {
+          let start;
+          target?.addEventListener('touchstart', event => {
+            start = event.touches.length === 1 ? event.touches[0] : null;
+          }, { passive:true });
+          target?.addEventListener('touchend', event => {
+            if (!start || event.touches.length) return;
+            const dx = event.changedTouches[0].clientX - start.clientX;
+            const dy = event.changedTouches[0].clientY - start.clientY;
+            start = null;
+            if (Math.abs(dx) > Math.max(50, Math.abs(dy)*1.5)) move(dx < 0 ? 1 : -1);
+          }, { passive:true });
+        }
+      }
       zoom?.addEventListener('click', () => {
         large.src = main.currentSrc || main.src; large.alt = main.alt;
         if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -168,11 +214,27 @@
     });
     root.querySelectorAll('[data-studio-filter]').forEach(button => {
       if (button.dataset.studioReady) return;
-      const form = document.getElementById(button.getAttribute('aria-controls')); if (!form) return;
-      button.dataset.studioReady = '1'; form.dataset.studioEnhanced = '1';
-      const close = () => button.setAttribute('aria-expanded','false');
-      button.addEventListener('click', () => button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded') !== 'true')));
-      form.addEventListener('submit',close); mobile.addEventListener('change',close);
+      const form = document.getElementById(button.getAttribute('aria-controls'));
+      const sheet = form?.nextElementSibling;
+      if (!form || !(sheet instanceof HTMLDialogElement)) return;
+      button.dataset.studioReady = '1';
+      button.setAttribute('aria-haspopup','dialog');
+      const adapt = () => {
+        if (mobile.matches) sheet.append(form);
+        else { sheet.close(); button.after(form); }
+      };
+      adapt();
+      mobile.addEventListener('change', adapt);
+      button.addEventListener('click', () => {
+        sheet.showModal();
+        button.setAttribute('aria-expanded','true');
+      });
+      sheet.querySelector('button').addEventListener('click', () => sheet.close());
+      sheet.addEventListener('close', () => button.setAttribute('aria-expanded','false'));
+      sheet.addEventListener('click', event => {
+        if (event.target === sheet && event.clientY < sheet.getBoundingClientRect().top) sheet.close();
+      });
+      form.addEventListener('submit', () => sheet.close());
     });
     root.querySelectorAll('[data-studio-mobile-buy]').forEach(bar => {
       if (bar.dataset.studioReady) return;
@@ -244,7 +306,6 @@
     if (e.key !== 'Escape') return;
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls')); if(form){closeSearch(button,form);button.focus();}});
     document.querySelectorAll('details[data-studio-anim][open]').forEach(el => {if(!el.closest('.mobile-links')||el.classList.contains('is-open')){closeAnim(el);el.querySelector('summary')?.focus();}});
-    document.querySelectorAll('[data-studio-filter][aria-expanded=true]').forEach(el => {el.setAttribute('aria-expanded','false');el.focus();});
   });
   document.addEventListener('click', e => {
     if (!(e.target instanceof Element)) return;

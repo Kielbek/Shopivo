@@ -6,6 +6,8 @@ const campaigns = [
     section: 'AutoMoto', label: 'Tytuł banera', title: 'Wszystko do serwisu auta' },
   { code: 'DISTRICTSTUDIO', name: 'District', product: 'Kurtka z denimu', heading: '.district-cover p',
     section: 'DISTRICT — katalog startowy', label: 'Hasło kampanii', title: 'Wiosenna kolekcja' },
+  { code: 'VELMIRA', name: 'Velmira', product: 'Serum nawilżające', heading: '.hero-copy:not([hidden]) .kicker',
+    section: 'Slider z bocznym kafelkiem', label: 'Nadtytuł', title: 'Rytuał wieczorny' },
 ];
 
 for (const campaign of campaigns) test(`${campaign.name} publikuje hasło ze Studio w sklepie klienta`, async ({ page, browser }) => {

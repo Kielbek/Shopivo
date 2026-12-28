@@ -1,5 +1,14 @@
 {%- assign start = section.settings.start_tab | minus: 1 -%}
 {%- if start >= section.blocks.size -%}{%- assign start = 0 -%}{%- endif -%}
+{% assign first_full = -1 %}
+{% for block in section.blocks %}
+  {% if block.settings.products.items.size > 0 %}
+    {% if first_full == -1 %}{% assign first_full = forloop.index0 %}{% endif %}
+    {% if forloop.index0 == start %}{% assign chosen = true %}{% endif %}
+  {% endif %}
+{% endfor %}
+{% unless chosen %}{% assign start = first_full %}{% endunless %}
+{% if first_full >= 0 %}
 <section id="{{ section.settings.anchor | default: 'products' }}" class="section{% if section.settings.layout == 'grid' %} ptabs--grid{% endif %}" data-product-tabs>
 <div class="section-intro">
 {%- if section.settings.kicker != blank %}<p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
@@ -9,6 +18,7 @@
 <div class="sectionhead">
 <div class="tabs" role="tablist" aria-label="Kolekcje">
 {%- for block in section.blocks %}
+{% if block.settings.products.items.size == 0 %}{% continue %}{% endif %}
 <button class="tab" type="button" role="tab" id="tab-{{ section.id }}-{{ forloop.index0 }}" aria-controls="panel-{{ section.id }}-{{ forloop.index0 }}" data-tab="{{ forloop.index0 }}" aria-selected="{% if forloop.index0 == start %}true{% else %}false{% endif %}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</button>
 {%- endfor %}
 </div>
@@ -21,6 +31,7 @@
 </div>
 <div class="product-window" data-track-window>
 {%- for block in section.blocks %}
+{% if block.settings.products.items.size == 0 %}{% continue %}{% endif %}
 <div class="track" role="tabpanel" id="panel-{{ section.id }}-{{ forloop.index0 }}" aria-labelledby="tab-{{ section.id }}-{{ forloop.index0 }}" data-track="{{ forloop.index0 }}"{% unless forloop.index0 == start %} hidden{% endunless %}>
 {%- for product in block.settings.products.items %}{% render 'product-card', product: product %}{% else %}<p class="studio-tab-empty">Produkty pojawią się tutaj, gdy będą dostępne.</p>{% endfor -%}
 </div>
@@ -31,6 +42,7 @@
 <div class="text-center mt-7"><a href="{{ section.settings.button_url | link }}" class="pill"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a></div>
 {%- endif %}
 </section>
+{% endif %}
 
 {% schema %}
 {
