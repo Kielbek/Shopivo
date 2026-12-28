@@ -1730,9 +1730,6 @@ body,#store,#pageView{background:var(--c-page,#fff);color:var(--ink)}
 .narrow-3xl{max-width:48rem}
 .rule-y{border-top:1px solid #0000001a;border-bottom:1px solid #0000001a}
 /* Account */
-.account-tabs{display:flex;gap:.25rem;overflow-x:auto;margin:1.5rem 0 2rem;border-bottom:1px solid var(--line)}
-.account-tabs a{white-space:nowrap;border-bottom:3px solid transparent;padding:.6rem .9rem;font-size:.875rem;font-weight:800;color:#00000099}
-.account-tabs a[aria-current="page"]{border-color:var(--gold);color:var(--ink)}
 .account-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;border:1px solid var(--c-line,#ecdfd0);border-radius:1.25rem;background:var(--c-surface,#fffaf4);padding:1rem 1.25rem}
 .account-row-end{margin-left:auto}
 .account-badge{border-radius:999px;background:var(--c-surface,#fff0d6);padding:.15rem .7rem;font-size:.75rem;font-weight:800}
@@ -1954,7 +1951,6 @@ body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .toy-fast{d
 #pageView .shop-platform .sp-co-summary{border:none;border-top:2px solid var(--ink);background:var(--shop-bg)}
 #pageView .shop-platform .sp-co-legend{font:600 25px/1.2 var(--shop-heading-font)}
 #pageView .shop-platform .sp-button{min-height:46px}
-#pageView .shop-platform .sp-acc-head{padding-bottom:18px;border-bottom:1px solid var(--toy-line)}
 #pageView .shop-loyalty{min-width:0;max-width:820px;gap:26px}
 .shop-loyalty .shop-points-card{
   background:var(--shop-accent);
@@ -2077,3 +2073,4 @@ body:has(#home) #storeHeader,#home,.hero-scallops{background-image:linear-gradie
 .hero-scallops{position:absolute;left:0;right:0;top:calc(100% - 1px);height:calc(clamp(16px,4vw,48px) + 1px);pointer-events:none;background-color:transparent;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%2050%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M0%200%20H1200%20V1%20A50%2049%200%200%201%201100%201%20A50%2049%200%200%201%201000%201%20A50%2049%200%200%201%20900%201%20A50%2049%200%200%201%20800%201%20A50%2049%200%200%201%20700%201%20A50%2049%200%200%201%20600%201%20A50%2049%200%200%201%20500%201%20A50%2049%200%200%201%20400%201%20A50%2049%200%200%201%20300%201%20A50%2049%200%200%201%20200%201%20A50%2049%200%200%201%20100%201%20A50%2049%200%200%201%200%201%20Z%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%2050%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M0%200%20H1200%20V1%20A50%2049%200%200%201%201100%201%20A50%2049%200%200%201%201000%201%20A50%2049%200%200%201%20900%201%20A50%2049%200%200%201%20800%201%20A50%2049%200%200%201%20700%201%20A50%2049%200%200%201%20600%201%20A50%2049%200%200%201%20500%201%20A50%2049%200%200%201%20400%201%20A50%2049%200%200%201%20300%201%20A50%2049%200%200%201%20200%201%20A50%2049%200%200%201%20100%201%20A50%2049%200%200%201%200%201%20Z%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;}
 #home{color:var(--ink)}
 #home h1{text-wrap:balance}
+#studio-main .shop-platform .sp-account-heading{font-family:Fredoka,sans-serif;font-weight:600!important}

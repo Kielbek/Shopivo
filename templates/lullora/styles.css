@@ -299,9 +299,6 @@ a.filter{display:block}
 .ll-card label:not(.checkout-choice){font-size:14px}
 .order-transfer{grid-template-columns:140px 1fr}
 .rule-y{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.account-tabs{display:flex;gap:4px;overflow-x:auto;margin:24px 0 30px;border-bottom:1px solid var(--line)}
-.account-tabs a{white-space:nowrap;border-bottom:1px solid transparent;padding:10px 14px;font-size:14px;color:var(--muted)}
-.account-tabs a[aria-current="page"]{border-color:var(--ink);color:var(--ink)}
 .account-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;border:1px solid var(--line);border-radius:16px;background:var(--cream);padding:15px 20px}
 .account-row-end{margin-left:auto}
 .account-badge{border-radius:99px;background:var(--c-surface,#e2f8ef);padding:3px 11px;font-size:11px;font-weight:600}
@@ -508,7 +505,6 @@ body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .nursery-fa
 #shopPage .shop-platform .sp-co-summary{border:none;border-top:2px solid var(--ink);background:var(--milk)}
 #shopPage .shop-platform .sp-co-legend{font:600 25px/1.2 var(--family)}
 #shopPage .shop-platform .sp-button{min-height:46px}
-#shopPage .shop-platform .sp-acc-head{padding-bottom:18px;border-bottom:1px solid var(--line)}
 #shopPage .shop-loyalty{min-width:0;max-width:820px;gap:26px}
 .shop-loyalty .shop-points-card{
   background:var(--deep);
@@ -625,3 +621,4 @@ main :is(input,textarea,select){max-width:100%;font-size:16px}
 .shop-contact-page__layout .shop-contact-page__info:not(:has(>*)){display:none}
 .shop-contact-page__layout:not(:has(.shop-contact-page__info>*)){grid-template-columns:minmax(0,1fr);max-width:680px;margin-inline:auto}
 .shop-list-art,svg.shop-letter{--art-ink:#185442;--art-color:var(--c-primary,#57bc93)}
+#studio-main .shop-platform .sp-account-heading{font-weight:600!important}

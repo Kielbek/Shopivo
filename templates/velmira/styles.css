@@ -300,9 +300,6 @@ html{scroll-padding-top:95px}body{min-width:0}img{max-width:100%}a,button,input,
 .vm-card label:not(.checkout-choice){font-size:13px}
 .order-transfer{grid-template-columns:140px 1fr}
 .rule-y{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.account-tabs{display:flex;gap:4px;overflow-x:auto;margin:24px 0 30px;border-bottom:1px solid var(--line)}
-.account-tabs a{white-space:nowrap;border-bottom:1px solid transparent;padding:10px 14px;font-size:14px;color:var(--muted)}
-.account-tabs a[aria-current="page"]{border-color:var(--ink);color:var(--ink)}
 .account-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;border:1px solid var(--line);border-radius:16px;background:var(--cream);padding:15px 20px}
 .account-row-end{margin-left:auto}
 .account-badge{border-radius:99px;background:var(--c-tint,#edf0e7);padding:3px 11px;font-size:11px;font-weight:600}
@@ -969,7 +966,6 @@ html:has(.vm-filter-sheet[open]){overflow:hidden}
 #otherView .shop-platform .sp-co-summary{border:none;background:var(--cream)}
 #otherView .shop-platform .sp-co-summary-title,#otherView .shop-platform .sp-co-legend{font:400 25px/1.15 var(--vm-display);letter-spacing:-.025em}
 #otherView .shop-platform .sp-button{min-height:46px;padding-inline:22px;border-radius:var(--shop-radius)}
-#otherView .shop-platform .sp-acc-head{margin-bottom:20px}
 #otherView .vm-auth-title,#otherView .detail h1{font-size:clamp(34px,3.6vw,54px)}
 .vm-article .rich-text{max-width:70ch;line-height:1.75;font-size:clamp(16px,1.2vw,19px)}
 .vm-view-auth .home-news{display:none}
@@ -1092,3 +1088,4 @@ html:has(.vm-filter-sheet[open]){overflow:hidden}
 @media (max-width:420px){.hero h1,.hero .hero-h1{font-size:clamp(30px,8.5vw,38px)}}
 @media (max-width:800px){.hero-copy{background:var(--c-text-5,#344139)}}
 .vm-guide-link{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:5px;font-size:14px}
+#studio-main .shop-platform .sp-account-heading{font-weight:500!important;letter-spacing:-.04em!important}

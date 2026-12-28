@@ -4,14 +4,29 @@
 {%- assign gold = 'sp-button' -%}
 {%- assign outline = 'sp-button sp-secondary' -%}
 <div class="sp-wide sp-acc">
-<header class="sp-acc-head">
-<div><p class="kicker sp-auth-kicker">Moje konto</p>
-{%- assign hello = 'Cześć, ' | append: account.first_name -%}
-<h1 class="sp-acc-title">{% if account.first_name != blank %}{{ hello }}{% else %}Twoje konto{% endif %}</h1>
-<p class="sp-acc-email">{{ account.email }}</p></div>
-<form data-shop-form="logout"><button type="submit" class="{{ outline }}">Wyloguj się</button></form>
-</header>
-<nav class="account-tabs sp-acc-tabs" aria-label="Konto">{% for t in account.tabs %}<a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
+  <aside class="sp-account-rail">
+    <div class="sp-identity">
+      <div class="sp-customer">
+        <strong>{% if account.first_name != blank %}{{ account.first_name }} {{ account.last_name }}{% else %}Moje konto{% endif %}</strong>
+        <span>{{ account.email }}</span>
+      </div>
+      <form data-shop-form="logout"><button type="submit">Wyloguj się</button></form>
+    </div>
+    {% render 'account-navigation', account: account %}
+    <details class="sp-mobile-account">
+      <summary>Moje konto<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg></summary>
+      {% render 'account-navigation', account: account %}
+    </details>
+  </aside>
+  <div class="sp-account-content">
+    <h1 class="sp-account-heading">{% case account.tab %}
+      {% when 'zamowienia' %}Moje zamówienia
+      {% when 'punkty' %}Program lojalnościowy
+      {% when 'adresy' %}Adresy dostawy
+      {% when 'opinie' %}Produkty do oceny
+      {% when 'zwroty' %}Zwroty i reklamacje
+      {% when 'ustawienia' %}Ustawienia konta
+    {% endcase %}</h1>
 {%- case account.tab %}
 {%- when 'zamowienia' %}
 {%- if account.orders.size > 0 %}
@@ -29,12 +44,12 @@
 </div>
 </li>{% endfor %}</ul>
 <p class="sp-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>
-{%- else %}{% render 'platform-empty', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.', icon: 'box' %}{% endif %}
+{%- else %}{% render 'platform-empty', text: 'Tutaj znajdziesz swoje zamówienia i sprawdzisz ich status.', icon: 'box' %}{% endif %}
 {%- when 'zwroty' %}
-<p class="sp-acc-note sp-acc-note--top">Zwrot ({{ shop.return_days | default: 14 }} dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a href="/konto">Zamówienia</a>.</p>
+<p class="sp-acc-note sp-acc-note--top">Zwrot lub reklamację zgłosisz w <a href="/konto">szczegółach zamówienia</a>. Termin zwrotu to {{ shop.return_days | default: 14 }} dni od odbioru.</p>
 {%- if account.returns.size > 0 %}
 <ul class="sp-acc-list">{% for r in account.returns %}<li class="sp-acc-box"><div class="sp-acc-boxhead"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}">zamówienie nr {{ r.order_name | default: r.order_number }}</a><span class="sp-acc-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p>{{ r.items }}</p>{% if r.merchant_note != blank %}<p><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
-{%- else %}{% render 'platform-empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: '', icon: 'return' %}{% endif %}
+{%- else %}{% render 'platform-empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: 'Przejdź do zamówień', link: '/konto', icon: 'return' %}{% endif %}
 {%- when 'opinie' %}
 <p class="sp-acc-note sp-acc-note--top">Oceniać możesz produkty z Twoich zamówień, które zostały zrealizowane i opłacone. Opinie pojawiają się w sklepie po sprawdzeniu, z oznaczeniem „Zweryfikowany zakup”.</p>
 {%- if account.reviews.size > 0 %}
@@ -49,7 +64,7 @@
 {%- when 'punkty' %}
 {% render 'shop-account-loyalty', loyalty: account.loyalty %}
 {%- when 'adresy' %}
-<div class="sp-acc-sectionhead"><div><h2 class="sp-acc-h2">Adresy dostawy</h2><p class="sp-acc-muted">Zapisany adres podstawimy w zamówieniu jednym kliknięciem.</p></div></div>
+<p class="sp-acc-note sp-acc-note--top">Zapisany adres wybierzesz podczas składania zamówienia.</p>
 <div class="sp-acc-addresses">
 {%- for a in account.addresses %}
 <article class="sp-acc-address{% if a.is_default %} is-default{% endif %}">
@@ -96,6 +111,7 @@
 <details class="sp-acc-danger"><summary>Usuń konto</summary><p class="sp-acc-muted">Usuniemy konto, zapisane adresy i sesje. Złożone zamówienia sklep przechowuje nadal — wymagają tego przepisy podatkowe.</p>
 <form class="sp-acc-dangerform" data-shop-form="delete-account"><div class="sp-auth-label"><label for="sp-del-pass">Hasło</label><span class="sp-auth-pass"><input id="sp-del-pass" name="password" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div><button type="submit" class="account-danger">Usuń konto na stałe</button><p class="checkout-error sp-auth-error" role="alert" data-shop-error></p></form></details>
 {%- endcase %}
+  </div>
 </div>
 </div>
 

@@ -1,0 +1,17 @@
+<nav class="sp-account-links" aria-label="Moje konto">
+  {% for t in account.tabs %}
+  <a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      {% case t.id %}
+      {% when 'zamowienia' %}<path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/>
+      {% when 'punkty' %}<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h4m-4 4h2m8-5 1 2 2 1-2 1-1 2-1-2-2-1 2-1Z"/>
+      {% when 'zwroty' %}<path d="M8 4 3 9l5 5M3 9h12a5.5 5.5 0 0 1 0 11H9"/>
+      {% when 'opinie' %}<path d="m12 2 3 6.4 7 1-5 4.9 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-4.9 7-1Z"/>
+      {% when 'adresy' %}<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>
+      {% when 'ustawienia' %}<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+      {% endcase %}
+    </svg>
+    <span>{{ t.label }}</span>
+  </a>
+  {% endfor %}
+</nav>

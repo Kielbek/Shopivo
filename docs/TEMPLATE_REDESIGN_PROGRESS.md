@@ -175,3 +175,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Lokalny renderer z testowym API. Start, katalog, produkt, pusty koszyk, ulubione i checkout na 13 szerokościach 320–1920 px. Dodatkowo pełny koszyk na trzech szerokościach. Sprawdzono menu, zakładki kolekcji, przejście na produkt i otwieranie panelu koszyka.
 - [x] Storefront 160/160, runtime 4/4, backend ThemeRegistryTest i TemplatePackagesTest 5/5. Po korekcie odstępu logo sprawdzono 320, 360, 374, 375 i 390 px.
 - [ ] Publikacja w Studio i rzeczywista płatność.
+
+### Konto klienta we wszystkich ośmiu motywach
+
+- [x] Wspólna nawigacja boczna, rozwijane menu mobilne, typografia motywów, lista i szczegóły zamówień, adresy, zwroty, opinie, ustawienia oraz punkty. Dodano tłumaczenia nowych napisów.
+- [x] Lokalny storefront z testowym API. Siedem widoków na 13 szerokościach 320–1920 px na motyw, brak przewijania strony w poziomie. Sprawdzono otwieranie i zamykanie menu oraz formularza adresu. 112 pełnych zrzutów i 4 zrzuty porównawcze Fala Coffee.
+- [x] Kontrakt motywów, storefront 160/160 i runtime 4/4.
+- [ ] Zapis danych i zgłoszeń na rzeczywistym koncie klienta.

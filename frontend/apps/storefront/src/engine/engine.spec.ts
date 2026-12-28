@@ -1522,11 +1522,16 @@ describe('account pages in the template editor', () => {
     expect(account.status).toBe(200);
     expect(account.body).toContain('klient@example.com');
     expect(account.body).toContain('1002');
+    expect(account.body).toContain('Moje zamówienia');
+    expect(account.body).toContain('class="sp-mobile-account"');
+    expect(account.body).toContain('href="/konto" aria-current="page"');
+    expect(account.body).not.toContain('zakladka=punkty');
     expect(account.apiCalls.some((p) => p.startsWith('/account'))).toBe(false);
 
     const order = await get('/konto/zamowienia/1002?edycja=1&podglad=' + 't'.repeat(20), true);
     expect(order.status).toBe(200);
     expect(order.body).toContain('Zabawka &lt;1&gt;');
+    expect(order.body).toContain('class="sp-order-summary"');
 
     // A shopper (no editor, or edycja=1 without the merchant's preview) still has to sign in
     for (const [path, preview] of [['/konto', false], ['/konto?edycja=1', false], ['/konto', true]] as const) {

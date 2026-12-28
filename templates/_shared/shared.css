@@ -760,13 +760,58 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .order-transfer{grid-template-columns:auto minmax(0,1fr)}
 .shop-platform .order-transfer dd{overflow-wrap:anywhere;margin:0}
 .shop-platform address{font-style:normal}
-.shop-platform .sp-acc-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:18px}
-.shop-platform .sp-acc-title{margin:0}
-.shop-platform .sp-acc-email{margin:8px 0 0;color:var(--sp-muted);font-size:14px}
+.shop-platform .sp-wide.sp-acc{display:grid;grid-template-columns:clamp(210px,21vw,264px) minmax(0,1fr);align-items:start;gap:clamp(28px,5vw,76px);max-width:1160px}
+.shop-platform .sp-account-rail,.shop-platform .sp-account-content,.shop-platform .sp-acc-form{min-width:0}
+.shop-platform .sp-identity{padding-bottom:18px;border-bottom:1px solid var(--sp-line);margin-bottom:16px}
+.shop-platform .sp-customer{display:grid;min-width:0;gap:3px}
+.shop-platform .sp-customer strong{font-size:18px;line-height:1.35;letter-spacing:-.02em}
+.shop-platform .sp-customer span{font-size:13px;color:var(--sp-muted)}
+.shop-platform .sp-identity button{padding:0;min-height:44px;background:none;border:0;color:var(--sp-ink);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.shop-platform .sp-account-links{display:grid;gap:4px}
+.shop-platform .sp-account-links a,.shop-platform .sp-mobile-account summary{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:48px;color:var(--sp-ink);font-size:14px;line-height:1.4;font-weight:500;cursor:pointer;text-decoration:none;border-radius:var(--sp-radius);text-align:left}
+.shop-platform .sp-account-links svg{flex:none}
+.shop-platform .sp-account-links a:hover{background:var(--sp-surface)}
+.shop-platform .sp-account-links a[aria-current]{background:color-mix(in srgb,var(--sp-accent) 11%,var(--sp-page));font-weight:700}
+.shop-platform .sp-account-links a[aria-current] svg{stroke-width:2}
+.shop-platform .sp-mobile-account{display:none}
+#studio-main .shop-platform .sp-account-heading{font-size:clamp(26px,2.7vw,38px)!important;line-height:1.16!important;letter-spacing:-.035em!important;margin:0 0 24px;text-wrap:balance}
+.shop-platform .sp-account-order .sp-back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:12px;text-underline-offset:4px}
+.shop-platform .sp-order-status{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:24px;font-size:14px}
+.shop-platform .sp-order-status>span:first-child{margin-inline-end:8px;color:var(--sp-muted)}
+.shop-platform .sp-order-summary{border:1px solid var(--sp-line);border-radius:var(--sp-radius);overflow:hidden;margin-top:20px}
+.shop-platform .sp-order-summary .sp-ord-lines{border:none;margin:0;padding:8px 18px}
+.shop-platform .sp-order-summary dl{background:var(--sp-surface);padding:20px;margin:0;display:grid;gap:10px;font-variant-numeric:tabular-nums}
+.shop-platform .sp-order-summary dl>div{display:flex;justify-content:space-between;gap:14px}
+.shop-platform .sp-order-summary dd{margin:0;text-align:end}
+.shop-platform .sp-account-order .sp-return summary{min-height:44px;align-content:center}
+.shop-platform .sp-account-content .sp-empty{background:none;border:1px solid var(--sp-line);padding:clamp(28px,5vw,64px) 18px;gap:16px}
+.shop-platform .sp-account-content .sp-empty p{max-width:38ch;text-wrap:balance;margin:0}
+.shop-platform .sp-account-content .sp-empty svg{margin:auto}
+.shop-platform .sp-account-content .sp-ord-head{background:none;gap:14px 24px}
+.shop-platform .sp-acc .sp-ord-head strong{font-variant-numeric:tabular-nums}
+.shop-platform .sp-acc .sp-ord-tags{align-items:center}
+.shop-platform .sp-account-content .sp-acc-note{line-height:1.6}
+.shop-platform .sp-acc .sp-acc-link{min-height:44px}
+@media(max-width:1100px){.shop-platform .sp-acc .sp-acc-settings{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){
+  .shop-platform .sp-wide.sp-acc{grid-template-columns:minmax(0,1fr);gap:24px}
+  .shop-platform .sp-identity{display:flex;justify-content:space-between;align-items:center;gap:14px;border:0;padding:0;margin:0 0 14px}
+  .shop-platform .sp-identity form{flex:none}
+  .shop-platform .sp-account-rail>.sp-account-links{display:none}
+  .shop-platform .sp-mobile-account{display:block;border:1px solid var(--sp-line);border-radius:var(--sp-radius)}
+  .shop-platform .sp-mobile-account summary{justify-content:space-between;list-style:none;font-weight:650}
+  .shop-platform .sp-mobile-account summary::-webkit-details-marker{display:none}
+  .shop-platform .sp-mobile-account[open] summary svg{transform:rotate(180deg)}
+  .shop-platform .sp-mobile-account .sp-account-links{padding:6px;border-top:1px solid var(--sp-line)}
+  #studio-main .shop-platform .sp-account-heading{margin-bottom:18px}
+}
+@media(max-width:540px){
+  .shop-platform .sp-account-content .sp-ord-head{display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px}
+  .shop-platform .sp-ord-meta:nth-child(2){grid-row:2;grid-column:1/-1;display:flex;gap:6px;font-size:13px;align-items:center}
+  .shop-platform .sp-ord-meta:nth-child(3){text-align:right}
+  .shop-platform .sp-ord-tags{grid-column:1/-1}
+}
 .shop-platform .kicker{color:var(--sp-muted);font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
-.shop-platform .account-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:24px 0 30px;padding:6px;background:var(--sp-surface);border-radius:var(--sp-radius);border:none;overflow:visible}
-.shop-platform .account-tabs a{padding:10px 14px;border:1px solid transparent;border-radius:calc(var(--sp-radius)*.7);font-size:14px;font-weight:600;color:var(--sp-muted);text-decoration:none}
-.shop-platform .account-tabs a[aria-current=page]{background:var(--sp-page);color:var(--sp-ink);border-color:var(--sp-line)}
 .shop-platform .sp-acc-orders,.shop-platform .sp-acc-list,.shop-platform .sp-ord-lines{display:grid;list-style:none;padding:0;margin:0;gap:14px}
 .shop-platform .sp-ord{border:1px solid var(--sp-line);border-radius:var(--sp-radius);overflow:hidden}
 .shop-platform .sp-ord-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px 30px;padding:16px 20px;background:var(--sp-surface);border-bottom:1px solid var(--sp-line)}
@@ -838,7 +883,7 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .rule-y{border-block:1px solid var(--sp-line)}.shop-platform .py-pad-4{padding-block:16px}.shop-platform .sp-rule{border-top:1px solid var(--sp-line)}
 .shop-platform .mb-2{margin-bottom:8px}.shop-platform .mt-2{margin-top:8px}.shop-platform .mt-4{margin-top:16px}.shop-platform .mt-6{margin-top:24px}.shop-platform .mt-8{margin-top:32px}.shop-platform .mt-10{margin-top:40px}
 @media(max-width:900px){.shop-platform .sp-checkout,.shop-platform .sp-acc-settings{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:540px){.shop-platform{padding-inline:14px}.shop-platform .checkout-grid,.shop-platform .sp-acc-grid{grid-template-columns:minmax(0,1fr)}.shop-platform .sp-co-summary{padding:16px}.shop-platform .checkout-choice{gap:8px;padding:10px}.shop-platform .checkout-choice .shop-brand{width:42px;height:30px}.shop-platform .checkout-pickup-search{flex-wrap:wrap}.shop-platform .checkout-pickup-search .sp-field{flex:1 0 100%}.shop-platform .sp-co-line,.shop-platform .sp-ord-lines li{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.shop-platform .sp-co-thumb,.shop-platform .sp-ord-thumb{width:48px;height:48px}.shop-platform .sp-ord-tags{margin-left:0}.shop-platform .sp-ord-body{padding:14px}.shop-platform .sp-ord-desc{flex-basis:100%}.shop-platform .sp-ord-link{width:100%}.shop-platform .sp-acc-tabs a{flex-grow:1}.shop-platform .order-transfer{grid-template-columns:1fr}.shop-platform .order-transfer dd{margin-bottom:8px}}
+@media(max-width:540px){.shop-platform{padding-inline:14px}.shop-platform .checkout-grid,.shop-platform .sp-acc-grid{grid-template-columns:minmax(0,1fr)}.shop-platform .sp-co-summary{padding:16px}.shop-platform .checkout-choice{gap:8px;padding:10px}.shop-platform .checkout-choice .shop-brand{width:42px;height:30px}.shop-platform .checkout-pickup-search{flex-wrap:wrap}.shop-platform .checkout-pickup-search .sp-field{flex:1 0 100%}.shop-platform .sp-co-line,.shop-platform .sp-ord-lines li{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.shop-platform .sp-co-thumb,.shop-platform .sp-ord-thumb{width:48px;height:48px}.shop-platform .sp-ord-tags{margin-left:0}.shop-platform .sp-ord-body{padding:14px}.shop-platform .sp-ord-link{width:100%}.shop-platform .order-transfer{grid-template-columns:1fr}.shop-platform .order-transfer dd{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.shop-platform *{scroll-behavior:auto!important;transition:none!important}}
 
 /* Explicit account and checkout states used by the platform section contract. */
