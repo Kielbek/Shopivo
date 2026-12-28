@@ -71,6 +71,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Blog: przeciąganie zdjęć jak w produkcie (28.12.2026)
+
+- Edytor wpisu używa `sv-drop-zone`: przeciągnięty plik pokazuje dwa pola — „Upuść okładkę tutaj” (okładka, także gdy już jest i trzeba ją zmienić) i „Upuść zdjęcie do tekstu” (wstawia w miejscu kursora, do 10 zdjęć naraz, każde z oknem opisu). Reszta strony się rozmywa.
+- `sv-drop-zone` dostał opcję `backdrop` — przy dwóch polach na stronie rozmycie daje tylko pierwsze, żeby drugie pole nie było rozmyte.
+- Usunięte stare, proste przeciąganie na pustą okładkę.
+- Testy: panel sklepu 228/228, build OK. W przeglądarce: okładka i zdjęcie w treści dodane przez upuszczenie, nowy wpis zapisuje się sam przed wysłaniem zdjęcia. Testowy wpis usunięty.
 ## Ikona sklepu: przeciąganie pliku jak w zdjęciach produktu (28.12.2026)
 
 - Nowy wspólny komponent `sv-drop-zone` w shared-ui: gdy nad stronę przeciąga się plik, reszta strony się rozmywa, a owinięta karta staje się polem „Upuść … tutaj” z przerywaną ramką. Plik upuszczony obok karty nie otwiera się w przeglądarce.

@@ -7,7 +7,7 @@ import { ApiError, CatalogApi, ContentApi, StorefrontAdminApi, StoresApi } from 
 import { BlogCategory, ContentEntry, ContentInput, ContentStatus, ProductImage, RICH_PRODUCT, plainText } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges,
-  LoadingComponent, SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, UnsavedBarComponent, formatMoney, icons, slugify, rxResource } from '@shopivo/shared-ui';
+  LoadingComponent, SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, UnsavedBarComponent, DropZoneComponent, formatMoney, icons, slugify, rxResource } from '@shopivo/shared-ui';
 import { Subject, catchError, debounceTime, firstValueFrom, of, switchMap } from 'rxjs';
 import { FormChanges } from '../../shared/form-changes';
 import { EditorEmbeds, EmbeddedImage, RichTextEditorComponent } from '../catalog/rich-text-editor';
@@ -38,7 +38,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
  */
 @Component({
   selector: 'sv-post-edit-page',
-  imports: [ContentTranslationsComponent, FormsModule, LucideDynamicIcon, DatePipe, EditHeaderComponent, UnsavedBarComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ContentTranslationsComponent, FormsModule, LucideDynamicIcon, DatePipe, EditHeaderComponent, UnsavedBarComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent, DropZoneComponent,
     LoadingComponent, DialogComponent, TabsComponent, FieldComponent, RichTextEditorComponent, SeoPanelComponent, DevicePreviewComponent, ProductPickerComponent, SelectComponent,
     BlogCategoriesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +65,8 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
         <div class="min-w-0 space-y-6">
           <section class="sv-card overflow-hidden" aria-label="Treść wpisu">
             <!-- Cover -->
+            <sv-drop-zone title="Upuść okładkę tutaj" hint="JPG lub PNG do 10 MB, najlepiej poziome, ok. 1600 × 900 px"
+              [disabled]="!canWrite || !!uploading()" (files)="upload($event[0], 'cover')">
             @if (cover(); as c) {
               <div class="group relative aspect-[16/9] bg-canvas">
                 <img [src]="c.urls['w1200'] ?? c.urls['w400']" [alt]="c.alt ?? ''" class="size-full object-cover" />
@@ -81,10 +83,8 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
                   [(ngModel)]="coverAlt" (blur)="saveCoverAlt()" (keydown.enter)="saveCoverAlt()" />
               </div>
             } @else {
-              <button type="button" class="flex w-full flex-col items-center justify-center gap-1.5 border-b border-dashed px-6 py-9 text-center transition-colors"
-                [class]="dragging() ? 'border-ink bg-hover' : 'border-line-strong bg-canvas/60 hover:bg-hover'"
-                [disabled]="!canWrite || !!uploading()" (click)="coverFile.click()"
-                (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="dropCover($event)">
+              <button type="button" class="flex w-full flex-col items-center justify-center gap-1.5 border-b border-dashed px-6 py-9 text-center transition-colors border-line-strong bg-canvas/60 hover:bg-hover"
+                [disabled]="!canWrite || !!uploading()" (click)="coverFile.click()">
                 @if (uploading() === 'cover') {
                   <span class="text-[13.5px] font-medium text-ink">Wysyłamy okładkę…</span>
                 } @else {
@@ -94,6 +94,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
                 }
               </button>
             }
+            </sv-drop-zone>
 
             <div class="p-5 sm:p-7">
               <label class="sr-only" for="p-title">Tytuł</label>
@@ -118,9 +119,12 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
               @if (view() === 'edycja') {
                 <div role="tabpanel" id="panel-edycja" aria-labelledby="tab-edycja" class="mt-3">
                   @if (uploading() === 'body') {<p class="mb-2 text-[12.5px] text-ink-soft" role="status">Wysyłamy zdjęcie…</p>}
+                  <sv-drop-zone title="Upuść zdjęcie do tekstu" hint="Wstawimy je tam, gdzie stoi kursor · JPG lub PNG do 10 MB"
+                    [backdrop]="false" [disabled]="!canWrite || !!uploading()" (files)="dropBody($event)">
                   <sv-rich-text-editor #editor [long]="true" label="Treść wpisu" placeholder="Zacznij pisać wpis…" [embeds]="embeds()"
                     [disabled]="!canWrite" [value]="f.body" (valueChange)="onBody($event)"
                     (imageRequested)="bodyFile.click()" (productRequested)="openProductDialog()" (imageEdit)="editImage($event)" />
+                  </sv-drop-zone>
                   <p class="mt-2 text-[12px] text-ink-muted">Pasek nad tekstem dodaje nagłówki, cytaty, zdjęcia i karty produktów. Wklejony tekst trafia bez formatowania.</p>
                 </div>
               } @else {
@@ -373,7 +377,6 @@ export class PostEditPage implements OnInit, HasUnsavedChanges {
   protected readonly confirmDelete = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly uploading = signal<'cover' | 'body' | null>(null);
-  protected readonly dragging = signal(false);
   private readonly saved = signal<ContentEntry | null>(null);
   protected readonly images = signal<ProductImage[]>([]);
   private readonly productInfo = signal<Record<string, ProductInfo>>({});
@@ -683,14 +686,11 @@ export class PostEditPage implements OnInit, HasUnsavedChanges {
     if (file) void this.upload(file, purpose);
   }
 
-  protected dropCover(e: DragEvent): void {
-    e.preventDefault();
-    this.dragging.set(false);
-    const file = e.dataTransfer?.files?.[0];
-    if (file && this.canWrite) void this.upload(file, 'cover');
+  protected async dropBody(files: File[]): Promise<void> {
+    for (const file of files.slice(0, 10)) await this.upload(file, 'body');
   }
 
-  private async upload(file: File, purpose: 'cover' | 'body'): Promise<void> {
+  protected async upload(file: File, purpose: 'cover' | 'body'): Promise<void> {
     if (!TYPES.includes(file.type)) {
       this.toast.error('Wybierz zdjęcie JPG lub PNG.');
       return;

@@ -22,7 +22,7 @@ import { icons } from './icons';
   template: `
     <ng-content />
     @if (active()) {
-      <div class="fixed inset-0 z-[-1] bg-ink/15 backdrop-blur-[3px]" aria-hidden="true" (dragover)="$event.preventDefault()" (drop)="drop($event)"></div>
+      @if (backdrop()) {<div class="fixed inset-0 z-[-1] bg-ink/15 backdrop-blur-[3px]" aria-hidden="true" (dragover)="$event.preventDefault()" (drop)="drop($event)"></div>}
       <div class="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[var(--radius-card,14px)] border-2 border-dashed border-primary
         bg-card px-4 text-center"
         (dragenter)="over.set(true)" (dragleave)="over.set(false)" (dragover)="$event.preventDefault()" (drop)="drop($event)">
@@ -39,6 +39,11 @@ export class DropZoneComponent {
   readonly title = input('Upuść plik tutaj');
   readonly hint = input('');
   readonly disabled = input(false);
+  /**
+   * Blurs the rest of the page. With two zones on one page, only the first in the page gets it: a later zone is
+   * painted above that backdrop and stays sharp, while its own backdrop would blur the first one.
+   */
+  readonly backdrop = input(true);
   /** Files dropped on the card. */
   readonly files = output<File[]>();
 
