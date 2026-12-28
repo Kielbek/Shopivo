@@ -10,7 +10,7 @@
 </div>
 {%- assign slides = section.settings.products.items %}
 <div class="young-shell" role="region" aria-roledescription="karuzela" aria-label="{{ section.settings.label }}" tabindex="0" data-promo-slider>
-<button class="young-arrow" type="button" aria-label="Poprzednia zabawka" data-promo-prev>
+<button class="young-arrow" type="button" aria-label="Poprzedni produkt" data-promo-prev>
 <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="m15 18-6-6 6-6"/>
 </svg>
@@ -20,7 +20,7 @@
 <a class="young-slide no-motion" href="{{ product.url }}" style="--offset:0;--scale:.69;--visible:0" tabindex="-1">{% if product.image %}<img src="{{ product.image | image_url: 'w400' }}" alt="{{ product.name }}" draggable="false" loading="lazy" decoding="async">{% else %}<span class="toy-placeholder">Zdjęcie wkrótce</span>{% endif %}{% if product.on_sale %}<span class="promo-discount">−{{ product.discount }}%</span>{% endif %}<h3>{{ product.name }}</h3><div class="young-prices"><strong>{{ product.price | money: product.currency }}</strong>{% if product.on_sale %}<del>{{ product.compare_at | money: product.currency }}</del>{% endif %}</div>{% render 'omnibus', product: product, classes: 'promo-omnibus' %}</a>
 {%- endfor %}
 </div>
-<button class="young-arrow" type="button" aria-label="Następna zabawka" data-promo-next>
+<button class="young-arrow" type="button" aria-label="Następny produkt" data-promo-next>
 <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="m9 18 6-6-6-6"/>
 </svg>

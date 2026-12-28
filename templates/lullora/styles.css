@@ -624,4 +624,4 @@ main :is(input,textarea,select){max-width:100%;font-size:16px}
 .shop-item .quantity button{min-width:40px;min-height:40px}
 .shop-contact-page__layout .shop-contact-page__info:not(:has(>*)){display:none}
 .shop-contact-page__layout:not(:has(.shop-contact-page__info>*)){grid-template-columns:minmax(0,1fr);max-width:680px;margin-inline:auto}
-.shop-list-art{--art-ink:#185442;--art-color:var(--c-primary,#57bc93)}
+.shop-list-art,svg.shop-letter{--art-ink:#185442;--art-color:var(--c-primary,#57bc93)}

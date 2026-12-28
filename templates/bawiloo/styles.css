@@ -2086,4 +2086,4 @@ body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .toy-fast{d
  .toy-sheet[open],#mobileNav:not([hidden]){animation:toy-open .22s ease-out}
  @keyframes toy-open{from{transform:translateY(12px);opacity:0}}
 }
-.shop-list-art{--art-ink:#482a1d;--art-color:var(--c-primary,#f9bc50)}
+.shop-list-art,svg.shop-letter{--art-ink:#482a1d;--art-color:var(--c-primary,#f9bc50)}

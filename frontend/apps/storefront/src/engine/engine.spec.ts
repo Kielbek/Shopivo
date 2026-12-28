@@ -1019,6 +1019,28 @@ describe('back in stock', () => {
 });
 
 describe('store documents', () => {
+  it('lets merchants replace or hide the newsletter artwork in every theme', async () => {
+    for (const pkg of packages.values()) {
+      const renderer = new TemplateRenderer(pkg, '/_t/test/1');
+      const image = '8e7158bc-f1b5-48be-aee8-44c33867caa0';
+      const render = async (settings: Record<string, string | boolean>) => {
+        const index = { order: ['signup'], sections: { signup: { type: 'newsletter', settings } } };
+        const html = await renderer.renderSections({
+          pkg, api: fakeApi([]), pageType: 'index', page: {}, cart: toCart(null), head: '', footer: '',
+          store: { ...store, themeImages: { [image]: { w400: '/small.jpg', w1200: '/campaign.jpg' } } },
+          docs: { pages: { index } }, editing: true,
+        }, ['signup']);
+        return html['signup'];
+      };
+      expect(await render({}), pkg.code).toContain('<svg class="shop-letter"');
+      expect(await render({ original_art: true }), pkg.code).toContain('/letter.webp');
+      const custom = await render({ illustration: image, original_art: true });
+      expect(custom, pkg.code).toContain('src="/campaign.jpg"');
+      expect(custom, pkg.code).toContain('data-shop-edit="signup:illustration"');
+      expect(await render({ show_illustration: false }), pkg.code).not.toContain('class="shop-letter"');
+    }
+  });
+
   it('render the store order, settings and hidden sections, with editor markers only while editing', async () => {
     const p = packages.get('BAWILOO')!;
     const r = new TemplateRenderer(p, '/_t/b/1');

@@ -10,7 +10,7 @@
             "title": "SKLEP",
             "links": [
               {
-                "label": "Wszystkie zabawki",
+                "label": "Wszystkie produkty",
                 "url": "/produkty"
               },
               {
@@ -60,7 +60,7 @@
           "type": "help",
           "settings": {
             "title": "POTRZEBUJESZ POMOCY?",
-            "text": "Poznaj naszą historię albo napisz do nas — chętnie pomożemy w wyborze zabawki.",
+            "text": "Poznaj naszą historię albo napisz do nas — chętnie pomożemy w wyborze produktu.",
             "button_label": "O nas",
             "button_url": "/#about"
           }

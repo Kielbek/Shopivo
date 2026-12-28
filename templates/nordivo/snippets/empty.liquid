@@ -4,6 +4,6 @@
 {%- if title != blank %}<h2 class="nd-empty__title">{{ title }}</h2>{% endif %}
 <p class="nd-empty__text empty">{{ text }}</p>
 {%- if note != blank %}<p class="nd-empty__note">{{ note }}</p>{% endif %}
-{%- if label != '' %}<a class="nd-empty__btn" href="{{ link | default: '/produkty' }}">{{ label | default: 'Zobacz meble' }}</a>{% endif %}
+{%- if label != '' %}<a class="nd-empty__btn" href="{{ link | default: '/produkty' }}">{{ label | default: 'Zobacz produkty' }}</a>{% endif %}
 </div>
 </div>

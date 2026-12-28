@@ -59,7 +59,7 @@
             "title": "Odkrywaj",
             "links": [
               {
-                "label": "Kosmetyki",
+                "label": "Produkty",
                 "url": "/produkty"
               },
               {
@@ -85,7 +85,7 @@
           "type": "text",
           "settings": {
             "title": "Newsletter",
-            "text": "Inspiracje dla Twojej codziennej pielęgnacji.",
+            "text": "Inspiracje na co dzień.",
             "link_label": "Dołącz do newslettera ↗",
             "link_url": "/#newsletter"
           }

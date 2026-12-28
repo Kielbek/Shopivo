@@ -837,4 +837,4 @@ body:not(.district-view-auth){padding-bottom:0!important}
 
 /* Telefon: filtry schowane pod przyciskiem od pierwszego renderu, nie dopiero po template.js (bez przesunięcia układu). Bez JS zostają widoczne. */
 @media(max-width:800px) and (scripting:enabled){.studio-filter-button[aria-expanded=false]+.catalog-filters{display:none}}
-.shop-list-art{--art-ink:#152339;--art-color:var(--c-primary,#c83419)}
+.shop-list-art,svg.shop-letter{--art-ink:#152339;--art-color:var(--c-primary,#c83419)}

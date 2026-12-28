@@ -651,4 +651,4 @@ body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .nd-fast{di
  .shop-loyalty .shop-loyalty__row{flex-direction:column}
  .shop-loyalty .shop-points-card>div:first-child{flex-basis:100%}
 }
-.shop-list-art{--art-ink:#493628;--art-color:var(--c-accent,#be885b)}
+.shop-list-art,svg.shop-letter{--art-ink:#493628;--art-color:var(--c-accent,#be885b)}

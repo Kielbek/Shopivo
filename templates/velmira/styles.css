@@ -1046,4 +1046,4 @@ html:has(.vm-filter-sheet[open]){overflow:hidden}
   .shop-loyalty .shop-loyalty__row{flex-direction:column}
   .shop-loyalty .shop-points-card>div:first-child{flex-basis:100%}
 }
-.shop-list-art{--art-ink:#324437;--art-color:var(--c-accent,#859e78)}
+.shop-list-art,svg.shop-letter{--art-ink:#324437;--art-color:var(--c-accent,#859e78)}

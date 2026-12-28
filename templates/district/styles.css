@@ -740,4 +740,4 @@ main .page .studio-auth-content button[type=submit]{min-height:48px}
 
 /* Sklep i zakupy: the list hides the sale tag here, so the badges take its place */
 .district-view-index .shop-badges--shift,.district-view-catalog .shop-badges--shift{top:12px}
-.shop-list-art{--art-ink:#191918;--art-color:var(--c-primary,#252422)}
+.shop-list-art,svg.shop-letter{--art-ink:#191918;--art-color:var(--c-primary,#252422)}
