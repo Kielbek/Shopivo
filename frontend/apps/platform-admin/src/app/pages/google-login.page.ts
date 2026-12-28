@@ -29,7 +29,7 @@ import { firstValueFrom } from 'rxjs';
     } @else if (settings.error()) {
       <sv-alert tone="error" class="mt-6">Nie udało się wczytać ustawień.</sv-alert>
     } @else if (settings.value(); as s) {
-      <div class="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+      <div class="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
         <sv-card heading="Klient OAuth Google" subheading="Dane z Google Cloud Console → Interfejsy API i usługi → Dane logowania.">
           <div card-actions class="flex items-center gap-1.5">
             @if (s.enabled && s.secretConfigured && s.clientId) {<sv-badge tone="success">Włączone</sv-badge>}

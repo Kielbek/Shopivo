@@ -36,7 +36,7 @@ function localInput(iso: string | null): string {
     } @else if (state.error()) {
       <sv-alert tone="error" class="mt-6">Nie udało się wczytać ustawień.</sv-alert>
     } @else if (state.value(); as s) {
-      <div class="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+      <div class="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
         <sv-card heading="Prace serwisowe" subheading="Komunikat zobaczą sprzedawcy w panelu i klienci w sklepach.">
           <div card-actions>
             @if (s.enabled) {<sv-badge tone="warning">Włączony</sv-badge>} @else {<sv-badge>Wyłączony</sv-badge>}

@@ -29,7 +29,7 @@ import { INTEGRATION_LOGOS } from './integrations.page';
         </div>
       </div>
 
-      <dl class="mt-6 grid gap-4 sm:grid-cols-3">
+      <dl class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div class="rounded-xl border border-line bg-surface p-4"><dt class="text-[13px] text-ink-soft">Podłączone sklepy</dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ d.integration.stores }}</dd></div>
         <div class="rounded-xl border border-line bg-surface p-4"><dt class="text-[13px] text-ink-soft">Włączona</dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ d.integration.active }}</dd></div>
         <div class="rounded-xl border border-line bg-surface p-4"><dt class="text-[13px] text-ink-soft">Wymaga uwagi</dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ d.integration.problems }}</dd></div>

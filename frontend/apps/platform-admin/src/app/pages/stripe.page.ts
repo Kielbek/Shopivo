@@ -30,7 +30,7 @@ import { Observable, firstValueFrom } from 'rxjs';
     } @else if (settings.error()) {
       <sv-alert tone="error" class="mt-6">Nie udało się wczytać ustawień.</sv-alert>
     } @else if (settings.value(); as s) {
-      <div class="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+      <div class="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
         <div class="space-y-4">
           <sv-card heading="Klucz API" subheading="Stripe → Developers → API keys → Secret key (sk_test_… w trybie testowym, sk_live_… na produkcji).">
             <div card-actions class="flex items-center gap-1.5">

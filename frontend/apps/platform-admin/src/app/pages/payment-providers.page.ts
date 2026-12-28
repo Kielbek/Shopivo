@@ -36,7 +36,7 @@ interface Draft {
     } @else if (providers.error()) {
       <sv-alert tone="error" class="mt-6">Nie udało się wczytać operatorów.</sv-alert>
     } @else {
-      <div class="mt-6 grid gap-4 xl:grid-cols-2">
+      <div class="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
         @for (p of providers.value(); track p.id) {
           @let d = drafts()[p.id];
           <sv-card [heading]="p.name" [subheading]="p.description">
@@ -57,7 +57,7 @@ interface Draft {
                     Tryb testowy (sandbox)
                   </label>
                 </div>
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   @for (f of p.fields; track f.key) {
                     <sv-field [label]="f.label" [for]="p.id + '-' + f.key" [hint]="f.hint ?? undefined">
                       <input class="sv-input" [id]="p.id + '-' + f.key" [name]="p.id + '-' + f.key" [type]="f.secret ? 'password' : 'text'"

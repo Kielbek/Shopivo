@@ -43,7 +43,7 @@ const MONTH_LABEL = new Intl.DateTimeFormat('pl-PL', { month: 'short', year: '2-
         [caption]="billing.value() ? billing.value()!.trialsEndingIn7Days + ' kończy się w 7 dni' : ''" />
     </div>
 
-    <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <sv-card heading="Wzrost platformy" [subheading]="range().label">
         <div card-actions class="flex items-center gap-4 text-[12px] text-ink-muted">
           <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-primary"></span>Nowi użytkownicy</span>
@@ -88,7 +88,7 @@ const MONTH_LABEL = new Intl.DateTimeFormat('pl-PL', { month: 'short', year: '2-
       </sv-card>
     </div>
 
-    <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <sv-card heading="Przychody platformy" subheading="MRR, ARR i płatności subskrypcji">
         <sv-empty-state icon="wallet" title="Dane pojawią się po uruchomieniu modułu rozliczeń" />
       </sv-card>

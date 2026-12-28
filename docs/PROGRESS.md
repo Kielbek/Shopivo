@@ -64,6 +64,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin platformy: przegląd wszystkich stron (2026-12-28)
+- Zrzuty wszystkich 23 widoków admina (lista i szczegóły sklepu oraz użytkownika) na komputerze (1440 px) i telefonie (390 px). Żadna strona nie zwraca błędów API. Błędy 429 w samym teście wynikały z limitu żądań, bo skrypt przeładowywał aplikację wiele razy pod rząd.
+- Stripe na telefonie wychodził poza ekran: jednokolumnowa siatka (`grid` bez szablonu kolumn) rozciągała się do szerokości nierozdzielnego adresu webhooka. Dodane `grid-cols-1` (`minmax(0,1fr)`) tu i zapobiegawczo w pozostałych siatkach admina (Blog, Logowanie przez Google, Tryb serwisowy, Przegląd, Operatorzy płatności, Zgłoszenie, Faktury, Zespół, Integracja).
+- Faktury: ostrzeżenie o wyłączonym fakturowaniu podaje teraz nazwy zmiennych (`BILLING_FAKTUROWNIA_DOMAIN`, `BILLING_FAKTUROWNIA_TOKEN`) i odnośnik do Ustawień zamiast nazwy właściwości Springa.
+- Dziennik zdarzeń: wykonawca opisany po polsku (Użytkownik, Zespół platformy, System, Niezalogowany) z odnośnikiem do konta. Obiekty mają polskie nazwy i odnośniki do użytkownika, sklepu lub zgłoszenia.
+- Build admina OK, testy jednostkowe 3/3, ponowne sprawdzenie w Playwright: na telefonie nic nie wychodzi poza ekran.
 ## Admin platformy: Ustawienia (2026-12-28)
 - Nowa strona `/ustawienia` w panelu admina zastąpiła ostatnią pozycję „wkrótce”. Na górze są linki do ustawień, które zmienia się w panelu: Stripe, operatorzy płatności, logowanie przez Google, plany, tryb serwisowy, retencja dziennika.
 - Niżej jest konfiguracja instalacji tylko do odczytu, w sekcjach: Adresy, Poczta, Dane operatora, Subskrypcje (plan próbny, przypomnienia, karencja, 60 dni obsługi posprzedażowej, VAT, faktury), Bezpieczeństwo (MFA zespołu, sesje, blokada logowania, klucze szyfrowania, limit sklepów), Usługi (pliki, CAPTCHA, push, AI, cache witryn) i Środowisko (profil, symulatory). Przy każdej wartości jest nazwa zmiennej środowiskowej, którą się ją zmienia.
