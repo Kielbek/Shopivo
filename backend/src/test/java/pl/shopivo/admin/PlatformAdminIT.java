@@ -103,4 +103,34 @@ class PlatformAdminIT extends IntegrationTest {
 
         assertThat(owner.get("/api/v1/admin/tenants/" + tenant + "/details").status()).isEqualTo(403);
     }
+
+    @Test
+    void adminManagesPlatformStaff() {
+        ApiClient admin = admin();
+        String supportEmail = uniqueEmail("wsparcie");
+        ApiClient support = registeredUser(supportEmail);
+        assertThat(support.get("/api/v1/admin/overview").status()).isEqualTo(403);
+
+        assertThat(admin.post("/api/v1/admin/staff", Map.of("email", "nikt-" + supportEmail, "role", "PLATFORM_SUPPORT")).code())
+                .isEqualTo("STAFF_ACCOUNT_NOT_FOUND");
+        var added = admin.post("/api/v1/admin/staff", Map.of("email", supportEmail.toUpperCase(), "role", "PLATFORM_SUPPORT"));
+        assertThat(added.status()).as(added.body()).isEqualTo(200);
+        String id = added.json().get("id").asString();
+        assertThat(admin.post("/api/v1/admin/staff", Map.of("email", supportEmail, "role", "PLATFORM_SUPPORT")).code()).isEqualTo("ALREADY_STAFF");
+        assertThat(admin.get("/api/v1/admin/staff").json().toString()).contains(supportEmail, "PLATFORM_SUPPORT");
+
+        // Support reads the platform at once (same session) but cannot change it
+        assertThat(support.get("/api/v1/admin/overview").status()).isEqualTo(200);
+        assertThat(support.post("/api/v1/admin/staff", Map.of("email", supportEmail, "role", "PLATFORM_ADMIN")).status()).isEqualTo(403);
+        String adminId = admin.get("/api/v1/auth/me").json().get("id").asString();
+        assertThat(admin.put("/api/v1/admin/staff/" + adminId, Map.of("role", "PLATFORM_SUPPORT")).code()).isEqualTo("CANNOT_CHANGE_OWN_ROLE");
+
+        assertThat(admin.put("/api/v1/admin/staff/" + id, Map.of("role", "PLATFORM_ADMIN")).json().get("platformRole").asString()).isEqualTo("PLATFORM_ADMIN");
+        assertThat(admin.delete("/api/v1/admin/staff/" + id).status()).isEqualTo(200);
+        assertThat(support.get("/api/v1/admin/overview").status()).isEqualTo(403);
+        assertThat(admin.delete("/api/v1/admin/staff/" + id).code()).isEqualTo("NOT_STAFF");
+
+        var audit = admin.get("/api/v1/admin/audit-logs?size=100").json().get("items").toString();
+        assertThat(audit).contains("admin.staff.added", "admin.staff.role_changed", "admin.staff.removed");
+    }
 }

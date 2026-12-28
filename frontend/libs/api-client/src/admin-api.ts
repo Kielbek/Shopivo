@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, Signal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AuditLogEntry, Page, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
+import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AuditLogEntry, Page, PlatformRole, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -48,6 +48,22 @@ export class AdminApi {
 
   reactivateUser(id: string): Observable<UserView> {
     return this.http.post<UserView>(`${this.base}/users/${encodeURIComponent(id)}/reactivate`, null);
+  }
+
+  staff(): Observable<UserView[]> {
+    return this.http.get<UserView[]>(`${this.base}/staff`);
+  }
+
+  addStaff(email: string, role: PlatformRole): Observable<UserView> {
+    return this.http.post<UserView>(`${this.base}/staff`, { email, role });
+  }
+
+  changeStaffRole(userId: string, role: PlatformRole): Observable<UserView> {
+    return this.http.put<UserView>(`${this.base}/staff/${encodeURIComponent(userId)}`, { role });
+  }
+
+  removeStaff(userId: string): Observable<UserView> {
+    return this.http.delete<UserView>(`${this.base}/staff/${encodeURIComponent(userId)}`);
   }
 
   auditLogs(page: number, tenantId?: string, size = 50): Observable<Page<AuditLogEntry>> {

@@ -14,6 +14,7 @@ const NAV: NavSection[] = [
     items: [
       { label: 'Sklepy', icon: 'store', link: '/sklepy' },
       { label: 'Użytkownicy', icon: 'users', link: '/uzytkownicy' },
+      { label: 'Zespół platformy', icon: 'shieldCheck', link: '/zespol' },
     ],
   },
   {

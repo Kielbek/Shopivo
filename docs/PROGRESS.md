@@ -53,6 +53,17 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin platformy: zespół platformy
+
+- Backend (`AdminController`, zmiany tylko dla PLATFORM_ADMIN, każda zmiana w dzienniku z rolą przed i po):
+  - `GET /api/v1/admin/staff`: lista osób z rolą platformy;
+  - `POST /api/v1/admin/staff {email, role}`: rola dla istniejącego, aktywnego konta z potwierdzonym e-mailem (błędy `STAFF_ACCOUNT_NOT_FOUND`, `STAFF_ACCOUNT_INACTIVE`, `ALREADY_STAFF`);
+  - `PUT /api/v1/admin/staff/{id} {role}` i `DELETE /api/v1/admin/staff/{id}`;
+  - nie można zmienić własnej roli (`CANNOT_CHANGE_OWN_ROLE`) ani zostawić platformy bez aktywnego administratora (`LAST_PLATFORM_ADMIN`, sprawdzane w tej samej transakcji);
+  - rola działa od następnego żądania (filtr sesji czyta ją z bazy), bez ponownego logowania.
+- Panel admina: strona `/zespol` w menu „Platforma”: opis ról, tabela (rola, weryfikacja dwuetapowa, ostatnie logowanie), okna „Dodaj osobę”, „Zmień rolę”, „Odbierz dostęp”.
+- Testy: `PlatformAdminIT` 4/4 (nowy `adminManagesPlatformStaff`: wsparcie widzi, ale nie zmienia, odebranie dostępu działa od razu); `ng build platform-admin` OK; zrzut na lokalnym stosie.
 ## Admin platformy: karta sklepu
 
 - Backend: `GET /api/v1/admin/tenants/{id}/details` (`TenantFacts`, odczyt jako system, tylko zapytania agregujące):

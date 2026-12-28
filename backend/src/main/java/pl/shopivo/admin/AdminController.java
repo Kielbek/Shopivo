@@ -37,6 +37,7 @@ import pl.shopivo.stores.Stores;
 import pl.shopivo.tenants.TenantAdministration;
 import pl.shopivo.tenants.TenantStatus;
 import pl.shopivo.tenants.TenantView;
+import pl.shopivo.users.PlatformRole;
 import pl.shopivo.users.UserAccounts;
 import pl.shopivo.users.UserStatus;
 import pl.shopivo.users.UserView;
@@ -190,6 +191,74 @@ class AdminController {
                     user.emailVerified() ? UserStatus.ACTIVE : UserStatus.PENDING_VERIFICATION);
             auditLog.record(AuditEntry.platform("admin.user.reactivated", "user", userId));
             return result;
+        });
+    }
+
+    record StaffRequest(@NotBlank @Size(max = 320) String email, @jakarta.validation.constraints.NotNull PlatformRole role) {
+    }
+
+    record RoleRequest(@jakarta.validation.constraints.NotNull PlatformRole role) {
+    }
+
+    /** Platform staff: administrators and support (the role takes effect on the next request; no new sign-in needed). */
+    @GetMapping("/staff")
+    List<UserView> staff() {
+        return users.platformStaff();
+    }
+
+    /** Gives an existing, confirmed account a platform role (people first create an ordinary account themselves). */
+    @PostMapping("/staff")
+    @PreAuthorize("hasRole('PLATFORM_ADMIN')")
+    UserView addStaff(@Valid @RequestBody StaffRequest request) {
+        UserView user = users.findByEmail(request.email().trim())
+                .orElseThrow(() -> new BusinessRuleException("STAFF_ACCOUNT_NOT_FOUND",
+                        "Nie ma konta z tym adresem. Poproś tę osobę o założenie konta w Sklepoo i potwierdzenie adresu e-mail."));
+        if (user.status() != UserStatus.ACTIVE || !user.emailVerified()) {
+            throw new BusinessRuleException("STAFF_ACCOUNT_INACTIVE", "To konto nie jest aktywne albo nie ma potwierdzonego adresu e-mail.");
+        }
+        if (user.platformRole() != null) {
+            throw new BusinessRuleException("ALREADY_STAFF", "Ta osoba jest już w zespole platformy.");
+        }
+        return setRole(user.id(), request.role(), "admin.staff.added");
+    }
+
+    @PutMapping("/staff/{userId}")
+    @PreAuthorize("hasRole('PLATFORM_ADMIN')")
+    UserView changeStaffRole(@PathVariable UUID userId, @Valid @RequestBody RoleRequest request) {
+        UserView user = staffMember(userId);
+        if (user.platformRole() == request.role()) return user;
+        return setRole(userId, request.role(), "admin.staff.role_changed");
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/staff/{userId}")
+    @PreAuthorize("hasRole('PLATFORM_ADMIN')")
+    UserView removeStaff(@PathVariable UUID userId) {
+        staffMember(userId);
+        return setRole(userId, null, "admin.staff.removed");
+    }
+
+    private UserView staffMember(UUID userId) {
+        if (userId.equals(SecurityUtils.requireUser().id())) {
+            throw new BusinessRuleException("CANNOT_CHANGE_OWN_ROLE", "Nie możesz zmienić własnej roli ani odebrać sobie dostępu.");
+        }
+        UserView user = users.getById(userId);
+        if (user.platformRole() == null) {
+            throw new BusinessRuleException("NOT_STAFF", "Ta osoba nie jest w zespole platformy.");
+        }
+        return user;
+    }
+
+    private UserView setRole(UUID userId, PlatformRole role, String action) {
+        return tx.execute(s -> {
+            UserView before = users.getById(userId);
+            users.grantPlatformRole(userId, role);
+            // Another admin may have been demoted at the same moment; never leave the platform without an active admin.
+            if (before.platformRole() == PlatformRole.PLATFORM_ADMIN && role != PlatformRole.PLATFORM_ADMIN && users.activePlatformAdmins() < 1) {
+                throw new BusinessRuleException("LAST_PLATFORM_ADMIN", "Na platformie musi zostać co najmniej jeden aktywny administrator.");
+            }
+            auditLog.record(AuditEntry.platform(action, "user", userId)
+                    .with(Map.of("role", role == null ? "" : role.name(), "previous", before.platformRole() == null ? "" : before.platformRole().name())));
+            return users.getById(userId);
         });
     }
 
