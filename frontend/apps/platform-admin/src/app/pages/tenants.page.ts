@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
+import { AdminApi, AdminModerationApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { AdminTenantRow, TenantStatus } from '@shopivo/shared-models';
 import {
   PagerComponent, plural,
@@ -69,7 +69,7 @@ import { firstValueFrom } from 'rxjs';
     </div>
 
     <sv-dialog heading="Zawiesić sklep?" [open]="!!toSuspend()" (closed)="toSuspend.set(null)">
-      Zespół sklepu „{{ toSuspend()?.tenant?.name }}” straci dostęp do panelu. Podaj powód — zostanie zapisany w dzienniku.
+      Zespół sklepu „{{ toSuspend()?.tenant?.name }}” straci dostęp do panelu. Podaj powód — trafi do historii moderacji i dziennika zdarzeń.
       <label for="reason" class="sv-label mt-4">Powód</label>
       <textarea id="reason" class="sv-input mt-1.5" rows="3" maxlength="500" [(ngModel)]="reason"></textarea>
       <ng-container dialog-actions>
@@ -82,6 +82,7 @@ import { firstValueFrom } from 'rxjs';
 export class TenantsPage {
   protected readonly plural = plural;
   private readonly api = inject(AdminApi);
+  private readonly moderation = inject(AdminModerationApi);
   protected readonly session = inject(SessionStore);
   protected readonly statusOptions: SelectOption[] = [
     { value: '', label: 'Wszystkie statusy' },
@@ -112,7 +113,7 @@ export class TenantsPage {
     if (!row) return;
     this.busy.set(true);
     try {
-      await firstValueFrom(this.api.suspendTenant(row.tenant.id, this.reason.trim()));
+      await firstValueFrom(this.moderation.decide(row.tenant.id, 'SUSPENDED', this.reason.trim()));
       this.message.set({ tone: 'success', text: `Zawieszono sklep „${row.tenant.name}”.` });
       this.toSuspend.set(null);
       this.reason = '';

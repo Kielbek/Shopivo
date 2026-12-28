@@ -1,12 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AdminApi, AdminBillingApi, ApiError, SessionStore } from '@shopivo/api-client';
+import { AdminApi, AdminBillingApi, AdminModerationApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { STORE_ROLE_LABELS, SUBSCRIPTION_STATUS_LABELS } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, LoadingComponent, MoneyPipe,
   StatCardComponent, ToastService, formatMoney, formatNumber, rxResource } from '@shopivo/shared-ui';
 import { catchError, firstValueFrom, of } from 'rxjs';
+import { StoreModerationCard } from './store-moderation.card';
 
 const DOMAIN_STATUS: Record<string, string> = {
   PENDING_VERIFICATION: 'Czeka na DNS', VERIFIED: 'Zweryfikowana', ACTIVE: 'Aktywna', FAILED: 'Błąd',
@@ -16,7 +17,7 @@ const DOMAIN_STATUS: Record<string, string> = {
 @Component({
   selector: 'sv-admin-tenant-detail',
   imports: [FormsModule, RouterLink, AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent,
-    LoadingComponent, MoneyPipe, StatCardComponent],
+    LoadingComponent, MoneyPipe, StatCardComponent, StoreModerationCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/sklepy" class="text-[13px] text-ink-muted hover:text-ink">← Sklepy</a>
@@ -60,6 +61,8 @@ const DOMAIN_STATUS: Record<string, string> = {
 
       <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div class="grid min-w-0 content-start gap-4">
+          <sv-admin-store-moderation [tenantId]="d.row.tenant.id" [storeName]="d.row.tenant.name" (changed)="audit.reload()" />
+
           <sv-card heading="Zespół" [subheading]="d.facts.team.length + ' ' + (d.facts.team.length === 1 ? 'osoba' : 'osób')" [flush]="true">
             <div class="overflow-x-auto px-3 pb-3 sm:px-5"><table class="sv-table min-w-[520px]">
               <thead><tr><th scope="col">Osoba</th><th scope="col">Rola</th><th scope="col">Od</th></tr></thead>
@@ -140,7 +143,7 @@ const DOMAIN_STATUS: Record<string, string> = {
       </div>
 
       <sv-dialog heading="Zawiesić sklep?" [open]="suspendOpen()" (closed)="suspendOpen.set(false)">
-        Zespół sklepu „{{ d.row.tenant.name }}” straci dostęp do panelu. Podaj powód — zostanie zapisany w dzienniku.
+        Zespół sklepu „{{ d.row.tenant.name }}” straci dostęp do panelu. Podaj powód — trafi do historii moderacji i dziennika zdarzeń.
         <label for="reason" class="sv-label mt-4">Powód</label>
         <textarea id="reason" class="sv-input mt-1.5" rows="3" maxlength="500" [(ngModel)]="reason"></textarea>
         <ng-container dialog-actions>
@@ -155,6 +158,8 @@ export class TenantDetailPage {
   readonly id = input.required<string>();
   private readonly api = inject(AdminApi);
   private readonly billing = inject(AdminBillingApi);
+  private readonly moderationApi = inject(AdminModerationApi);
+  private readonly moderation = viewChild(StoreModerationCard);
   private readonly toast = inject(ToastService);
   protected readonly isAdmin = inject(SessionStore).isPlatformAdmin();
   protected readonly roles = STORE_ROLE_LABELS;
@@ -178,12 +183,13 @@ export class TenantDetailPage {
   protected async suspend(): Promise<void> {
     this.busy.set(true);
     try {
-      await firstValueFrom(this.api.suspendTenant(this.id(), this.reason.trim()));
+      await firstValueFrom(this.moderationApi.decide(this.id(), 'SUSPENDED', this.reason.trim()));
       this.toast.success(`Zawieszono sklep „${this.name()}”.`);
       this.suspendOpen.set(false);
       this.reason = '';
       this.details.reload();
       this.audit.reload();
+      this.moderation()?.reload();
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
     } finally {
@@ -198,6 +204,7 @@ export class TenantDetailPage {
       this.toast.success(`Przywrócono sklep „${this.name()}”.`);
       this.details.reload();
       this.audit.reload();
+      this.moderation()?.reload();
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
     } finally {

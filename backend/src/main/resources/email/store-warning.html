@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{_layout :: layout(~{::title}, ~{::section})}" lang="pl">
+<head><title th:text="${subject}">Prośba o poprawki w sklepie</title></head>
+<body>
+<section>
+  <div th:replace="~{_parts :: illustration('security')}"></div>
+  <h1 th:replace="~{_parts :: heading(${heading})}"></h1>
+  <p style="margin:0 0 14px 0;">Zespół Sklepoo sprawdził Twój sklep i prosi o poniższe zmiany:</p>
+  <p th:each="line : ${lines}" th:text="${line}" style="margin:0 0 14px 0;">Treść</p>
+  <div th:replace="~{_parts :: button(${link}, 'Przejdź do panelu sklepu')}"></div>
+  <div th:replace="~{_parts :: note('Masz pytania? Odpowiemy w zakładce Zgłoszenia w panelu sklepu. Wiadomość otrzymują właściciele sklepu.')}"></div>
+</section>
+</body>
+</html>

@@ -67,6 +67,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin: moderacja sklepów (28.12.2026)
+
+- Nowa strona **Platforma → Moderacja**: kolejka aktywnych, opublikowanych sklepów do sprawdzenia i zakładka „Ostatnie decyzje”.
+- Sygnały tylko z prawdziwych danych: nowy sklep (opublikowany w ostatnich 14 dniach), brak opublikowanego regulaminu lub polityki prywatności, dużo zwrotów (≥ 5 i ≥ 15% zamówień w 90 dni), dużo anulowań (≥ 5 i ≥ 20%). Progi opisane pod listą. Zgłoszeń od klientów i chargebacków platforma nie zbiera, więc ich nie ma.
+- Karta sklepu: sekcja „Moderacja” z sygnałami, decyzjami (sprawdzony bez uwag / ostrzeżenie e-mailem do właścicieli), notatkami wewnętrznymi i historią. Po decyzji sklep znika z kolejki na 30 dni.
+- Zawieszenie (z karty i z listy sklepów) przechodzi przez moderację, więc powód trafia do historii.
+- Backend: migracja V126 (`store_moderation_events`, RLS: widoczne tylko w kontekście systemowym), `StoreModeration` w module admin, szablon e-maila `store-warning`. Notatki: cały zespół platformy, decyzje: tylko PLATFORM_ADMIN. Dziennik: `admin.moderation.*`.
+- Testy: `StoreModerationIT` 2/2, `ModularityTests` OK, admin 5/5 (2 nowe), build OK. W przeglądarce: kolejka, notatka, ostrzeżenie (e-mail dotarł do Mailpit), zakładka decyzji, telefon bez poziomego przewijania.
 ## Admin: komunikaty do sprzedawców (28.12.2026)
 
 - Nowa sekcja **Operacje → Komunikaty** w panelu administratora: lista (odbiorcy z zasięgiem, okres, liczba zamknięć, status) i formularz z podglądem paska na żywo.

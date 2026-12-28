@@ -15,6 +15,7 @@ const NAV_BASE: NavSection[] = [
     title: 'Platforma',
     items: [
       { label: 'Sklepy', icon: 'store', link: '/sklepy' },
+      { label: 'Moderacja', icon: 'shield', link: '/moderacja' },
       { label: 'Użytkownicy', icon: 'users', link: '/uzytkownicy' },
       { label: 'Zespół platformy', icon: 'shieldCheck', link: '/zespol' },
     ],
