@@ -62,6 +62,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin platformy: Integracje (2026-12-28)
+- Nowa strona `/integracje` w panelu admina (zamiast „wkrótce”). Pokazuje integracje pogrupowane w kategorie: płatności online (Stripe, Tpay, PayU, Przelewy24), wysyłka (InPost, Furgonetka, Apaczka), sprzedaż wielokanałowa (Allegro, BaseLinker), faktury (Fakturownia), konta klientów (logowanie przez Google), dla programistów (klucze API, webhooki). Przy każdej: ile sklepów podłączyło, ile ma włączoną, ile wymaga uwagi. Symulatory dev widać tylko wtedy, gdy ktoś ich używa.
+- `/integracje/:key` to lista sklepów z daną integracją: najpierw problemy, potem włączone. Kolumny: stan, uwagi (np. niezweryfikowane konto, błąd ostatniej synchronizacji, nieudane faktury z 7 dni, nieudane dostawy webhooków z 24 h), tryb testowy lub sandbox, ostatnia aktywność. Wiersz prowadzi do karty sklepu.
+- Backend: `admin/IntegrationsOverview` (`GET /api/v1/admin/integrations`, `GET /api/v1/admin/integrations/{key}`) czyta dane wszystkich sklepów przez `TenantContext.callAsSystem`. Zwraca tylko stan połączeń, nigdy kluczy, tokenów, adresów webhooków ani treści.
+- Loga marek z panelu sprzedawcy są też w assetach admina (`/brands`).
+- Testy: `IntegrationsOverviewIT` 1/1 (właściciel sklepu dostaje 403, admin widzi integrację i problem, w odpowiedzi nie ma sekretu ani tokenu, nieznany klucz daje 404), `ModularityTests` OK, build admina OK, testy jednostkowe admina 3/3, zrzuty Playwright listy i szczegółów.
 ## Admin: Motywy (szablony platformy i ich dostępność)
 
 - V124 `platform_template_settings` (kod szablonu, `available`). Brak wiersza = szablon dostępny.

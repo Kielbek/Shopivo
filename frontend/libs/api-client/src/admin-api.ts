@@ -4,6 +4,31 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AdminUserDetails, AuditLogEntry, Page, PlatformRole, SystemStatusReport, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
 
+/** An integration as platform staff see it: connected stores, switched on, needing attention. */
+export interface AdminIntegration {
+  key: string;
+  name: string;
+  category: string;
+  stores: number;
+  active: number;
+  problems: number;
+}
+
+export interface AdminIntegrationStore {
+  tenantId: string;
+  storeName: string;
+  active: boolean;
+  status: 'OK' | 'WARNING' | 'ERROR' | null;
+  lastAt: string | null;
+  message: string | null;
+  detail: string | null;
+}
+
+export interface AdminIntegrationDetail {
+  integration: AdminIntegration;
+  stores: AdminIntegrationStore[];
+}
+
 /** A store template as platform staff see it. {@code stores}: active stores using it. */
 export interface AdminTemplate {
   code: string;
@@ -95,6 +120,15 @@ export class AdminApi {
     let params = new HttpParams().set('page', page).set('size', size);
     if (tenantId) params = params.set('tenantId', tenantId);
     return this.http.get<Page<AuditLogEntry>>(`${this.base}/audit-logs`, { params });
+  }
+
+  /** Integrations stores connected, with counts and problems. */
+  integrations(): Observable<AdminIntegration[]> {
+    return this.http.get<AdminIntegration[]>(`${this.base}/integrations`);
+  }
+
+  integration(key: string): Observable<AdminIntegrationDetail> {
+    return this.http.get<AdminIntegrationDetail>(`${this.base}/integrations/${encodeURIComponent(key)}`);
   }
 
   /** Store templates with usage and whether new stores may choose them. */
