@@ -10,6 +10,8 @@ const campaigns = [
     section: 'Slider z bocznym kafelkiem', label: 'Nadtytuł', title: 'Rytuał wieczorny' },
   { code: 'NORDIVO', name: 'Nordivo', product: 'Fotel Coastal', heading: '.hero-copy .eyebrow',
     section: 'Zdjęcie aranżacji z cenami', label: 'Nadtytuł', title: 'Kolekcja jesienna' },
+  { code: 'LULLORA', name: 'Lullora', product: 'Królik przytulanka', heading: '.hero-copy .eyebrow',
+    section: 'Rodzinny baner', label: 'Nadtytuł', title: 'Kolekcja jesienna' },
 ];
 
 for (const campaign of campaigns) test(`${campaign.name} publikuje hasło ze Studio w sklepie klienta`, async ({ page, browser }) => {

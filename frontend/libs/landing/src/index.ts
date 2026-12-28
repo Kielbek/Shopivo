@@ -32,7 +32,7 @@ export const TEMPLATES: LandingTemplate[] = [
   { code: 'automoto', name: 'AutoMoto — części i akcesoria', description: 'Klasyczny sklep motoryzacyjny, wyszukiwarka, kategorie, czytelne karty produktów, responsywny proces zakupu.' },
   { code: 'bawiloo', name: 'Bawiloo', description: 'Radosny, jasny sklep z zabawkami: złoty nagłówek, kategorie ze zdjęciami bez tła, slider promocji i ilustrowane korzyści.' },
   { code: 'districtstudio', name: 'DISTRICT / 02 — Grid edition', description: 'Katalog fotograficzny streetwear. Centralne menu, siatka 4/3/2, edytowalna kampania i minimalistyczny koszyk.' },
-  { code: 'lullora', name: 'Lullora', description: 'Jasny sklep dla rodziców i maluszków: zieleń i mięta, zdjęcie z wycięciami, katalog z filtrem kategorii na stronie głównej, osobne widoki sklepu.' },
+  { code: 'lullora', name: 'Lullora', description: 'Jasny sklep dla rodziców i maluszków: zieleń i mięta, rodzinny baner, katalog z filtrem kategorii na stronie głównej, osobne widoki sklepu.' },
   { code: 'nordivo', name: 'Nordivo', description: 'Jasny sklep meblowy: zdjęcie aranżacji z cenami produktów, karuzela nowości, katalog z filtrem kategorii, slider zestawów i redakcyjny newsletter.' },
   { code: 'velmira', name: 'Velmira', description: 'Spokojny, premium sklep z kosmetykami: szałwiowa zieleń, duży slider, karuzela produktów z zakładkami, rytuały krok po kroku i FAQ.' },
 ];

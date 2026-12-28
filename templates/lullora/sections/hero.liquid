@@ -4,7 +4,7 @@
 <h1 id="hero-title-{{ section.id }}"{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h1>
 </div>
 <div class="photo-slot hero-photo">
-{%- if section.settings.image %}<img alt="{{ section.settings.image_alt }}" decoding="async" fetchpriority="high" src="{{ section.settings.image | image_url: 'w1200' }}"{{ section | edit: 'image' }}/>{% endif %}
+{%- if section.settings.image %}<img alt="{{ section.settings.image_alt }}" srcset="{{ section.settings.image | image_srcset }}" sizes="(max-width:760px) 100vw, 55vw" decoding="async"  fetchpriority="high" src="{{ section.settings.image | image_url: 'w1200' }}"{{ section | edit: 'image' }}/>{% endif %}
 </div>
 <div class="hero-intro">
 <p{{ section | edit: 'text' }}>{{ section.settings.text }}</p>
@@ -14,7 +14,7 @@
 
 {% schema %}
 {
-  "name": "Baner z wycięciami",
+  "name": "Rodzinny baner",
   "settings": [
     { "id": "eyebrow", "type": "text", "label": "Nadtytuł", "default": "Z troską od pierwszych chwil", "max": 40 },
     { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Małe chwile.\nWielka troska.", "max": 60 },

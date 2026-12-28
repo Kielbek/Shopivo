@@ -4,8 +4,27 @@
 {% render 'page-head', title: product.name, kicker: section.settings.kicker, crumb: crumb_name, crumb_url: crumb_url %}
 <div id="pageBody">
 <div class="shop-detail">
-<div>{% if product.image %}<img src="{{ product.image | image_url: 'w1200' }}" alt="{{ product.image.alt | default: product.name }}" width="{{ product.image.width }}" height="{{ product.image.height }}" fetchpriority="high">{% else %}<span class="slot-label">{% render 'icon', name: 'image' %}Zdjęcie wkrótce</span>{% endif %}
-{%- if product.images.size > 1 %}<div class="ll-thumbs">{% for img in product.images offset: 1 limit: 4 %}<img src="{{ img | image_url: 'w400' }}" alt="{{ img.alt }}" loading="lazy">{% endfor %}</div>{% endif %}</div>
+<div class="nursery-gallery">
+  {% if product.image %}
+    <button class="nursery-zoom" type="button" data-studio-zoom aria-label="Powiększ zdjęcie">
+      <img data-studio-main src="{{ product.image | image_url: 'w1200' }}" alt="{{ product.image.alt | default: product.name }}" fetchpriority="high">
+      <span aria-hidden="true">＋</span>
+    </button>
+    {% if product.images.size > 1 %}
+      <div class="nursery-thumbs" role="group" aria-label="Zdjęcia produktu">
+        {% for img in product.images %}
+          <button type="button" data-studio-thumb data-src="{{ img | image_url: 'w1200' }}" data-alt="{{ img.alt | default: product.name }}" aria-label="Zdjęcie {{ forloop.index }} z {{ product.images.size }}" aria-pressed="{{ forloop.first }}">
+            <img src="{{ img | image_url: 'w400' }}" alt="" loading="lazy">
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <dialog class="nursery-lightbox" data-studio-lightbox aria-label="Powiększone zdjęcie">
+      <button class="btn" data-studio-close type="button">Zamknij ×</button>
+      <img data-studio-large alt="">
+    </dialog>
+  {% else %}<span class="nursery-placeholder">Zdjęcie wkrótce</span>{% endif %}
+</div>
 <div class="stack">
 <span class="shop-product-label">{{ product.brand | default: shop.name }}{% if product.category_name %} / {{ product.category_name }}{% endif %}</span>
 <h3>{{ product.name }}</h3>
@@ -27,6 +46,7 @@
 {% render 'shop-stock-note', product: product %}
 <button class="btn soft wish" type="button" aria-pressed="false" data-shop-fav="{{ product.id }}">{% render 'icon', name: 'heart' %} <span>Dodaj do ulubionych</span></button>
 <p class="shop-feedback" role="status" aria-live="polite" data-shop-status></p>
+{% if product.available %}<div class="nursery-fast" hidden><button type="button" class="btn">Dodaj do koszyka</button></div>{% endif %}
 </form>
 {% render 'shop-notify-me', product: product %}
 {% render 'shop-bundle-items', product: product %}

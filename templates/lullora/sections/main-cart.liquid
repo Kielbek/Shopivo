@@ -14,6 +14,15 @@
 </div>
 <aside class="purchase-aside">
 <h2>Podsumowanie</h2>
+  {% assign threshold = shop.free_shipping_from %}
+  {% if threshold and threshold > 0 %}
+    {% assign progress = cart.subtotal | times: 100 | divided_by: threshold | at_most: 100 %}
+    <div class="nursery-threshold" data-shop-free-shipping="{{ threshold }}" data-idle="Darmowa dostawa od {kwota}" data-missing="Do darmowej dostawy brakuje {brakuje}" data-done="Próg darmowej dostawy osiągnięty">
+      <span data-shop-free-shipping-text>Darmowa dostawa od {{ threshold | money: cart.currency }}</span>
+      <span class="nursery-meter" data-shop-free-shipping-track><span data-shop-free-shipping-fill style="width:{{ progress }}%"></span></span>
+      <small>Dotyczy metod dostawy z tym progiem.</small>
+    </div>
+  {% endif %}
 <div class="shop-summary"><div><span>Produkty</span><strong>{{ cart.subtotal | money: cart.currency }}</strong></div><div><span>Dostawa</span><strong>w następnym kroku</strong></div><div class="grand"><span>Razem</span><span>{{ cart.subtotal | money: cart.currency }}</span></div></div>
 {%- if cart.checkout_ready %}<a class="btn full ll-mt16" href="/zamowienie">Przejdź do zamówienia ↗</a>{% else %}<p class="shop-note ll-mt16">{% if cart.min_order_missing %}Do minimalnej wartości zamówienia brakuje {{ cart.min_order_missing | money: cart.currency }}. Dodaj coś jeszcze, aby przejść dalej.{% else %}Zmień ilość produktów oznaczonych jako niedostępne, aby przejść dalej.{% endif %}</p>{% endif %}
 <a class="btn soft full ll-mt8" href="/produkty">Kontynuuj zakupy</a>

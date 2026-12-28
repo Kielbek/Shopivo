@@ -2,7 +2,7 @@
   "sections": {
     "hero": {
       "type": "hero",
-      "settings": {}
+      "settings": {"image": "asset:family.webp", "image_alt": "Mama przytula dziecko z pluszowym królikiem"}
     },
     "features": {
       "type": "features",
@@ -132,6 +132,7 @@
         "question-3"
       ]
     },
+    "journal": {"type": "nursery-journal", "settings": {}},
     "newsletter": {
       "type": "newsletter",
       "settings": {
@@ -147,6 +148,7 @@
     "featured",
     "why",
     "faq",
+    "journal",
     "newsletter"
   ]
 }

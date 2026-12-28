@@ -4,19 +4,19 @@ Baza 0a6d35c. W katalogu roboczym nie było niedokończonych zmian. Commit eeb7a
 
 | Etap | AutoMoto | District | Velmira | Nordivo | Lullora | Bawiloo |
 |---|---|---|---|---|---|---|
-| Kierunek i grafiki | ✓ | ✓ | ✓ | ✓ | | |
-| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | ✓ | ✓ | ✓ | | |
-| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | ✓ | ✓ | ✓ | | |
-| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | ✓ | ✓ | ✓ | | |
-| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | ✓ | ✓ | ✓ | | |
-| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | ✓ | ✓ | ✓ | | |
-| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | ✓ | ✓ | ✓ | | |
-| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | ✓ | ✓ | ✓ | | |
-| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | ✓ | ✓ | ✓ | | |
-| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | ✓ | ✓ | ✓ | | |
-| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | ✓ | ✓ | ✓ | | |
-| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | ✓ | ✓ | ✓ | | |
-| Commit ukończonego szablonu | ✓ | ✓ | ✓ | ✓ | | |
+| Kierunek i grafiki | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| Commit ukończonego szablonu | ✓ | ✓ | ✓ | ✓ | ✓ | |
 
 Szerokości dla każdego widoku w px: 1920, 1536, 1440, 1366, 1280, 1024, 820, 768, 430, 390, 375, 360, 320. Test samego renderowania nie zamyka testów interakcji.
 
@@ -113,3 +113,13 @@ Commit Velmira 9442ff8.
 - [x] Chromium 13 szerokości. 34 widoki bazowe, w tym 404. Galeria /workspace/Nordivo-widoki.zip obejmuje 61 widoków i stanów, 241 plików po zmianach, 136 przed oraz 5 z lokalnego zakupu i Studio. ZIP zweryfikowany. Zakres symulacji jak w District.
 - [x] Frontend 155/155, kontrakt, zakup w środowisku testowym oraz zapisanie i opublikowanie zmiany w Studio. Po restarcie usług pierwszy test zakupu zastał niegotowe API, po uruchomieniu backendu pełny przebieg przeszedł pomyślnie.
 - [x] Runtime 4/4 i 15/15, Maven 91 zaliczonych, 1 pominięty.
+
+## Lullora 2.1.0
+
+Commit Nordivo fe53205.
+
+- [x] Jasna mięta, rodzinna fotografia w trzech rozmiarach WebP, edytowalny baner, kolekcje, poradnik z artykułami, kategorie, newsletter i stopka. Wersja mobilna z fotografią nad tekstem. Ukrywanie pustej kolekcji.
+- [x] Menu z 37 kategoriami, wyłączone funkcje, katalog i szukanie, sortowanie, filtr mobilny, obsługa lupy, galerie z klawiaturą i dotykiem, warianty, niedostępność, premiera, promocja i duży katalog. Poprawiono przepełnienie przy 430 px w sekcji o marce i na wąskich ekranach w kontakcie.
+- [x] Koszyk, próg wysyłki, ulubione, formularze i zakup, zamówienie, konto, reklamacje, opinie, zwroty, newsletter, blog, FAQ, strony tekstowe i 404. Zielona karta z przeszyciem i białym polem QR. Odczytano 39/39 kodów, w tym w wersji angielskiej.
+- [x] Lokalny zakup przelewem z testami poczty i panelu, edycja i publikacja baneru oraz niezależny test izolacji szkicu w Studio. Runtime 4/4 i 15/15. Zakres symulacji jak w District.
+- [x] 34 podstawowe widoki w 13 szerokościach, 60 widoków i stanów w /workspace/Lullora-widoki.zip, 236 zrzutów po zmianach, 136 przed, 5 z pełnej aplikacji. ZIP zweryfikowany. Kontrakt, Angular 155/155, Maven 91 zaliczonych, 1 pominięty.
