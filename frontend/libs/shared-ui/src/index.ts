@@ -3,6 +3,7 @@ export * from './lib/icons';
 export * from './lib/button';
 export * from './lib/spinner';
 export * from './lib/alert';
+export * from './lib/drop-zone';
 export * from './lib/decimal-guard';
 export * from './lib/announcement-bar';
 export * from './lib/maintenance-bar';

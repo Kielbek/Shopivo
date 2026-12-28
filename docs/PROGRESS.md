@@ -70,6 +70,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Ikona sklepu: przeciąganie pliku jak w zdjęciach produktu (28.12.2026)
+
+- Nowy wspólny komponent `sv-drop-zone` w shared-ui: gdy nad stronę przeciąga się plik, reszta strony się rozmywa, a owinięta karta staje się polem „Upuść … tutaj” z przerywaną ramką. Plik upuszczony obok karty nie otwiera się w przeglądarce.
+- Użyty w Ustawienia → Ogólne → Ikona sklepu. Upuszczony plik SVG, PNG lub JPEG zapisuje się tak samo jak wybrany przyciskiem; inne pliki dostają komunikat.
+- Testy: panel sklepu 228/228, build OK. W przeglądarce (desktop i telefon): nakładka na karcie, upuszczenie SVG zapisuje ikonę, upuszczenie obok karty zamyka nakładkę. Testowa ikona usunięta.
 ## Kwoty w całej aplikacji: najwyżej 2 miejsca po przecinku, „,00” dopisywane automatycznie (28.12.2026)
 
 - Nowa reguła w shared-ui (`installDecimalGuard`, włączana w układzie panelu sklepu i panelu admina): we wszystkich polach kwot (`inputmode="decimal"`) nie da się wpisać trzeciej cyfry po przecinku (także przy wklejaniu), a kwota wpisana bez groszy zamienia się po wyjściu z pola na „279,00” (12,5 → 12,50).

@@ -2,7 +2,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiError, StorefrontAdminApi, type StoreFavicon } from '@shopivo/api-client';
-import { icons, ButtonComponent, DialogComponent, ToastService, rxResource } from '@shopivo/shared-ui';
+import { icons, ButtonComponent, DialogComponent, DropZoneComponent, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { IconMakerDialogComponent } from './icon-maker-dialog';
 import { svgDataUri } from './icon-maker';
@@ -18,9 +18,10 @@ const PNG_SIZE = 512;
  */
 @Component({
   selector: 'sv-favicon-setting',
-  imports: [FormsModule, ButtonComponent, DialogComponent, LucideDynamicIcon, IconMakerDialogComponent],
+  imports: [FormsModule, ButtonComponent, DialogComponent, LucideDynamicIcon, IconMakerDialogComponent, DropZoneComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <sv-drop-zone title="Upuść ikonę tutaj" hint="SVG, PNG lub JPEG, najlepiej 512 × 512 px" [disabled]="!canEdit || busy()" (files)="dropped($event)">
     <div class="sv-card p-5">
       <h2 class="text-base font-semibold text-ink">Ikona sklepu</h2>
       <p class="mt-1 text-[13px] text-ink-soft">Podgląd karty przeglądarki</p>
@@ -59,9 +60,10 @@ const PNG_SIZE = 512;
           }
         </div>
 
-        <p class="mt-3 text-xs text-ink-muted">Ikona zapisuje się od razu.</p>
+        <p class="mt-3 text-xs text-ink-muted">Możesz też przeciągnąć plik na tę kartę. Ikona zapisuje się od razu.</p>
       }
     </div>
+    </sv-drop-zone>
 
     <sv-icon-maker-dialog [open]="makerOpen()" [busy]="busy()" (closed)="makerOpen.set(false)" (save)="saveMade($event)" />
 
@@ -151,10 +153,24 @@ export class FaviconSettingComponent {
     }
   }
 
-  protected async upload(input: HTMLInputElement): Promise<void> {
+  protected upload(input: HTMLInputElement): void {
     const file = input.files?.[0];
     input.value = '';
-    if (!file || this.busy()) return;
+    if (file) void this.save(file);
+  }
+
+  protected dropped(files: File[]): void {
+    const file = files[0];
+    const ok = /\.(svg|png|jpe?g)$/i.test(file.name) || ['image/svg+xml', 'image/png', 'image/jpeg'].includes(file.type);
+    if (!ok) {
+      this.toast.error('Ikona musi być plikiem SVG, PNG lub JPEG.');
+      return;
+    }
+    void this.save(file);
+  }
+
+  private async save(file: File): Promise<void> {
+    if (this.busy()) return;
     try {
       if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
         await this.saveSvg(await file.text());
