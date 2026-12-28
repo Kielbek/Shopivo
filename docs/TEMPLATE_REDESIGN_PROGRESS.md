@@ -168,3 +168,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Start, katalog, produkt, koszyk, ulubione i checkout w lokalnym rendererze na danych testowych. 13 szerokości 320–1920 px, 18 pełnych zrzutów. Przełączanie kolekcji, wejście na produkt i panel koszyka na 390 i 1440 px.
 - [x] Kontrakt, storefront 158/158, runtime 4/4, backend ThemeRegistryTest i TemplatePackagesTest 5/5.
 - [ ] Publikacja w Studio i transakcja z płatnością na sklepie testowym.
+
+### Fala Coffee 1.0.0
+
+- [x] Osobny motyw palarni na bazie mechanizmów zakupowych Volto. Baner, menu, zdjęcia, osiem produktów demo, rejestr i galeria.
+- [x] Lokalny renderer z testowym API. Start, katalog, produkt, pusty koszyk, ulubione i checkout na 13 szerokościach 320–1920 px. Dodatkowo pełny koszyk na trzech szerokościach. Sprawdzono menu, zakładki kolekcji, przejście na produkt i otwieranie panelu koszyka.
+- [x] Storefront 160/160, runtime 4/4, backend ThemeRegistryTest i TemplatePackagesTest 5/5. Po korekcie odstępu logo sprawdzono 320, 360, 374, 375 i 390 px.
+- [ ] Publikacja w Studio i rzeczywista płatność.

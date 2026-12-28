@@ -1,0 +1,17 @@
+{
+  "sections": {
+    "district": {
+      "type": "district-index",
+      "settings": {
+        "heading": "Prosto z palarni",
+        "products": {
+          "source": "newest",
+          "count": 8
+        }
+      }
+    }
+  },
+  "order": [
+    "district"
+  ]
+}

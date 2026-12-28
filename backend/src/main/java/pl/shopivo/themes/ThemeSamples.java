@@ -59,6 +59,11 @@ public class ThemeSamples {
             "DISTRICTSTUDIO", List.of(new SampleCategory("Kurtki", "tpl:district/p-1"), new SampleCategory("Bluzy", "tpl:district/p-5"),
                     new SampleCategory("T-shirty", "tpl:district/p-7"), new SampleCategory("Spodnie", "tpl:district/p-9"),
                     new SampleCategory("Czapki", "tpl:district/p-11"), new SampleCategory("Akcesoria", "tpl:district/p-12")),
+            "FALA", List.of(
+                    new SampleCategory("Espresso", "tpl:fala/p-1"),
+                    new SampleCategory("Na przelew", "tpl:fala/p-3"),
+                    new SampleCategory("Ceramika", "tpl:fala/p-5"),
+                    new SampleCategory("Akcesoria", "tpl:fala/p-7")),
             "VOLTO", List.of(
                     new SampleCategory("Smartfony", "tpl:volto/p-1"),
                     new SampleCategory("Laptopy", "tpl:volto/p-2"),
@@ -81,7 +86,7 @@ public class ThemeSamples {
      * Demo catalogue used by each template: several templates can share one (e.g. all fashion templates show the same
      * clothes). The catalogue is keyed by the template that owns its pictures.
      */
-    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO", "VOLTO", "VOLTO", "AUTOMOTO", "AUTOMOTO");
+    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO", "FALA", "FALA", "VOLTO", "VOLTO", "AUTOMOTO", "AUTOMOTO");
 
     /** Example products shown in a template's demo (its catalogue). */
     public static List<Sample> productsFor(String template) {
@@ -154,6 +159,15 @@ public class ThemeSamples {
             baby("Miękki króliczek", "Zabawki", 6990, null, "bunny"),
             baby("Gryzak kolorowy", "Zabawki", 3590, null, "teether"),
             baby("Miseczka z łyżeczką", "Karmienie", 5990, null, "bowl")),
+            "FALA", List.of(
+                    new Sample("Poranna Fala • 250 g", "Espresso", 4900, null, List.of(), "tpl:fala/p-1", "Mleczna czekolada, karmel i orzech laskowy. Średnio palone ziarna do ekspresu i kawiarki."),
+                    new Sample("Mocny Przypływ • 250 g", "Espresso", 5500, null, List.of(), "tpl:fala/p-2", "Ciemniejsza mieszanka o nutach kakao i suszonej śliwki. Wyrazista także z mlekiem."),
+                    new Sample("Etiopia Guji • 250 g", "Na przelew", 6900, null, List.of(), "tpl:fala/p-3", "Jaśmin, brzoskwinia i cytrusy. Jasno palona kawa ziarnista do drippera."),
+                    new Sample("Kolumbia Huila • 250 g", "Na przelew", 5900, null, List.of(), "tpl:fala/p-4", "Słodycz czerwonych owoców z delikatnym finiszem toffi. Polecamy do przelewu."),
+                    new Sample("Filiżanka Wiśnia • 90 ml", "Ceramika", 4500, null, List.of(), "tpl:fala/p-5", "Porcelanowa filiżanka ze spodkiem w głębokim odcieniu wiśni."),
+                    new Sample("Dripper ceramiczny", "Ceramika", 8900, null, List.of(), "tpl:fala/p-6", "Żłobkowana ceramika do parzenia jednej lub dwóch filiżanek kawy."),
+                    new Sample("Dzbanek do kawy • 500 ml", "Akcesoria", 7900, null, List.of(), "tpl:fala/p-7", "Szklany serwer z wygodnym uchwytem do podawania świeżego przelewu."),
+                    new Sample("Torba Fala", "Akcesoria", 3900, null, List.of(), "tpl:fala/p-8", "Bawełniana torba z długimi uchwytami i wiśniowym nadrukiem.")),
             "VOLTO", List.of(
                     new Sample("Nova Pro 256 GB", "Smartfony", 329900, null, List.of(), "tpl:volto/p-1", "Niebieska obudowa i trzy obiektywy. 256 GB pamięci na zdjęcia i aplikacje."),
                     new Sample("AeroBook 14 • 16/512 GB", "Laptopy", 429900, null, List.of(), "tpl:volto/p-2", "Lekki laptop z 14-calowym ekranem, 16 GB RAM i dyskiem SSD 512 GB."),

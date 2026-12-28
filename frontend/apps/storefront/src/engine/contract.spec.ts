@@ -17,7 +17,7 @@ describe('template contract', () => {
     }
   });
 
-  it('loads all six templates', () => {
+  it('loads all registered templates', () => {
     expect([...packages.keys()].sort()).toEqual([...REQUIRED_TEMPLATE_CODES]);
   });
 

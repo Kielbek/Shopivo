@@ -16,7 +16,7 @@ import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } f
 const packages = loadAll(templatesDir());
 
 /** Template packages installed 1:1 as their authors delivered them: the engine adapts to them, not the other way round. */
-const AUTHOR_PACKAGES = new Set(['DISTRICTSTUDIO', 'AUTOMOTO', 'VOLTO']);
+const AUTHOR_PACKAGES = new Set(['DISTRICTSTUDIO', 'AUTOMOTO', 'VOLTO', 'FALA']);
 
 function card(i: number, extra: Partial<ApiCard> = {}): ApiCard {
   return {
@@ -810,7 +810,7 @@ describe('template palette', () => {
       if (AUTHOR_PACKAGES.has(p.code)) {
         const primary = p.colors.find((c) => c.id === 'primary')!.default.toLowerCase();
         expect(r.colorStyle(base), p.code).toContain(`--c-primary:${primary}`);
-        expect(r.colorStyle(base), p.code).toContain('--c-page:#ffffff');
+        expect(r.colorStyle(base), p.code).toContain(p.code === 'FALA' ? '--c-page:#fff4dd' : '--c-page:#ffffff');
         expect(r.colorStyle({ ...base, docs: { colors: { primary: '#336699' } } }), p.code).toContain('--c-primary:#336699');
       } else expect(r.colorStyle(base), p.code).toBe('<style id="shop-colors"></style>');
     }
