@@ -56,6 +56,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Landing: ilustrowane sekcje dla Zacznij sprzedawać, Przenieś sklep i Kreator sklepu
+
+- `frontend/libs/landing/src/capabilities.ts`: blok `reports` (po 6 pozycji) dla `zacznij-sprzedawac` („Od rejestracji do pierwszego zamówienia”), `przenies-sklep` („Przenosiny bez przepisywania katalogu”) i `kreator-sklepu` („Edytor, w którym klikasz w sam sklep”). Teksty sprawdzone w kodzie: lista braków przed publikacją (`StorePublishCheck` i kontrole modułów), import CSV produktów (podgląd, SKU, 5 MB, szablon) i klientów (tylko e-mail, zgoda po potwierdzeniu, 10 000 wierszy), przekierowania 301, domena z CNAME/TXT i automatycznym HTTPS, edytor szablonu (edycja na podglądzie, ukrywanie i kolejność sekcji, paleta i kolory sekcji, szkic, cofnij/ponów, historia publikacji, przykładowe produkty szablonu).
+- 18 nowych ziarnistych ilustracji SVG w `frontend/libs/landing/assets/{start,przenies,kreator}/`.
+- Sprawdzone: `ng build storefront` OK, trzy strony i grafiki odpowiadają 200 na lokalnym SSR, zrzuty sekcji.
 ## Admin platformy: faktury za subskrypcje
 
 - Backend (`PlatformInvoices`, `AdminBillingController`):
