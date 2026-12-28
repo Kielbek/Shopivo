@@ -21,7 +21,8 @@ const NAV: NavSection[] = [
     title: 'Rozliczenia',
     items: [
       { label: 'Subskrypcje', icon: 'wallet', link: '/subskrypcje' },
-      { label: 'Plany i limity', icon: 'receipt', link: '/plany' },
+      { label: 'Faktury', icon: 'receipt', link: '/faktury' },
+      { label: 'Plany i limity', icon: 'inventory', link: '/plany' },
       { label: 'Kupony', icon: 'discount', link: '/kupony' },
       { label: 'Zużycie i rentowność', icon: 'chartPie', link: '/zuzycie' },
       { label: 'Operatorzy płatności', icon: 'payments', link: '/operatorzy-platnosci' },

@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
+  AdminInvoiceList, AdminInvoiceStatus,
   AdminSubscriptionDetail, AdminSubscriptionRow, BillingInterval, BillingStats, ChangeResult, Charge, Coupon,
   PaymentProvider, PaymentStart, Plan, PlansResponse, Subscription, SubscriptionHistoryEntry, SubscriptionStatus, UsageReport,
 } from '@shopivo/shared-models';
@@ -110,6 +111,17 @@ export class AdminBillingApi {
 
   stats(): Observable<BillingStats> {
     return this.http.get<BillingStats>(`${this.base}/billing/stats`);
+  }
+
+  invoices(status: AdminInvoiceStatus | '', q: string, page: number, size = 25): Observable<AdminInvoiceList> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (status) params = params.set('status', status);
+    if (q.trim()) params = params.set('q', q.trim());
+    return this.http.get<AdminInvoiceList>(`${this.base}/billing/invoices`, { params });
+  }
+
+  retryInvoice(chargeId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/billing/invoices/${encodeURIComponent(chargeId)}/retry`, null);
   }
 
   subscriptions(status: SubscriptionStatus | null, q: string): Observable<AdminSubscriptionRow[]> {

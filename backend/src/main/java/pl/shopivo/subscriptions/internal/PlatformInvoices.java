@@ -4,7 +4,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 import pl.shopivo.invoicing.FakturowniaApi;
+import pl.shopivo.shared.error.BusinessRuleException;
+import pl.shopivo.shared.web.PageResponse;
 import pl.shopivo.shared.tenancy.TenantContext;
 import pl.shopivo.stores.StoreSettingsView;
 import pl.shopivo.stores.StoreView;
@@ -35,6 +39,14 @@ import tools.jackson.databind.node.ObjectNode;
 public class PlatformInvoices {
 
     public record InvoiceLink(String status, String number, String viewUrl) {
+    }
+
+    /** One paid charge as the platform staff see it; status MISSING means no invoice row yet. */
+    public record AdminRow(UUID chargeId, UUID tenantId, String storeName, String chargeNumber, long totalMinor, String currency,
+            Instant paidAt, String status, String number, String viewUrl, String pdfUrl, String error, int attempts) {
+    }
+
+    public record AdminList(boolean enabled, Map<String, Long> counts, PageResponse<AdminRow> page) {
     }
 
     static final int MAX_ATTEMPTS = 5;
@@ -95,6 +107,75 @@ public class PlatformInvoices {
                     out.put(rs.getObject(1, UUID.class), new InvoiceLink(rs.getString(2), rs.getString(3), rs.getString(4)));
                 }, TenantContext.requireTenantId());
         return out;
+    }
+
+    /** Paid charges of all stores with their invoice, newest first. Call as system (reads across tenants). */
+    public AdminList adminList(String status, String query, int page, int size) {
+        StringBuilder where = new StringBuilder(" where c.status = 'PAID' and c.total_minor > 0");
+        List<Object> args = new ArrayList<>();
+        if ("MISSING".equals(status)) {
+            where.append(" and i.charge_id is null");
+        } else if (status != null && !status.isBlank()) {
+            where.append(" and i.status = ?");
+            args.add(status);
+        }
+        if (query != null && !query.isBlank()) {
+            where.append(" and (t.name ilike ? or c.number ilike ? or i.number ilike ?)");
+            String like = "%" + query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            args.add(like);
+            args.add(like);
+            args.add(like);
+        }
+        String from = " from subscription_charges c join tenants t on t.id = c.tenant_id"
+                + " left join subscription_invoices i on i.charge_id = c.id";
+        Long total = jdbc.queryForObject("select count(*)" + from + where, Long.class, args.toArray());
+        List<Object> pageArgs = new ArrayList<>(args);
+        pageArgs.add(size);
+        pageArgs.add((long) page * size);
+        List<AdminRow> rows = jdbc.query("select c.id, c.tenant_id, t.name, c.number, c.total_minor, c.currency, c.paid_at,"
+                + " coalesce(i.status, 'MISSING') as status, i.number as invoice_number, i.view_url, i.pdf_url, i.error,"
+                + " coalesce(i.attempts, 0) as attempts" + from + where + " order by c.paid_at desc nulls last, c.id limit ? offset ?",
+                (rs, n) -> new AdminRow(rs.getObject("id", UUID.class), rs.getObject("tenant_id", UUID.class), rs.getString("name"),
+                        rs.getString("number"), rs.getLong("total_minor"), rs.getString("currency"),
+                        rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant(), rs.getString("status"),
+                        rs.getString("invoice_number"), rs.getString("view_url"), rs.getString("pdf_url"), rs.getString("error"),
+                        rs.getInt("attempts")),
+                pageArgs.toArray());
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (String k : List.of("ISSUED", "PENDING", "FAILED", "MISSING")) counts.put(k, 0L);
+        jdbc.query("select coalesce(i.status, 'MISSING') as s, count(*) as n from subscription_charges c"
+                + " left join subscription_invoices i on i.charge_id = c.id where c.status = 'PAID' and c.total_minor > 0 group by 1",
+                rs -> {
+                    counts.put(rs.getString("s"), rs.getLong("n"));
+                });
+        long t = total == null ? 0 : total;
+        return new AdminList(config.enabled(), counts, new PageResponse<>(rows, page, size, t, (int) ((t + size - 1) / size)));
+    }
+
+    /**
+     * Platform administrator asks for another attempt (e.g. after the store fixed its company data): the attempt counter is
+     * reset and the invoice is issued now. Returns the tenant of the charge.
+     */
+    public UUID retryByStaff(UUID chargeId) {
+        if (!config.enabled()) {
+            throw new BusinessRuleException("INVOICING_DISABLED", "Fakturowanie subskrypcji jest wyłączone w konfiguracji serwera.");
+        }
+        Map<String, Object> row = TenantContext.callAsSystem(() -> tx.execute(s -> jdbc.queryForList(
+                "select c.tenant_id, c.status as charge_status, c.total_minor, i.status from subscription_charges c"
+                        + " left join subscription_invoices i on i.charge_id = c.id where c.id = ?", chargeId)
+                .stream().findFirst().orElse(null)));
+        if (row == null || !"PAID".equals(row.get("charge_status")) || ((Number) row.get("total_minor")).longValue() <= 0) {
+            throw new BusinessRuleException("CHARGE_NOT_INVOICEABLE", "Ta płatność nie jest opłacona albo jest zerowa.");
+        }
+        if ("ISSUED".equals(row.get("status"))) {
+            throw new BusinessRuleException("INVOICE_ALREADY_ISSUED", "Faktura do tej płatności jest już wystawiona.");
+        }
+        UUID tenantId = (UUID) row.get("tenant_id");
+        TenantContext.runAsSystem(() -> tx.executeWithoutResult(s -> jdbc.update(
+                "update subscription_invoices set attempts = 0, status = 'FAILED', updated_at = now() where charge_id = ? and status <> 'ISSUED'",
+                chargeId)));
+        TenantContext.runInTenant(tenantId, () -> issue(chargeId));
+        return tenantId;
     }
 
     /** Issues the invoice for one paid charge of the current tenant, at most once. */

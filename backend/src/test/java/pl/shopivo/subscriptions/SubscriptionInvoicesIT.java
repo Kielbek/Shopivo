@@ -99,6 +99,29 @@ class SubscriptionInvoicesIT extends IntegrationTest {
         assertThat((String) row.get("error")).contains("oid");
         invoices.retry();
         assertThat(invoiceCalls(chargeId)).isEqualTo(before + 1);
+
+        // Platform staff see the failed invoice with its reason; an administrator can ask for another attempt
+        ApiClient admin = login("admin@shopivo.test", "Platforma!Testowa-2026");
+        JsonNode failed = admin.get("/api/v1/admin/billing/invoices?status=FAILED&q=" + "Sklep z Fakturą").json();
+        assertThat(failed.get("enabled").asBoolean()).isTrue();
+        assertThat(failed.get("counts").get("FAILED").asLong()).isGreaterThanOrEqualTo(1);
+        JsonNode item = failed.get("page").get("items").get(0);
+        assertThat(item.get("chargeId").asString()).isEqualTo(chargeId);
+        assertThat(item.get("tenantId").asString()).isEqualTo(tenant);
+        assertThat(item.get("error").asString()).contains("oid");
+        assertThat(admin.get("/api/v1/admin/billing/invoices?status=WRONG").code()).isEqualTo("INVALID_STATUS");
+
+        String supportEmail = uniqueEmail("wspfv");
+        registeredUser(supportEmail);
+        admin.post("/api/v1/admin/staff", Map.of("email", supportEmail, "role", "PLATFORM_SUPPORT"));
+        ApiClient support = login(supportEmail, PASSWORD);
+        assertThat(support.get("/api/v1/admin/billing/invoices").status()).isEqualTo(200);
+        assertThat(support.post("/api/v1/admin/billing/invoices/" + chargeId + "/retry", null).status()).isEqualTo(403);
+        assertThat(owner.get("/api/v1/admin/billing/invoices").status()).isEqualTo(403);
+
+        assertThat(admin.post("/api/v1/admin/billing/invoices/" + chargeId + "/retry", null).status()).isEqualTo(204);
+        assertThat(invoiceCalls(chargeId)).isEqualTo(before + 2);
+        assertThat(admin.get("/api/v1/admin/audit-logs?action=admin.billing.invoice_retry").body()).contains(chargeId);
     }
 
     private long invoiceCalls(String chargeId) {

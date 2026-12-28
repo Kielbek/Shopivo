@@ -239,6 +239,30 @@ export interface AdminTenantMember {
   userId: string; email: string; firstName: string | null; lastName: string | null; role: StoreRole; status: 'ACTIVE' | 'DISABLED'; since: string;
 }
 export interface AdminTenantDomain { hostname: string; type: 'PLATFORM_SUBDOMAIN' | 'CUSTOM'; status: string; primary: boolean; }
+export type AdminInvoiceStatus = 'ISSUED' | 'PENDING' | 'FAILED' | 'MISSING';
+
+export interface AdminInvoiceRow {
+  chargeId: string;
+  tenantId: string;
+  storeName: string;
+  chargeNumber: string;
+  totalMinor: number;
+  currency: string;
+  paidAt: string | null;
+  status: AdminInvoiceStatus;
+  number: string | null;
+  viewUrl: string | null;
+  pdfUrl: string | null;
+  error: string | null;
+  attempts: number;
+}
+
+export interface AdminInvoiceList {
+  enabled: boolean;
+  counts: Record<AdminInvoiceStatus, number>;
+  page: Page<AdminInvoiceRow>;
+}
+
 export interface AdminUserStore {
   tenantId: string;
   storeName: string;

@@ -55,6 +55,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin platformy: faktury za subskrypcje
+
+- Backend (`PlatformInvoices`, `AdminBillingController`):
+  - `GET /api/v1/admin/billing/invoices?status=&q=&page=&size=`: opłacone płatności wszystkich sklepów z fakturą (numer, podgląd, PDF, błąd, liczba prób), filtr statusu `ISSUED | PENDING | FAILED | MISSING`, wyszukiwanie po sklepie, numerze płatności i faktury, liczniki statusów i flaga, czy fakturowanie jest włączone na serwerze;
+  - `POST /api/v1/admin/billing/invoices/{chargeId}/retry` (tylko administrator): zeruje licznik prób i od razu wysyła fakturę do Fakturowni (np. po poprawie danych firmy sklepu), wpis `admin.billing.invoice_retry`; błędy: `INVOICING_DISABLED`, `INVOICE_ALREADY_ISSUED`, `CHARGE_NOT_INVOICEABLE`. Duplikat dalej blokuje sama Fakturownia (`oid_unique`).
+- Panel admina: strona `/faktury` w „Rozliczeniach”: ostrzeżenie, gdy fakturowanie jest wyłączone, 4 liczniki, wyszukiwarka i filtr, tabela z linkami do faktury i PDF, powodem błędu i przyciskiem „Wystaw ponownie”. Ikona „Plany i limity” zmieniona, żeby nie dublować ikony faktur.
+- Testy: `SubscriptionInvoicesIT` rozszerzony (lista pokazuje błąd z powodem, wsparcie widzi listę, ale ponowienie daje 403, sprzedawca 403, ponowienie przez administratora wywołuje Fakturownię jeszcze raz i trafia do dziennika), `PlatformAdminIT` 5/5; `ng build platform-admin` OK; testy jednostkowe admina; zrzut na lokalnym stosie (lokalnie fakturowanie wyłączone, więc lista jest pusta).
 ## Admin platformy: szczegóły użytkownika
 
 - Backend:
