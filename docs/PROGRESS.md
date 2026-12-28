@@ -54,6 +54,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin platformy: szczegóły użytkownika
+
+- Backend:
+  - `GET /api/v1/admin/users/{id}`: konto i sklepy, do których należy (rola, status członkostwa, od kiedy; odczyt między sklepami przez `callAsSystem`);
+  - `POST /api/v1/admin/users/{id}/password-reset` (wsparcie i administrator): link do zmiany hasła trafia tylko na skrzynkę właściciela konta, limit 3 na godzinę na konto, wpis `admin.user.password_reset_sent`; konto zablokowane lub usunięte dostaje `ACCOUNT_INACTIVE`;
+  - `POST /api/v1/admin/users/{id}/mfa-reset` (tylko administrator): usuwa sekret TOTP i kody zapasowe, kończy wszystkie sesje konta, wpis `admin.user.mfa_reset`; nie na własnym koncie (`CANNOT_RESET_OWN_MFA`), bez włączonej weryfikacji `MFA_NOT_ENABLED`.
+- Panel admina: `/uzytkownicy/:id` (link z listy): nagłówek ze statusem, sklepy z linkami do kart sklepów, karta „Logowanie” (e-mail potwierdzony, ostatnie logowanie, weryfikacja dwuetapowa, rola w zespole), okna potwierdzeń dla linku do hasła, wyłączenia weryfikacji i blokady.
+- Testy: `PlatformAdminIT` 5/5 (nowy `staffHelpsWithAccounts`: link przychodzi e-mailem, po wyłączeniu 2FA stara sesja daje 401 a logowanie wymaga tylko hasła, wsparcie dostaje 403 na wyłączenie 2FA), `MfaIT`, `PlatformStaffMfaIT`, `AuthenticationFlowIT` bez zmian; `ng build platform-admin` OK; testy jednostkowe admina; zrzut na lokalnym stosie.
 ## Admin platformy: zespół platformy
 
 - Backend (`AdminController`, zmiany tylko dla PLATFORM_ADMIN, każda zmiana w dzienniku z rolą przed i po):

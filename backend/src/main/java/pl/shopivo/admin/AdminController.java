@@ -162,6 +162,14 @@ class AdminController {
         return PageResponse.of(users.search(q, PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100))), u -> u);
     }
 
+    record UserDetails(UserView user, List<TenantFacts.Membership> stores) {
+    }
+
+    @GetMapping("/users/{userId}")
+    UserDetails user(@PathVariable UUID userId) {
+        return new UserDetails(users.getById(userId), facts.membershipsOf(userId));
+    }
+
     @PostMapping("/users/{userId}/suspend")
     @PreAuthorize("hasRole('PLATFORM_ADMIN')")
     UserView suspendUser(@PathVariable UUID userId) {

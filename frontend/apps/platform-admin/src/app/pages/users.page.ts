@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { UserView } from '@shopivo/shared-models';
 import {
@@ -9,7 +10,7 @@ import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'sv-admin-users',
-  imports: [PagerComponent, FormsModule, PageHeaderComponent, LoadingComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe,
+  imports: [RouterLink, PagerComponent, FormsModule, PageHeaderComponent, LoadingComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe,
     EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -34,7 +35,7 @@ import { firstValueFrom } from 'rxjs';
             @for (u of users.value()!.items; track u.id) {
               <tr>
                 <td data-card="full">
-                  <p class="font-medium">{{ u.firstName }} {{ u.lastName }}
+                  <p class="font-medium"><a class="hover:underline" [routerLink]="['/uzytkownicy', u.id]">{{ u.firstName }} {{ u.lastName }}</a>
                     @if (u.platformRole) {<sv-badge tone="brand" class="ml-1">{{ u.platformRole === 'PLATFORM_ADMIN' ? 'Administrator' : 'Wsparcie' }}</sv-badge>}
                   </p>
                   <p class="text-ink-muted">{{ u.email }}</p>

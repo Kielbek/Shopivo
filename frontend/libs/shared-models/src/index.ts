@@ -239,6 +239,20 @@ export interface AdminTenantMember {
   userId: string; email: string; firstName: string | null; lastName: string | null; role: StoreRole; status: 'ACTIVE' | 'DISABLED'; since: string;
 }
 export interface AdminTenantDomain { hostname: string; type: 'PLATFORM_SUBDOMAIN' | 'CUSTOM'; status: string; primary: boolean; }
+export interface AdminUserStore {
+  tenantId: string;
+  storeName: string;
+  tenantStatus: TenantStatus;
+  role: string;
+  status: string;
+  since: string;
+}
+
+export interface AdminUserDetails {
+  user: UserView;
+  stores: AdminUserStore[];
+}
+
 export interface AdminTenantDetails {
   row: AdminTenantRow;
   storeUrl: string | null;

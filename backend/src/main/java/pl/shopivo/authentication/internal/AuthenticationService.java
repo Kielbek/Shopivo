@@ -167,6 +167,18 @@ public class AuthenticationService {
         users.findByEmail(email).ifPresent(u -> events.publishEvent(new AuthEvents.PasswordResetRequested(u.id())));
     }
 
+    /** Platform support sends the reset link to the account's own mailbox (the staff member never sees the link). */
+    @Transactional
+    public void sendPasswordResetByStaff(UUID userId) {
+        rateLimiter.consume("pwreset:staff:" + userId, 3, Duration.ofHours(1));
+        UserView user = users.getById(userId);
+        if (user.status() != pl.shopivo.users.UserStatus.ACTIVE && user.status() != pl.shopivo.users.UserStatus.PENDING_VERIFICATION) {
+            throw new BusinessRuleException("ACCOUNT_INACTIVE", "Konto jest zablokowane albo usunięte — link nie zostanie wysłany.");
+        }
+        auditLog.record(AuditEntry.platform("admin.user.password_reset_sent", "user", userId));
+        events.publishEvent(new AuthEvents.PasswordResetRequested(userId));
+    }
+
     @Transactional
     public void resetPassword(String token, String newPassword) {
         UUID userId = tokens.consume(token, UserTokenEntity.Purpose.PASSWORD_RESET)

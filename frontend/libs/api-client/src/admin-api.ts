@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, Signal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AuditLogEntry, Page, PlatformRole, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
+import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AdminUserDetails, AuditLogEntry, Page, PlatformRole, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -40,6 +40,18 @@ export class AdminApi {
     let params = new HttpParams().set('page', page).set('size', size);
     if (query.trim()) params = params.set('q', query.trim());
     return this.http.get<Page<UserView>>(`${this.base}/users`, { params });
+  }
+
+  userDetails(id: string): Observable<AdminUserDetails> {
+    return this.http.get<AdminUserDetails>(`${this.base}/users/${encodeURIComponent(id)}`);
+  }
+
+  sendPasswordReset(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/users/${encodeURIComponent(id)}/password-reset`, null);
+  }
+
+  resetMfa(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/users/${encodeURIComponent(id)}/mfa-reset`, null);
   }
 
   suspendUser(id: string): Observable<UserView> {

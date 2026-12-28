@@ -13,6 +13,7 @@ export const routes: Routes = [
       { path: '', title: 'Przegląd · Sklepoo Admin', loadComponent: () => import('./pages/overview.page').then((m) => m.OverviewPage) },
       { path: 'sklepy', title: 'Sklepy · Sklepoo Admin', loadComponent: () => import('./pages/tenants.page').then((m) => m.TenantsPage) },
       { path: 'sklepy/:id', title: 'Sklep · Sklepoo Admin', loadComponent: () => import('./pages/tenant-detail.page').then((m) => m.TenantDetailPage) },
+      { path: 'uzytkownicy/:id', title: 'Użytkownik · Sklepoo Admin', loadComponent: () => import('./pages/user-detail.page').then((m) => m.UserDetailPage) },
       { path: 'uzytkownicy', title: 'Użytkownicy · Sklepoo Admin', loadComponent: () => import('./pages/users.page').then((m) => m.UsersPage) },
       { path: 'zespol', title: 'Zespół platformy · Sklepoo Admin', loadComponent: () => import('./pages/staff.page').then((m) => m.StaffPage) },
       { path: 'subskrypcje', title: 'Subskrypcje · Sklepoo Admin', loadComponent: () => import('./pages/subscriptions.page').then((m) => m.SubscriptionsPage) },
