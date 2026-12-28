@@ -77,6 +77,11 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Karta podarunkowa: wybór „Jak przekażesz kartę” (28.12.2026)
+
+- W oknie „Wydaj kartę podarunkową” wybierasz sposób przekazania: **E-mail** (pole e-mail wymagane, kod wysyłany), **Wydruk** (po wydaniu od razu otwiera się „Karta podarunkowa do druku”, wiadomość trafia na kartę) albo **Sam kod** (do skopiowania). Przycisk zmienia się na „Wydaj i wyślij” / „Wydaj i drukuj” / „Wydaj kartę”. Ostatni wybór zapamiętuje przeglądarka. Opis pola wiadomości zależy od wyboru.
+- Testy: panel 228/228, build OK. W przeglądarce: E-mail bez adresu daje komunikat, który znika po zmianie wyboru. Wydruk ukrywa pole e-mail, a po „Wydaj i drukuj” otwiera okno druku. Testowe karty usunięte.
 ## Przecena z datą końca i druk karty podarunkowej (28.12.2026)
 
 - **Koniec przeceny**: w oknie „Przeceń” (i w zbiorczej zmianie cen) przy obniżce jest „Zakończ przecenę automatycznie” z dniem i godziną (czas polski) oraz szybkim wyborem (do końca dnia, do niedzieli, 3 dni, tydzień, 2 tygodnie). O czasie wraca cena sprzed przeceny i jej dotychczasowa cena przekreślona. Jeśli ktoś w międzyczasie zmienił cenę ręcznie, zostaje ręczna. Przecena nałożona na przecenę wraca do ceny sprzed pierwszej. Koniec musi być w przyszłości, najpóźniej za rok, i tylko przy obniżce (`NOT_A_MARKDOWN`, `INVALID_END`).

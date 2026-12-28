@@ -104,10 +104,26 @@ export function parseDelta(text: string): number | null {
         <sv-field label="Imię odbiorcy" for="gc-name" [optional]="true">
           <input id="gc-name" name="name" class="sv-input" maxlength="100" [ngModel]="name()" (ngModelChange)="name.set($event)" />
         </sv-field>
-        <sv-field label="E-mail odbiorcy" for="gc-email" [optional]="true" hint="Wyślemy na niego kod karty z nazwą sklepu. Bez e-maila kod skopiujesz po wydaniu.">
-          <input id="gc-email" name="email" type="email" class="sv-input" maxlength="320" [ngModel]="email()" (ngModelChange)="email.set($event)" />
-        </sv-field>
-        <sv-field label="Wiadomość w e-mailu" for="gc-message" [optional]="true">
+        <fieldset>
+          <legend class="sv-label mb-1.5">Jak przekażesz kartę</legend>
+          <div class="grid gap-2 sm:grid-cols-3">
+            @for (o of deliveries; track o.id) {
+              <label class="flex cursor-pointer items-start gap-2.5 rounded-[10px] border p-3 transition-colors"
+                [class]="delivery() === o.id ? 'border-ink bg-canvas' : 'border-line hover:border-field-hover'">
+                <input type="radio" name="delivery" class="mt-0.5 accent-[var(--color-ink)]" [value]="o.id" [ngModel]="delivery()" (ngModelChange)="delivery.set($event); issueError.set(null)" />
+                <span><span class="flex items-center gap-1.5 font-medium text-ink"><svg [lucideIcon]="o.icon" [size]="15" />{{ o.label }}</span>
+                  <span class="mt-0.5 block text-[12px] leading-snug text-ink-muted">{{ o.hint }}</span></span>
+              </label>
+            }
+          </div>
+        </fieldset>
+        @if (delivery() === 'EMAIL') {
+          <sv-field label="E-mail odbiorcy" for="gc-email" hint="Wyślemy na niego kod karty z nazwą sklepu.">
+            <input id="gc-email" name="email" type="email" class="sv-input" maxlength="320" [ngModel]="email()" (ngModelChange)="email.set($event)" />
+          </sv-field>
+        }
+        <sv-field [label]="delivery() === 'PRINT' ? 'Wiadomość na karcie' : delivery() === 'EMAIL' ? 'Wiadomość w e-mailu' : 'Wiadomość'" for="gc-message" [optional]="true"
+          [hint]="delivery() === 'PRINT' ? 'Na karcie zmieści się do 160 znaków. Bez wiadomości wpiszemy krótką instrukcję.' : undefined">
           <textarea id="gc-message" name="message" class="sv-input min-h-[72px]" maxlength="500" [ngModel]="message()" (ngModelChange)="message.set($event)"></textarea>
         </sv-field>
         <sv-field label="Ważna do" for="gc-expiry" [optional]="true" hint="Bez daty karta nie wygasa. Termin ważności ustal zgodnie z regulaminem sklepu.">
@@ -117,7 +133,7 @@ export function parseDelta(text: string): number | null {
       </form>
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="issuing.set(false)">Anuluj</button>
-        <button sv-button type="submit" form="gc-issue-form" [loading]="busy()">{{ email().trim() ? 'Wydaj i wyślij' : 'Wydaj kartę' }}</button>
+        <button sv-button type="submit" form="gc-issue-form" [loading]="busy()">{{ delivery() === 'EMAIL' ? 'Wydaj i wyślij' : delivery() === 'PRINT' ? 'Wydaj i drukuj' : 'Wydaj kartę' }}</button>
       </ng-container>
     </sv-dialog>
 
@@ -225,6 +241,13 @@ export class GiftCardsPage {
   protected readonly issued = signal<IssuedGiftCard | null>(null);
   /** The printable card of the card just issued (only now is its whole code known). */
   protected readonly printing = signal(false);
+  /** How the card reaches the recipient: e-mail, a printed card, or only the code (copied by the merchant). */
+  protected readonly delivery = signal<'EMAIL' | 'PRINT' | 'CODE'>('EMAIL');
+  protected readonly deliveries = [
+    { id: 'EMAIL' as const, label: 'E-mail', hint: 'Wyślemy kod z nazwą sklepu.', icon: icons.mail },
+    { id: 'PRINT' as const, label: 'Wydruk', hint: 'Karta z logo do wręczenia lub do paczki.', icon: icons.printer },
+    { id: 'CODE' as const, label: 'Sam kod', hint: 'Skopiujesz go i przekażesz sam.', icon: icons.copy },
+  ];
 
   protected readonly detail = signal<GiftCardDetail | null>(null);
   protected readonly delta = signal('');
@@ -252,6 +275,9 @@ export class GiftCardsPage {
     this.message.set('');
     this.expiresOn.set('');
     this.issueError.set(null);
+    let last: string | null = null;
+    try { last = localStorage.getItem('sv-gift-delivery'); } catch { /* storage unavailable */ }
+    this.delivery.set(last === 'PRINT' || last === 'CODE' ? last : 'EMAIL');
     this.issuing.set(true);
   }
 
@@ -261,7 +287,12 @@ export class GiftCardsPage {
       this.issueError.set('Podaj wartość karty, np. 100.');
       return;
     }
-    const email = this.email().trim();
+    const email = this.delivery() === 'EMAIL' ? this.email().trim() : '';
+    if (this.delivery() === 'EMAIL' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.issueError.set('Podaj e-mail odbiorcy albo wybierz wydruk lub sam kod.');
+      return;
+    }
+    try { localStorage.setItem('sv-gift-delivery', this.delivery()); } catch { /* storage unavailable */ }
     this.busy.set(true);
     this.issueError.set(null);
     try {
@@ -269,6 +300,7 @@ export class GiftCardsPage {
         recipientName: this.name().trim() || null, message: this.message().trim() || null, expiresOn: this.expiresOn() || null, send: !!email }));
       this.issuing.set(false);
       this.issued.set(r);
+      if (this.delivery() === 'PRINT') this.printing.set(true);
       this.list.reload();
     } catch (e) {
       this.issueError.set(ApiError.from(e).message);
