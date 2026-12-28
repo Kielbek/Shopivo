@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ApiError, FurgonetkaFeedApi } from '@shopivo/api-client';
-import { AlertComponent, ButtonComponent, DatePipe, DialogComponent, LoadingComponent, ToastService, rxResource } from '@shopivo/shared-ui';
+import { AlertComponent, ButtonComponent, DatePipe, DialogComponent, LoadingComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
+import { LucideDynamicIcon } from '@lucide/angular';
 
 /**
  * Furgonetka.pl "Własne": Furgonetka pulls the store's orders to ship (paid, or cash on delivery) into its "Sprzedaż" tab
@@ -11,7 +12,7 @@ import { StoreContext } from '../store/store-context';
  */
 @Component({
   selector: 'sv-furgonetka-feed',
-  imports: [ButtonComponent, AlertComponent, LoadingComponent, DatePipe, DialogComponent],
+  imports: [ButtonComponent, AlertComponent, LoadingComponent, DatePipe, DialogComponent, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mt-7" aria-labelledby="fgf-h">
@@ -39,7 +40,7 @@ import { StoreContext } from '../store/store-context';
                 <dt class="font-semibold text-ink">Adres sklepu</dt>
                 <dd class="mt-1 flex flex-wrap items-center gap-2">
                   <code class="min-w-0 flex-1 break-all rounded-[8px] bg-canvas px-3 py-2 text-[12.5px] text-ink">{{ s.url }}</code>
-                  <button sv-button variant="secondary" size="sm" type="button" (click)="copy(s.url, 'adres')">Kopiuj</button>
+                  <button sv-button variant="secondary" size="sm" type="button" (click)="copy(s.url, 'adres')">@if (copied() === 'adres') {<svg [lucideIcon]="icons.check" [size]="14" />Skopiowano} @else {<svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj}</button>
                 </dd>
               </div>
               <div>
@@ -47,7 +48,7 @@ import { StoreContext } from '../store/store-context';
                 <dd class="mt-1 flex flex-wrap items-center gap-2">
                   <code class="min-w-0 flex-1 break-all rounded-[8px] bg-canvas px-3 py-2 text-[12.5px] text-ink">{{ shown() ? s.token : '••••••••••••••••••••••••' }}</code>
                   <button sv-button variant="ghost" size="sm" type="button" (click)="shown.set(!shown())">{{ shown() ? 'Ukryj' : 'Pokaż' }}</button>
-                  <button sv-button variant="secondary" size="sm" type="button" (click)="copy(s.token ?? '', 'token')">Kopiuj</button>
+                  <button sv-button variant="secondary" size="sm" type="button" (click)="copy(s.token ?? '', 'token')">@if (copied() === 'token') {<svg [lucideIcon]="icons.check" [size]="14" />Skopiowano} @else {<svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj}</button>
                 </dd>
               </div>
             </dl>
@@ -101,6 +102,7 @@ import { StoreContext } from '../store/store-context';
   `,
 })
 export class FurgonetkaFeedComponent {
+  protected readonly icons = icons;
   private readonly ctx = inject(StoreContext);
   private readonly api = inject(FurgonetkaFeedApi);
   private readonly toast = inject(ToastService);
@@ -115,8 +117,18 @@ export class FurgonetkaFeedComponent {
     return ApiError.from(e).message;
   }
 
+  /** What was just copied: its button shows a tick and "Skopiowano" for a moment. */
+  protected readonly copied = signal<string | null>(null);
+  private copiedTimer?: ReturnType<typeof setTimeout>;
+
+  private flashCopied(key: string): void {
+    clearTimeout(this.copiedTimer);
+    this.copied.set(key);
+    this.copiedTimer = setTimeout(() => this.copied.set(null), 2000);
+  }
+
   protected copy(text: string, what: string): void {
-    void navigator.clipboard?.writeText(text).then(() => this.toast.success(what === 'token' ? 'Skopiowano token.' : 'Skopiowano adres.'));
+    void navigator.clipboard?.writeText(text).then(() => this.flashCopied(what), () => this.toast.error('Nie udało się skopiować.'));
   }
 
   protected async generate(): Promise<void> {

@@ -32,7 +32,7 @@ const GOOGLE_FILE = /^google[a-f0-9]{8,32}\.html$/;
               <code class="block truncate text-[12.5px] text-ink-soft" [title]="f.url">{{ f.url }}</code>
             </div>
             <div class="flex shrink-0 gap-2">
-              <button sv-button variant="secondary" size="sm" type="button" (click)="copy(f.url)"><svg [lucideIcon]="icons.copy" />Kopiuj</button>
+              <button sv-button variant="secondary" size="sm" type="button" (click)="copy(f.url)">@if (copied() === f.url) {<svg [lucideIcon]="icons.check" />Skopiowano} @else {<svg [lucideIcon]="icons.copy" />Kopiuj}</button>
               @if (published()) {<a sv-button variant="ghost" size="sm" [href]="f.url" target="_blank" rel="noopener"><svg [lucideIcon]="icons.external" />Otwórz</a>}
             </div>
           </li>
@@ -213,7 +213,17 @@ export class SeoGoogleComponent {
     }
   }
 
+  /** What was just copied: its button shows a tick and "Skopiowano" for a moment. */
+  protected readonly copied = signal<string | null>(null);
+  private copiedTimer?: ReturnType<typeof setTimeout>;
+
+  private flashCopied(key: string): void {
+    clearTimeout(this.copiedTimer);
+    this.copied.set(key);
+    this.copiedTimer = setTimeout(() => this.copied.set(null), 2000);
+  }
+
   protected copy(text: string): void {
-    void navigator.clipboard?.writeText(text).then(() => this.toast.success('Skopiowano.'), () => this.toast.error('Nie udało się skopiować.'));
+    void navigator.clipboard?.writeText(text).then(() => this.flashCopied(text), () => this.toast.error('Nie udało się skopiować.'));
   }
 }

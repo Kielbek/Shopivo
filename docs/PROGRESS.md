@@ -75,6 +75,11 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Kopiuj → ptaszek „Skopiowano” (28.12.2026)
+
+- Przyciski „Kopiuj” po kliknięciu przez 2 s pokazują ptaszek i „Skopiowano” zamiast samego toastu: kod karty podarunkowej (okno „Karta wydana”), klucz/sekret w API sprzedawcy, pliki weryfikacyjne Google (SEO), adres i token feedu Furgonetki. Błąd kopiowania nadal pokazuje toast.
+- Testy: panel sklepu 228/228, build OK. W przeglądarce: wydanie karty 53 zł → „Kopiuj” → „✓ Skopiowano”, kod w schowku, po 2 s znowu „Kopiuj”. Testowe karty usunięte.
 ## Przecena wybranych wariantów (28.12.2026)
 
 - Okno „Przeceń produkt” (menu ⋯ na liście produktów i przycisk w edytorze) pokazuje tabelę wariantów z polami wyboru: można przecenić np. tylko rozmiar L. Kolumny: wariant, cena teraz (z przekreśloną, jeśli jest), po zmianie (przekreślona stara cena, nowa cena, −%), „bez zmian” dla niezaznaczonych. Zaznaczanie całego wiersza lub wszystkich naraz; przycisk „Przeceń (n)”.

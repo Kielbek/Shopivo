@@ -126,7 +126,7 @@ export function parseDelta(text: string): number | null {
         <p>Kod karty o wartości {{ money(i.card.initialMinor) }}. Zapisz go lub skopiuj teraz — później zobaczysz tylko 4 ostatnie znaki.</p>
         <div class="mt-4 flex items-center justify-between gap-3 rounded-[10px] border border-line bg-canvas px-4 py-3">
           <code class="font-mono text-[17px] font-semibold tracking-wider text-ink" data-gift-card-code>{{ i.code }}</code>
-          <button sv-button size="sm" variant="secondary" type="button" (click)="copy(i.code)"><svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj</button>
+          <button sv-button size="sm" variant="secondary" type="button" (click)="copy(i.code)">@if (copied() === i.code) {<svg [lucideIcon]="icons.check" [size]="14" />Skopiowano} @else {<svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj}</button>
         </div>
         @if (i.card.sentAt) {<p class="mt-3 text-ink-muted">Wysłaliśmy kod na adres {{ i.card.recipientEmail }}.</p>}
       }
@@ -276,10 +276,20 @@ export class GiftCardsPage {
     this.issued.set(null);
   }
 
+  /** What was just copied: its button shows a tick and "Skopiowano" for a moment. */
+  protected readonly copied = signal<string | null>(null);
+  private copiedTimer?: ReturnType<typeof setTimeout>;
+
+  private flashCopied(key: string): void {
+    clearTimeout(this.copiedTimer);
+    this.copied.set(key);
+    this.copiedTimer = setTimeout(() => this.copied.set(null), 2000);
+  }
+
   protected async copy(code: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(code);
-      this.toast.success('Skopiowano kod karty.');
+      this.flashCopied(code);
     } catch {
       this.toast.error('Nie udało się skopiować kodu.');
     }

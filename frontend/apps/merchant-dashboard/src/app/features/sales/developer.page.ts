@@ -206,7 +206,7 @@ Authorization: Bearer shpk_…</pre>
         <p>{{ s.text }}</p>
         <div class="mt-4 flex items-center justify-between gap-3 rounded-[10px] border border-line bg-canvas px-4 py-3">
           <code class="min-w-0 break-all font-mono text-[13px] text-ink" data-secret-value>{{ s.value }}</code>
-          <button sv-button size="sm" variant="secondary" type="button" (click)="copy(s.value)"><svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj</button>
+          <button sv-button size="sm" variant="secondary" type="button" (click)="copy(s.value)">@if (copied() === s.value) {<svg [lucideIcon]="icons.check" [size]="14" />Skopiowano} @else {<svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj}</button>
         </div>
       }
       <ng-container dialog-actions>
@@ -554,10 +554,20 @@ export class DeveloperPage {
     });
   }
 
+  /** What was just copied: its button shows a tick and "Skopiowano" for a moment. */
+  protected readonly copied = signal<string | null>(null);
+  private copiedTimer?: ReturnType<typeof setTimeout>;
+
+  private flashCopied(key: string): void {
+    clearTimeout(this.copiedTimer);
+    this.copied.set(key);
+    this.copiedTimer = setTimeout(() => this.copied.set(null), 2000);
+  }
+
   protected async copy(value: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(value);
-      this.toast.success('Skopiowano.');
+      this.flashCopied(value);
     } catch {
       this.toast.error('Nie udało się skopiować.');
     }
