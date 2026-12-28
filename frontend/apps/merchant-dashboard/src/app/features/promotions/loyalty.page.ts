@@ -37,7 +37,7 @@ export function parsePoints(text: string): number | null {
     DialogComponent, FieldComponent, DiscountTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Promocje" description="Kody rabatowe, rabaty automatyczne, karty podarunkowe i program lojalnościowy." />
+    <sv-page-header title="Program lojalnościowy" description="Punkty za zamówienia, które klienci wymieniają na rabat w swoim koncie." />
     <sv-discount-tabs />
     <sv-plan-lock feature="marketing.tools" />
 

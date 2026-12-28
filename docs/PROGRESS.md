@@ -65,6 +65,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Panel sklepu: przegląd wszystkich widoków (28.12.2026)
+
+- Przejrzane 70 widoków panelu sklepu (63 strony sklepu + konto, lista sklepów, powiadomienia, nowy sklep) na komputerze (1440 px) i telefonie (390 px): bez błędów API, po poprawkach bez przewijania w poziomie.
+- Nagłówki stron zgodne z pozycją w menu: zakładki pod tytułem są w panelu ukryte (menu boczne pełni ich rolę), więc „Promocje” nad kodami, kartami i punktami oraz „Strony i blog” nad FAQ, SEO, Menu i Przekierowaniami nie mówiły, gdzie się jest. Teraz: Promocje czasowe, Rabaty i kody, Karty podarunkowe, Program lojalnościowy; Strony, Blog, Kontakt, FAQ, SEO i Google, Menu sklepu, Przekierowania — każda z własnym krótkim opisem.
+- Dziennik zdarzeń: 52 akcje sklepu pokazywały surowy kod (np. `orders.discount_code.unique_generated`). Dodane polskie nazwy i ikony (klucze API, webhooki, automatyzacje, karty podarunkowe, lojalność, tłumaczenia, waluty, języki, pliki do pobrania, edycja zamówienia, widoki list, zgłoszenia, e-maile automatyczne).
+- Rabaty i kody na telefonie: filtr statusu (Wszystkie / Aktywne / Zaplanowane / Zakończone) wychodził poza ekran — teraz przewija się w swoim pasku.
+- Testy: `ng test merchant-dashboard` 223/223, build OK, ponowny przegląd Playwright 70 widoków × 2 rozdzielczości — bez przepełnień i błędów.
 ## Admin platformy: przegląd wszystkich stron (2026-12-28)
 - Zrzuty wszystkich 23 widoków admina (lista i szczegóły sklepu oraz użytkownika) na komputerze (1440 px) i telefonie (390 px). Żadna strona nie zwraca błędów API. Błędy 429 w samym teście wynikały z limitu żądań, bo skrypt przeładowywał aplikację wiele razy pod rząd.
 - Stripe na telefonie wychodził poza ekran: jednokolumnowa siatka (`grid` bez szablonu kolumn) rozciągała się do szerokości nierozdzielnego adresu webhooka. Dodane `grid-cols-1` (`minmax(0,1fr)`) tu i zapobiegawczo w pozostałych siatkach admina (Blog, Logowanie przez Google, Tryb serwisowy, Przegląd, Operatorzy płatności, Zgłoszenie, Faktury, Zespół, Integracja).

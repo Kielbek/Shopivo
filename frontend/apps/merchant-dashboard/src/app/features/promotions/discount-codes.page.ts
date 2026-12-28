@@ -25,7 +25,7 @@ const DAY = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: '
     EmptyStateComponent, DialogComponent, MenuComponent, MenuItemComponent, DiscountTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Promocje" description="Kody rabatowe i rabaty naliczane automatycznie w koszyku.">
+    <sv-page-header title="Rabaty i kody" description="Kody rabatowe i rabaty naliczane automatycznie w koszyku.">
       @if (canWrite) {<button sv-button type="button" (click)="choosing.set(true)">Utwórz rabat</button>}
     </sv-page-header>
     <sv-discount-tabs />
@@ -54,9 +54,9 @@ const DAY = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: '
       </div>
 
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="inline-flex rounded-[9px] bg-chip p-0.5" role="tablist" aria-label="Filtr statusu">
+        <div class="inline-flex max-w-full overflow-x-auto rounded-[9px] bg-chip p-0.5" role="tablist" aria-label="Filtr statusu">
           @for (f of filters; track f.id) {
-            <button type="button" role="tab" class="rounded-[7px] px-3 py-1.5 text-[13px] font-medium transition"
+            <button type="button" role="tab" class="shrink-0 whitespace-nowrap rounded-[7px] px-3 py-1.5 text-[13px] font-medium transition"
               [class]="filter() === f.id ? 'bg-card text-ink shadow-[0_1px_2px_rgb(0_0_0/.12)]' : 'text-ink-soft hover:text-ink'"
               [attr.aria-selected]="filter() === f.id" (click)="filter.set(f.id)">{{ f.label }} <span class="tabular-nums text-ink-muted">{{ count(f.id) }}</span></button>
           }

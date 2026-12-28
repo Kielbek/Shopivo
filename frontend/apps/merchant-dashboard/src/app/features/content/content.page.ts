@@ -22,6 +22,17 @@ import { SectionTabsComponent } from '../store/section-tabs';
 
 type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowania';
 
+/** Title of each tab — the same as its entry in the side navigation (the tabs themselves are hidden there). */
+const HEADERS: Record<Tab, { title: string; description: string }> = {
+  strony: { title: 'Strony', description: 'Dokumenty prawne i strony informacyjne sklepu.' },
+  blog: { title: 'Blog', description: 'Poradniki, nowości i kulisy marki w Twoim sklepie.' },
+  kontakt: { title: 'Kontakt', description: 'Strona kontaktowa, adresy e-mail, telefony i formularz.' },
+  faq: { title: 'FAQ', description: 'Pytania i odpowiedzi na stronie /faq.' },
+  seo: { title: 'SEO i Google', description: 'Mapa strony, robots.txt i weryfikacja w Google Search Console i Bing.' },
+  menu: { title: 'Menu sklepu', description: 'Linki w nagłówku i stopce sklepu.' },
+  przekierowania: { title: 'Przekierowania', description: 'Przekierowania 301 ze starych adresów na nowe.' },
+};
+
 /** Pages (with the legal documents checklist), blog posts and redirects. */
 @Component({
   selector: 'sv-content-page',
@@ -29,7 +40,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, PageTemplatesComponent, StoreModulesComponent, BlogListComponent, FaqManagerComponent, SeoGoogleComponent, ContactEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Strony i blog" description="Treści sklepu: dokumenty prawne, strony informacyjne, blog, FAQ, menu i widoczność w wyszukiwarkach.">
+    <sv-page-header [title]="header().title" [description]="header().description">
       @if (canWrite && (tab() === 'strony' || tab() === 'blog')) {
         @if (tab() === 'blog') {
           <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'blog', 'nowy']"><svg [lucideIcon]="icons.plus" />Nowy wpis</a>
@@ -213,6 +224,7 @@ export class ContentPage {
 
   /** The sub-page (route data); old links with ?zakladka= still open the right one. */
   protected readonly tab = signal<Tab>((this.route.snapshot.data['tab'] as Tab) || (this.route.snapshot.queryParamMap.get('zakladka') as Tab) || 'strony');
+  protected readonly header = computed(() => HEADERS[this.tab()]);
   protected readonly query = signal('');
   protected from = '';
   protected to = '';

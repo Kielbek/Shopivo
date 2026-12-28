@@ -40,7 +40,7 @@ export function parseDelta(text: string): number | null {
     EmptyStateComponent, DialogComponent, FieldComponent, DiscountTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Promocje" description="Kody rabatowe, rabaty automatyczne i karty podarunkowe.">
+    <sv-page-header title="Karty podarunkowe" description="Karty z saldem, które klienci wykorzystują w kasie zamiast kodu rabatowego.">
       @if (canWrite) {<button sv-button type="button" (click)="startIssue()">Wydaj kartę</button>}
     </sv-page-header>
     <sv-discount-tabs />

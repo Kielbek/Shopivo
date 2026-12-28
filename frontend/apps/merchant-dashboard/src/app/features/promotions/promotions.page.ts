@@ -25,7 +25,7 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
     LoadingComponent, EmptyStateComponent, TabsComponent, DialogComponent, MenuComponent, MenuItemComponent, DiscountTabsComponent, OccasionCalendarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Promocje" description="Obniżki na czas — ceny zmieniają się same o wybranej godzinie.">
+    <sv-page-header title="Promocje czasowe" description="Obniżki na czas — ceny zmieniają się same o wybranej godzinie.">
       @if (canWrite) {<a sv-button routerLink="nowa"><svg [lucideIcon]="icons.plus" />Nowa promocja</a>}
     </sv-page-header>
     <sv-discount-tabs />
