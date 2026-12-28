@@ -61,6 +61,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin: Motywy (szablony platformy i ich dostępność)
+
+- V124 `platform_template_settings` (kod szablonu, `available`). Brak wiersza = szablon dostępny.
+- `TemplateAvailability` (moduł themes): ukryty szablon znika z galerii sprzedawcy (`GET /tenants/{t}/theme`) i z kreatora nowego sklepu (`GET /api/v1/template-availability`). Wybór ukrytego kończy się błędem `THEME_UNAVAILABLE`. Sklep, który już go używa (szkic lub opublikowany), nadal widzi go w galerii, może go zapisać i opublikować. Domyślnego szablonu (Velmira) nie da się ukryć (`TEMPLATE_DEFAULT`).
+- Admin: `GET /api/v1/admin/templates` (nazwa, opis, kolory, wersja pakietu, liczba sekcji, liczba sklepów, dostępność, domyślny) i `PUT /api/v1/admin/templates/{code}/availability` (tylko PLATFORM_ADMIN, audyt `admin.template.hidden|shown`).
+- Panel admina: strona „Motywy” (już nie „wkrótce”) z podglądami szablonów, linkiem do przykładowego sklepu i przyciskiem „Ukryj w galerii” / „Przywróć w galerii” (z potwierdzeniem).
+- Poprawka: `ThemeUsage` liczy także sklepy, które nigdy nie wybrały szablonu (mają domyślny). Wcześniej galeria i admin zaniżały liczbę sklepów na Velmirze.
+- Testy: `TemplateAvailabilityIT`, `ThemeIT` 5/5, `TemplateDocsIT` 7/7, `ModularityTests`, build admina i panelu, testy jednostkowe admin 3/3 i panelu 223/223, przepływ E2E (ukryj i przywróć) w Playwright na lokalnym stosie.
 ## Admin: liczniki w menu (Zgłoszenia, Wiadomości)
 
 - `GET /api/v1/admin/support-tickets/summary` → `{open}` (zgłoszenia czekające na zespół). Wiadomości korzystają z istniejącego `/api/v1/admin/contact-messages/summary`.

@@ -33,7 +33,7 @@ const NAV_BASE: NavSection[] = [
   {
     title: 'Ekosystem',
     items: [
-      { label: 'Motywy', icon: 'appearance', soon: true },
+      { label: 'Motywy', icon: 'appearance', link: '/motywy' },
       { label: 'Integracje', icon: 'integrations', soon: true },
     ],
   },

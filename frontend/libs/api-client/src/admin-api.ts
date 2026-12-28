@@ -4,6 +4,19 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AdminUserDetails, AuditLogEntry, Page, PlatformRole, SystemStatusReport, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
 
+/** A store template as platform staff see it. {@code stores}: active stores using it. */
+export interface AdminTemplate {
+  code: string;
+  name: string;
+  description: string;
+  colors: string[];
+  version: string | null;
+  sections: number;
+  stores: number;
+  available: boolean;
+  isDefault: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
   private readonly http = inject(HttpClient);
@@ -82,6 +95,16 @@ export class AdminApi {
     let params = new HttpParams().set('page', page).set('size', size);
     if (tenantId) params = params.set('tenantId', tenantId);
     return this.http.get<Page<AuditLogEntry>>(`${this.base}/audit-logs`, { params });
+  }
+
+  /** Store templates with usage and whether new stores may choose them. */
+  templates(): Observable<AdminTemplate[]> {
+    return this.http.get<AdminTemplate[]>(`${this.base}/templates`);
+  }
+
+  /** Hide a template from the gallery and the new-store wizard (stores using it keep it), or show it again. */
+  setTemplateAvailable(code: string, available: boolean): Observable<AdminTemplate[]> {
+    return this.http.put<AdminTemplate[]>(`${this.base}/templates/${encodeURIComponent(code)}/availability`, { available });
   }
 
   /** Database, Redis and background queues (read-only, for all platform staff). */

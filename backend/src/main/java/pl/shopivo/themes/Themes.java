@@ -19,11 +19,18 @@ public class Themes {
     private final JdbcTemplate jdbc;
     private final JsonMapper json;
     private final AuditLog auditLog;
+    private final TemplateAvailability availability;
 
-    Themes(JdbcTemplate jdbc, JsonMapper json, AuditLog auditLog) {
+    Themes(JdbcTemplate jdbc, JsonMapper json, AuditLog auditLog, TemplateAvailability availability) {
         this.jdbc = jdbc;
         this.json = json;
         this.auditLog = auditLog;
+        this.availability = availability;
+    }
+
+    /** Whether the store uses this template now (draft or published): such a store keeps it even when it is hidden. */
+    public boolean inUse(ThemeState state, String code) {
+        return code.equals(state.draft().code()) || (state.published() != null && code.equals(state.published().code()));
     }
 
     public record ThemeConfig(String code) {
@@ -50,6 +57,9 @@ public class Themes {
     @Transactional
     public ThemeState saveDraft(String code, long version) {
         if (code == null || ThemeRegistry.preset(code).isEmpty()) throw new BusinessRuleException("INVALID_THEME", "Nieznany szablon.");
+        if (!availability.available(code) && !inUse(state(), code)) {
+            throw new BusinessRuleException("THEME_UNAVAILABLE", "Ten szablon nie jest już dostępny do wyboru.");
+        }
         String draft = json.writeValueAsString(new ThemeConfig(code));
         UUID tenant = TenantContext.requireTenantId();
         // Compare-and-set in one statement: two editors saving the same version cannot both win.

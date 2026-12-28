@@ -24,6 +24,11 @@ export class StoresApi {
     return this.http.get<{ platformDomain: string; storefrontUrlTemplate: string }>('/api/v1/stores/config');
   }
 
+  /** Template codes the platform took out of the gallery (the new-store wizard does not offer them). */
+  hiddenTemplates(): Observable<{ hidden: string[] }> {
+    return this.http.get<{ hidden: string[] }>('/api/v1/template-availability');
+  }
+
   myStores(): Observable<MyStore[]> {
     return this.http.get<MyStore[]>('/api/v1/stores');
   }

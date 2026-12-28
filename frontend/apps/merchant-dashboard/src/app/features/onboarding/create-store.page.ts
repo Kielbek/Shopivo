@@ -5,7 +5,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, SessionStore, StoresApi, StorefrontAdminApi, TenantApi } from '@shopivo/api-client';
 import { SellerType, SlugAvailability, StoreIndustry } from '@shopivo/shared-models';
 import { ButtonComponent, IllustrationComponent, InfoTipComponent, ToastOutletComponent, ToastService, icons, slugify } from '@shopivo/shared-ui';
-import { catchError, debounceTime, distinctUntilChanged, filter, firstValueFrom, of, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, filter, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { TEMPLATES } from '@shopivo/landing';
 import { metaOf, STYLE_LABELS } from '../storefront/theme-meta';
 import { IndustryPickerComponent } from '../store/industry-picker';
@@ -296,9 +296,13 @@ export class CreateStorePage {
 
   protected readonly industryLabel = computed(() => industryLabels(this.industries()) || null);
   protected readonly themeCode = signal<string | null>(null);
+  /** Templates the platform hid (being reworked): the wizard does not offer them. */
+  private readonly hiddenTemplates = toSignal(this.api.hiddenTemplates().pipe(map(r => r.hidden), catchError(() => of([] as string[]))),
+    { initialValue: [] as string[] });
   protected readonly themes = computed(() => {
     const primary = this.industries()[0];
-    return TEMPLATES.map(t => {
+    const hidden = this.hiddenTemplates();
+    return TEMPLATES.filter(t => !hidden.includes(t.code.toUpperCase())).map(t => {
       const meta = metaOf(t.code.toUpperCase());
       return { code: t.code, name: t.name.split(' — ')[0], style: STYLE_LABELS[meta.style],
         match: !!primary && meta.industries.includes(primary) };

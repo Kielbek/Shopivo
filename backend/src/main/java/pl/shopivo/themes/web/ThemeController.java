@@ -25,9 +25,11 @@ class ThemeController {
     private final pl.shopivo.themes.ThemeSamples samples;
     private final pl.shopivo.themes.ThemeUsage usage;
     private final pl.shopivo.themes.StoreFavicon favicon;
+    private final pl.shopivo.themes.TemplateAvailability availability;
 
     ThemeController(Themes themes, pl.shopivo.themes.ThemeImages images, pl.shopivo.themes.ThemeSamples samples, pl.shopivo.themes.ThemeUsage usage,
-            pl.shopivo.themes.StoreFavicon favicon) {
+            pl.shopivo.themes.StoreFavicon favicon, pl.shopivo.themes.TemplateAvailability availability) {
+        this.availability = availability;
         this.usage = usage;
         this.favicon = favicon;
         this.themes = themes;
@@ -59,7 +61,12 @@ class ThemeController {
     @GetMapping
     @PreAuthorize("@tenantAccess.can('STORE_READ')")
     ThemeResponse get(@PathVariable UUID tenantId) {
-        return new ThemeResponse(ThemeRegistry.PRESETS, themes.state(),
+        Themes.ThemeState state = themes.state();
+        // Templates hidden by the platform drop out of the gallery, except the one this store already uses.
+        var hidden = availability.hidden();
+        List<ThemeRegistry.Preset> presets = ThemeRegistry.PRESETS.stream()
+                .filter(p -> !hidden.contains(p.code()) || themes.inUse(state, p.code())).toList();
+        return new ThemeResponse(presets, state,
                 pl.shopivo.themes.ThemeAssets.ALL, pl.shopivo.themes.ThemeSamples.cards(), usage.counts());
     }
 

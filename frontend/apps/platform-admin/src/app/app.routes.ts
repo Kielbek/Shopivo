@@ -30,6 +30,7 @@ export const routes: Routes = [
       { path: 'tryb-serwisowy', title: 'Tryb serwisowy · Sklepoo Admin', loadComponent: () => import('./pages/maintenance.page').then((m) => m.MaintenancePage) },
       { path: 'zgloszenia', title: 'Zgłoszenia · Sklepoo Admin', loadComponent: () => import('./pages/support.page').then((m) => m.SupportPage) },
       { path: 'zgloszenia/:id', title: 'Zgłoszenie · Sklepoo Admin', loadComponent: () => import('./pages/support-ticket.page').then((m) => m.SupportTicketPage) },
+      { path: 'motywy', title: 'Motywy · Sklepoo Admin', loadComponent: () => import('./pages/templates.page').then((m) => m.TemplatesPage) },
       { path: 'stan-systemu', title: 'Stan systemu · Sklepoo Admin', loadComponent: () => import('./pages/system-status.page').then((m) => m.SystemStatusPage) },
       { path: 'dziennik', title: 'Dziennik · Sklepoo Admin', loadComponent: () => import('./pages/audit.page').then((m) => m.AdminAuditPage) },
     ],
