@@ -27,6 +27,7 @@ export * from './gift-cards-api';
 export * from './domains-api';
 export * from './tracking-api';
 export * from './messages-api';
+export * from './helpdesk-api';
 export * from './activity-api';
 export * from './preferences-api';
 export * from './analytics-api';

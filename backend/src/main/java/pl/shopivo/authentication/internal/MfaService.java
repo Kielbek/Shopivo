@@ -109,6 +109,23 @@ public class MfaService {
         auditLog.record(AuditEntry.platform("auth.mfa.disabled", "user", userId));
     }
 
+    /**
+     * Platform administrator turns two-step verification off for someone who lost their phone and recovery codes.
+     * All of the account's sessions end, so whoever is signed in has to sign in again with the password.
+     */
+    @Transactional
+    public void resetByStaff(UUID userId) {
+        UserCredentials user = users.credentialsById(userId);
+        if (!user.mfaEnabled()) {
+            throw new BusinessRuleException("MFA_NOT_ENABLED", "To konto nie ma włączonej weryfikacji dwuetapowej.");
+        }
+        totps.deleteById(userId);
+        recoveryCodes.deleteAllForUser(userId);
+        users.setMfaEnabled(userId, false);
+        int revoked = sessions.revokeAll(userId, null, "MFA_RESET_BY_STAFF");
+        auditLog.record(AuditEntry.platform("admin.user.mfa_reset", "user", userId).with(java.util.Map.of("revokedSessions", revoked)));
+    }
+
     /** Second login step. On success the session is elevated and its token rotated. */
     public SessionService.IssuedSession completeLogin(UUID userId, UUID sessionId, String code) {
         rateLimiter.consume("mfa-login:" + sessionId, 5, Duration.ofMinutes(5));

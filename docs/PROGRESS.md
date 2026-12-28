@@ -53,6 +53,84 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+
+
+
+
+
+
+
+
+
+## Admin platformy: Integracje (2026-12-28)
+- Nowa strona `/integracje` w panelu admina (zamiast „wkrótce”). Pokazuje integracje pogrupowane w kategorie: płatności online (Stripe, Tpay, PayU, Przelewy24), wysyłka (InPost, Furgonetka, Apaczka), sprzedaż wielokanałowa (Allegro, BaseLinker), faktury (Fakturownia), konta klientów (logowanie przez Google), dla programistów (klucze API, webhooki). Przy każdej: ile sklepów podłączyło, ile ma włączoną, ile wymaga uwagi. Symulatory dev widać tylko wtedy, gdy ktoś ich używa.
+- `/integracje/:key` to lista sklepów z daną integracją: najpierw problemy, potem włączone. Kolumny: stan, uwagi (np. niezweryfikowane konto, błąd ostatniej synchronizacji, nieudane faktury z 7 dni, nieudane dostawy webhooków z 24 h), tryb testowy lub sandbox, ostatnia aktywność. Wiersz prowadzi do karty sklepu.
+- Backend: `admin/IntegrationsOverview` (`GET /api/v1/admin/integrations`, `GET /api/v1/admin/integrations/{key}`) czyta dane wszystkich sklepów przez `TenantContext.callAsSystem`. Zwraca tylko stan połączeń, nigdy kluczy, tokenów, adresów webhooków ani treści.
+- Loga marek z panelu sprzedawcy są też w assetach admina (`/brands`).
+- Testy: `IntegrationsOverviewIT` 1/1 (właściciel sklepu dostaje 403, admin widzi integrację i problem, w odpowiedzi nie ma sekretu ani tokenu, nieznany klucz daje 404), `ModularityTests` OK, build admina OK, testy jednostkowe admina 3/3, zrzuty Playwright listy i szczegółów.
+## Admin: Motywy (szablony platformy i ich dostępność)
+
+- V124 `platform_template_settings` (kod szablonu, `available`). Brak wiersza = szablon dostępny.
+- `TemplateAvailability` (moduł themes): ukryty szablon znika z galerii sprzedawcy (`GET /tenants/{t}/theme`) i z kreatora nowego sklepu (`GET /api/v1/template-availability`). Wybór ukrytego kończy się błędem `THEME_UNAVAILABLE`. Sklep, który już go używa (szkic lub opublikowany), nadal widzi go w galerii, może go zapisać i opublikować. Domyślnego szablonu (Velmira) nie da się ukryć (`TEMPLATE_DEFAULT`).
+- Admin: `GET /api/v1/admin/templates` (nazwa, opis, kolory, wersja pakietu, liczba sekcji, liczba sklepów, dostępność, domyślny) i `PUT /api/v1/admin/templates/{code}/availability` (tylko PLATFORM_ADMIN, audyt `admin.template.hidden|shown`).
+- Panel admina: strona „Motywy” (już nie „wkrótce”) z podglądami szablonów, linkiem do przykładowego sklepu i przyciskiem „Ukryj w galerii” / „Przywróć w galerii” (z potwierdzeniem).
+- Poprawka: `ThemeUsage` liczy także sklepy, które nigdy nie wybrały szablonu (mają domyślny). Wcześniej galeria i admin zaniżały liczbę sklepów na Velmirze.
+- Testy: `TemplateAvailabilityIT`, `ThemeIT` 5/5, `TemplateDocsIT` 7/7, `ModularityTests`, build admina i panelu, testy jednostkowe admin 3/3 i panelu 223/223, przepływ E2E (ukryj i przywróć) w Playwright na lokalnym stosie.
+## Admin: liczniki w menu (Zgłoszenia, Wiadomości)
+
+- `GET /api/v1/admin/support-tickets/summary` → `{open}` (zgłoszenia czekające na zespół). Wiadomości korzystają z istniejącego `/api/v1/admin/contact-messages/summary`.
+- Menu admina pokazuje licznik przy „Zgłoszeniach” i „Wiadomościach” (odświeżanie co minutę i po każdej zmianie strony, np. po odpowiedzi). Przy zerze licznika nie ma.
+- Testy: `HelpdeskIT` (podsumowanie dla zespołu, 403 dla właściciela sklepu), build admina, zrzut menu z licznikiem na lokalnym stosie.
+## Zgłoszenia: sprzedawca ↔ zespół Sklepoo
+
+- Backend: nowy moduł `helpdesk` (V123: `support_tickets`, `support_ticket_messages` z RLS, numeracja od #1001). Statusy: `OPEN` (czeka na zespół), `ANSWERED` (czeka na sklep), `CLOSED` (nowa wiadomość otwiera ponownie). Kategorie: konto, plan i rozliczenia, sklep, płatności, wysyłka, integracje, inne.
+- API sprzedawcy (`STORE_READ`, każdy członek zespołu sklepu): `GET/POST /api/v1/tenants/{t}/support-tickets`, `GET …/{id}`, `POST …/{id}/messages`, `POST …/{id}/close`. Limity: 10 zgłoszeń i 60 odpowiedzi na godzinę na osobę.
+- API zespołu: `GET /api/v1/admin/support-tickets` (filtr stanu, szukanie po numerze, temacie, sklepie, e-mailu; liczniki), `GET …/{id}`, `POST …/{id}/messages`, `PUT …/{id}/closed`. Audyt: `admin.support.replied|closed|reopened`, `support_ticket.created|closed`.
+- E-maile (po zatwierdzeniu transakcji): wiadomość sklepu → `shopivo.support.recipient` (domyślnie adres kontaktowy) z linkiem do admina; odpowiedź zespołu → autor zgłoszenia z linkiem do panelu sklepu. Sklep widzi u pracowników tylko imię. Temat bez znaków sterujących (nagłówki e-maili).
+- Panel sprzedawcy: „Zgłoszenia” na dole menu (obok Ustawień, „Centrum pomocy” zostaje dla poradników), lista z filtrami, okno nowego zgłoszenia, rozmowa z odpowiedzią i zamykaniem.
+- Admin: „Zgłoszenia” (już nie „wkrótce”), lista z licznikami, domyślnie „Czekają na nas”, rozmowa z panelem bocznym (sklep, autor), zamykanie i ponowne otwieranie.
+- Testy: `HelpdeskIT` (walidacja, izolacja sklepów, e-maile w obie strony, statusy, audyt), `PlatformAdminIT` 6/6, `ModularityTests` 2/2, build obu paneli, testy jednostkowe admin 3/3 i panelu 223/223, przepływ E2E w Playwright na lokalnym stosie ze zrzutami.
+## Admin platformy: stan systemu i okna potwierdzeń
+
+- Nowy `GET /api/v1/admin/system-status` (`admin/SystemStatus.java`, dla całego zespołu platformy): ping bazy i Redisa z czasem odpowiedzi oraz 6 kolejek w tle (publikacje zdarzeń Spring Modulith, powiadomienia operatorów płatności, webhooki sprzedawców, newslettery, faktury zamówień, faktury subskrypcji): liczba oczekujących, najstarsze oczekujące, błędy z 24 h. Ostrzeżenie, gdy coś czeka ponad godzinę albo były błędy. Tylko liczby i daty, bez treści ani danych osobowych.
+- Panel admina: strona „Stan systemu” (`/stan-systemu`), pozycja w menu nie jest już oznaczona „wkrótce”.
+- `shared-ui`: `ConfirmService` + `<sv-confirm-outlet>` (w `app-shell`), okno potwierdzenia w stylu aplikacji. Zamienione wszystkie systemowe `confirm()` w adminie: blokada konta, usunięcie artykułu bloga, klucz Stripe (zmiana konta i usunięcie), skrócenie okresu przechowywania dziennika.
+- Testy: `PlatformAdminIT` 6/6 (nowy `staffSeesSystemStatus`), `ModularityTests` 2/2, `ng build platform-admin` i `merchant-dashboard` OK, testy jednostkowe admina 3/3, zrzuty strony i okna na lokalnym stosie.
+## Admin platformy: okres przechowywania dziennika w `sv-select`
+
+- `audit.page.ts`: natywny `<select>` okresu przechowywania wpisów zamieniony na `sv-select` (te same wartości, `null` = bez limitu, zablokowany dla wsparcia). W panelu admina nie ma już natywnych selectów.
+- Sprawdzone: `ng build platform-admin` OK, testy jednostkowe admina, zrzut rozwiniętej listy na lokalnym stosie.
+## Landing: ilustrowane sekcje dla Zacznij sprzedawać, Przenieś sklep i Kreator sklepu
+
+- `frontend/libs/landing/src/capabilities.ts`: blok `reports` (po 6 pozycji) dla `zacznij-sprzedawac` („Od rejestracji do pierwszego zamówienia”), `przenies-sklep` („Przenosiny bez przepisywania katalogu”) i `kreator-sklepu` („Edytor, w którym klikasz w sam sklep”). Teksty sprawdzone w kodzie: lista braków przed publikacją (`StorePublishCheck` i kontrole modułów), import CSV produktów (podgląd, SKU, 5 MB, szablon) i klientów (tylko e-mail, zgoda po potwierdzeniu, 10 000 wierszy), przekierowania 301, domena z CNAME/TXT i automatycznym HTTPS, edytor szablonu (edycja na podglądzie, ukrywanie i kolejność sekcji, paleta i kolory sekcji, szkic, cofnij/ponów, historia publikacji, przykładowe produkty szablonu).
+- 18 nowych ziarnistych ilustracji SVG w `frontend/libs/landing/assets/{start,przenies,kreator}/`.
+- Sprawdzone: `ng build storefront` OK, trzy strony i grafiki odpowiadają 200 na lokalnym SSR, zrzuty sekcji.
+## Admin platformy: faktury za subskrypcje
+
+- Backend (`PlatformInvoices`, `AdminBillingController`):
+  - `GET /api/v1/admin/billing/invoices?status=&q=&page=&size=`: opłacone płatności wszystkich sklepów z fakturą (numer, podgląd, PDF, błąd, liczba prób), filtr statusu `ISSUED | PENDING | FAILED | MISSING`, wyszukiwanie po sklepie, numerze płatności i faktury, liczniki statusów i flaga, czy fakturowanie jest włączone na serwerze;
+  - `POST /api/v1/admin/billing/invoices/{chargeId}/retry` (tylko administrator): zeruje licznik prób i od razu wysyła fakturę do Fakturowni (np. po poprawie danych firmy sklepu), wpis `admin.billing.invoice_retry`; błędy: `INVOICING_DISABLED`, `INVOICE_ALREADY_ISSUED`, `CHARGE_NOT_INVOICEABLE`. Duplikat dalej blokuje sama Fakturownia (`oid_unique`).
+- Panel admina: strona `/faktury` w „Rozliczeniach”: ostrzeżenie, gdy fakturowanie jest wyłączone, 4 liczniki, wyszukiwarka i filtr, tabela z linkami do faktury i PDF, powodem błędu i przyciskiem „Wystaw ponownie”. Ikona „Plany i limity” zmieniona, żeby nie dublować ikony faktur.
+- Testy: `SubscriptionInvoicesIT` rozszerzony (lista pokazuje błąd z powodem, wsparcie widzi listę, ale ponowienie daje 403, sprzedawca 403, ponowienie przez administratora wywołuje Fakturownię jeszcze raz i trafia do dziennika), `PlatformAdminIT` 5/5; `ng build platform-admin` OK; testy jednostkowe admina; zrzut na lokalnym stosie (lokalnie fakturowanie wyłączone, więc lista jest pusta).
+## Admin platformy: szczegóły użytkownika
+
+- Backend:
+  - `GET /api/v1/admin/users/{id}`: konto i sklepy, do których należy (rola, status członkostwa, od kiedy; odczyt między sklepami przez `callAsSystem`);
+  - `POST /api/v1/admin/users/{id}/password-reset` (wsparcie i administrator): link do zmiany hasła trafia tylko na skrzynkę właściciela konta, limit 3 na godzinę na konto, wpis `admin.user.password_reset_sent`; konto zablokowane lub usunięte dostaje `ACCOUNT_INACTIVE`;
+  - `POST /api/v1/admin/users/{id}/mfa-reset` (tylko administrator): usuwa sekret TOTP i kody zapasowe, kończy wszystkie sesje konta, wpis `admin.user.mfa_reset`; nie na własnym koncie (`CANNOT_RESET_OWN_MFA`), bez włączonej weryfikacji `MFA_NOT_ENABLED`.
+- Panel admina: `/uzytkownicy/:id` (link z listy): nagłówek ze statusem, sklepy z linkami do kart sklepów, karta „Logowanie” (e-mail potwierdzony, ostatnie logowanie, weryfikacja dwuetapowa, rola w zespole), okna potwierdzeń dla linku do hasła, wyłączenia weryfikacji i blokady.
+- Testy: `PlatformAdminIT` 5/5 (nowy `staffHelpsWithAccounts`: link przychodzi e-mailem, po wyłączeniu 2FA stara sesja daje 401 a logowanie wymaga tylko hasła, wsparcie dostaje 403 na wyłączenie 2FA), `MfaIT`, `PlatformStaffMfaIT`, `AuthenticationFlowIT` bez zmian; `ng build platform-admin` OK; testy jednostkowe admina; zrzut na lokalnym stosie.
+## Admin platformy: zespół platformy
+
+- Backend (`AdminController`, zmiany tylko dla PLATFORM_ADMIN, każda zmiana w dzienniku z rolą przed i po):
+  - `GET /api/v1/admin/staff`: lista osób z rolą platformy;
+  - `POST /api/v1/admin/staff {email, role}`: rola dla istniejącego, aktywnego konta z potwierdzonym e-mailem (błędy `STAFF_ACCOUNT_NOT_FOUND`, `STAFF_ACCOUNT_INACTIVE`, `ALREADY_STAFF`);
+  - `PUT /api/v1/admin/staff/{id} {role}` i `DELETE /api/v1/admin/staff/{id}`;
+  - nie można zmienić własnej roli (`CANNOT_CHANGE_OWN_ROLE`) ani zostawić platformy bez aktywnego administratora (`LAST_PLATFORM_ADMIN`, sprawdzane w tej samej transakcji);
+  - rola działa od następnego żądania (filtr sesji czyta ją z bazy), bez ponownego logowania.
+- Panel admina: strona `/zespol` w menu „Platforma”: opis ról, tabela (rola, weryfikacja dwuetapowa, ostatnie logowanie), okna „Dodaj osobę”, „Zmień rolę”, „Odbierz dostęp”.
+- Testy: `PlatformAdminIT` 4/4 (nowy `adminManagesPlatformStaff`: wsparcie widzi, ale nie zmienia, odebranie dostępu działa od razu); `ng build platform-admin` OK; zrzut na lokalnym stosie.
 ## Admin platformy: karta sklepu
 
 - Backend: `GET /api/v1/admin/tenants/{id}/details` (`TenantFacts`, odczyt jako system, tylko zapytania agregujące):

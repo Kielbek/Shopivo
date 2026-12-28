@@ -29,6 +29,10 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
     boolean existsByPlatformRole(PlatformRole role);
 
+    long countByPlatformRoleAndStatus(PlatformRole role, pl.shopivo.users.UserStatus status);
+
+    java.util.List<UserEntity> findByPlatformRoleIsNotNullOrderByCreatedAtAsc();
+
     long countByCreatedAtAfter(Instant since);
 
     /** Rows of [local date (Europe/Warsaw), count] for accounts created since the given instant. */

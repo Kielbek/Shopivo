@@ -37,6 +37,18 @@ export const capabilities: Capability[] = [
       ['Przygotuj pierwszą ofertę', 'Na początek wystarczy jeden produkt. Dodaj zdjęcie, cenę brutto i liczbę dostępnych sztuk. Zapisz szkic, jeśli opis wymaga jeszcze pracy.'],
       ['Sprawdź zakupy przed publikacją', 'Uzupełnij dane firmy i dokumenty sklepu. Włącz płatność oraz dostawę, potem w podglądzie przejdź do podsumowania koszyka. W Przeglądzie wybierz „Opublikuj sklep”.'],
     ],
+    reports: {
+      title: 'Od rejestracji do pierwszego zamówienia',
+      intro: 'Panel prowadzi Cię przez uruchomienie krok po kroku. Przed publikacją sam sprawdza, czego jeszcze brakuje.',
+      items: [
+        { id: 'start/rejestracja', title: 'Konto i adres sklepu', text: 'Zakładasz konto e-mailem i potwierdzasz adres. Potem wpisujesz nazwę sklepu, a panel proponuje adres w domenie platformy, który możesz zmienić.', points: ['Potwierdzenie adresu e-mail', 'Adres sklepu w domenie platformy', 'Własną domenę podłączysz później'] },
+        { id: 'start/branza', title: 'Branża podpowiada strukturę', text: 'Wybierasz branżę, a sklep dostaje kategorie startowe. Przy produktach panel podpowiada gotowe zestawy wariantów, na przykład rozmiary i kolory.', points: ['Kategorie startowe dla branży', 'Gotowe zestawy wariantów', 'Branżę zmienisz w ustawieniach'] },
+        { id: 'start/produkt', title: 'Pierwszy produkt', text: 'Dodajesz zdjęcia przeciągając je na stronę, ustawiasz cenę brutto, stan i warianty. Opis SEO uzupełnia się sam, a podgląd pokazuje wynik w Google.', points: ['Zdjęcia przeciągnij i upuść', 'Szkic, zanim produkt będzie gotowy', 'Podgląd wyniku w Google'] },
+        { id: 'start/platnosci', title: 'Płatność i dostawa', text: 'Włączasz przelew tradycyjny, płatność przy odbiorze lub operatora płatności online. Dodajesz sposoby dostawy z cenami albo łączysz konto u brokera przesyłek.', points: ['Przelew, pobranie, płatności online', 'Własne sposoby dostawy z cenami', 'Furgonetka i Apaczka do wysyłki'] },
+        { id: 'start/dokumenty', title: 'Dane firmy i dokumenty', text: 'Uzupełniasz dane sprzedawcy i kontakt. Wzory regulaminu i polityki prywatności mają oznaczone miejsca do uzupełnienia, więc łatwo znaleźć brakujące fragmenty.', points: ['Dane firmy lub osoby prywatnej', 'Wzory dokumentów sklepu', 'Oznaczone pola [uzupełnij…]'] },
+        { id: 'start/publikacja', title: 'Lista przed publikacją', text: 'Przycisk „Opublikuj sklep” pokazuje, czego jeszcze brakuje: produktu, płatności, dostawy, danych firmy albo dokumentów. Sklep możesz też w każdej chwili wyłączyć.', points: ['Lista braków przed publikacją', 'Podgląd sklepu przed otwarciem', 'Wyłączenie sklepu jednym przyciskiem'] },
+      ],
+    },
     scenario: {
       title: 'Pierwsza oferta pracowni ceramiki',
       intro: 'Klient nie może wziąć kubka do ręki. Pokaż, ile napoju się w nim mieści, jak leży w dłoni i kiedy dotrze do kupującego. Taki opis możesz przygotować jeszcze przed sesją zdjęciową.',
@@ -68,6 +80,18 @@ export const capabilities: Capability[] = [
       ['Zachowaj działające linki', 'Zestaw stare ścieżki z nowymi. Jeśli produkt zmienia adres, dodaj przekierowanie 301. Przetestuj zwłaszcza linki z reklam, wyników Google i wiadomości do klientów.'],
       ['Przełącz domenę', 'Porównaj stany po ostatnich zamówieniach w starym sklepie. Sprawdź płatność, dostawę i dane firmy. Dopiero wtedy ustaw rekordy DNS według panelu i zweryfikuj HTTPS.'],
     ],
+    reports: {
+      title: 'Przenosiny bez przepisywania katalogu',
+      intro: 'Katalog, klientów i stare linki przeniesiesz plikami i ustawieniami w panelu. Domenę przełączasz na końcu, gdy wszystko jest sprawdzone.',
+      items: [
+        { id: 'przenies/csv', title: 'Import produktów z CSV', text: 'Wgrywasz plik z dotychczasowej platformy albo z arkusza. Jeden wiersz to jeden wariant, a wiersze z tą samą nazwą łączą się w jeden produkt z opcjami.', points: ['Średnik lub przecinek, UTF-8 lub Windows-1250', 'Do 5 MB w jednym pliku', 'Szablon CSV do pobrania w panelu'] },
+        { id: 'przenies/podglad', title: 'Sprawdzenie przed zapisem', text: 'Zanim cokolwiek się zmieni, panel pokazuje liczbę nowych produktów, aktualizacji i błędów. Widzisz też kategorie, które powstaną, i kolumny, które zostaną pominięte.', points: ['Nowe produkty i aktualizacje osobno', 'Lista wierszy do poprawy', 'Nowe kategorie tworzone z pliku'] },
+        { id: 'przenies/aktualizacja', title: 'Aktualizacja po SKU', text: 'Ten sam plik możesz wgrać ponownie. Produkt rozpoznany po identyfikatorze lub SKU zostanie zaktualizowany, na przykład o nową cenę albo stan.', points: ['Rozpoznanie po SKU lub identyfikatorze', 'Cena przed obniżką i stan z pliku', 'Nowe produkty bez statusu jako szkice'] },
+        { id: 'przenies/klienci', title: 'Import klientów', text: 'Listę klientów wgrywasz osobnym plikiem CSV. Wymagany jest tylko e-mail, a nagłówki mogą być po polsku lub po angielsku.', points: ['Imię, telefon, adres i tagi', 'Zgoda marketingowa tylko po Twoim potwierdzeniu', 'Do 10 000 wierszy w pliku'] },
+        { id: 'przenies/przekierowania', title: 'Stare linki dalej działają', text: 'Dla adresów, które się zmieniają, dodajesz przekierowania 301. Klient z wyszukiwarki, reklamy lub starego newslettera trafia na właściwą stronę.', points: ['Przekierowania 301 ze starych ścieżek', 'Lista przekierowań w panelu', 'Usuniesz je, gdy przestaną być potrzebne'] },
+        { id: 'przenies/domena', title: 'Własna domena na końcu', text: 'Gdy nowy sklep jest gotowy, podłączasz domenę. Panel pokazuje rekordy DNS do ustawienia i status weryfikacji, a certyfikat HTTPS wystawia się automatycznie.', points: ['Rekord CNAME i TXT podane w panelu', 'Status weryfikacji domeny', 'Automatyczny certyfikat HTTPS'] },
+      ],
+    },
     scenario: {
       title: 'Jak zaplanować próbny import?',
       intro: 'Wybierz trzy produkty, które różnią się sposobem sprzedaży. Porównaj je w obu sklepach, zanim wgrasz cały plik. Zachowaj oryginalny eksport i pracuj na kopii.',
@@ -98,6 +122,18 @@ export const capabilities: Capability[] = [
       ['Ustaw znak marki', 'Wgraj ikonę sklepu w ustawieniach ogólnych. W edytorze wyglądu dopasuj logo, kolory i zdjęcie otwierające stronę.'],
       ['Poprowadź do kolekcji', 'Przenieś najważniejszą sekcję wyżej. Ustaw link z banera do kategorii i sprawdź, czy na telefonie widać nazwę kolekcji oraz przycisk.'],
     ],
+    reports: {
+      title: 'Edytor, w którym klikasz w sam sklep',
+      intro: 'Wygląd zmieniasz na prawdziwym podglądzie sklepu. Klienci widzą zmiany dopiero po publikacji.',
+      items: [
+        { id: 'kreator/galeria', title: 'Galeria darmowych szablonów', text: 'Przeglądasz szablony z wersją demonstracyjną i wybierasz układ pasujący do kolekcji. Po zmianie szablonu produkty, kategorie i zamówienia zostają.', points: ['Podgląd demonstracyjny każdego szablonu', 'Zmiana szablonu bez utraty katalogu', 'Przykładowe produkty szablonu na start'] },
+        { id: 'kreator/sekcje', title: 'Sekcje strony', text: 'Dodajesz sekcje z biblioteki, przeciągasz je na liście i ukrywasz te, których nie potrzebujesz. Każdy element sekcji możesz powielić albo usunąć.', points: ['Biblioteka sekcji z wyszukiwarką', 'Kolejność przeciągnij i upuść', 'Ukrywanie bez usuwania'] },
+        { id: 'kreator/kolory', title: 'Kolory całego sklepu', text: 'Paleta szablonu ustawia kolory wszędzie naraz. Wybranej sekcji możesz nadać własne kolory i w każdej chwili wrócić do kolorów szablonu.', points: ['Jedna paleta dla całego sklepu', 'Osobne kolory dla sekcji', 'Powrót do kolorów szablonu'] },
+        { id: 'kreator/podglad', title: 'Edycja na podglądzie', text: 'Klikasz element na podglądzie, a jego ustawienia otwierają się obok. Teksty poprawiasz w miejscu i przełączasz widok między komputerem a telefonem.', points: ['Kliknij element, aby go edytować', 'Teksty zmieniane w miejscu', 'Widok komputera i telefonu'] },
+        { id: 'kreator/publikacja', title: 'Szkic, publikacja i historia', text: 'Każda zmiana zapisuje się w szkicu automatycznie. Masz cofnij i ponów, a po publikacji możesz wrócić do jednej z wcześniejszych wersji.', points: ['Automatyczny zapis szkicu', 'Cofnij i ponów (Ctrl+Z)', 'Historia publikacji z przywracaniem'] },
+        { id: 'kreator/marka', title: 'Znak marki i nawigacja', text: 'Wgrywasz logo i ikonę sklepu, ustawiasz nagłówek, stopkę i menu. Zdjęcia sekcji wybierasz z biblioteki szablonu albo z własnych plików.', points: ['Logo i ikona karty przeglądarki', 'Nagłówek, stopka i menu', 'Zdjęcia szablonu lub własne'] },
+      ],
+    },
     scenario: {
       title: 'Co pokazać na stronie głównej marki odzieżowej?',
       intro: 'Wyobraź sobie, że klient trafia do sklepu z reklamy lnianych koszul. Pierwsze zdjęcie powinno potwierdzić, że trafił we właściwe miejsce. Kolejne sekcje pomogą mu wybrać fason.',

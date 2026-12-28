@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.transaction.support.TransactionTemplate;
 import pl.shopivo.audit.AuditEntry;
 import pl.shopivo.audit.AuditLog;
+import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.tenancy.TenantContext;
 import pl.shopivo.subscriptions.BillingAdministration;
 import pl.shopivo.subscriptions.BillingInterval;
@@ -42,6 +43,7 @@ import pl.shopivo.subscriptions.SubscriptionViews.HistoryView;
 import pl.shopivo.subscriptions.SubscriptionViews.PlanView;
 import pl.shopivo.subscriptions.SubscriptionViews.SubscriptionView;
 import pl.shopivo.subscriptions.internal.CouponEntity;
+import pl.shopivo.subscriptions.internal.PlatformInvoices;
 import pl.shopivo.subscriptions.internal.SubscriptionEngine;
 
 /** Platform administration of plans, coupons and subscriptions. Reads: platform staff; changes: PLATFORM_ADMIN. */
@@ -56,9 +58,11 @@ class AdminBillingController {
     private final SubscriptionEngine engine;
     private final AuditLog auditLog;
     private final TransactionTemplate tx;
+    private final PlatformInvoices invoices;
 
     AdminBillingController(PlanCatalog plans, BillingAdministration admin, SubscriptionService subscriptions,
-            SubscriptionEngine engine, AuditLog auditLog, TransactionTemplate tx) {
+            SubscriptionEngine engine, AuditLog auditLog, TransactionTemplate tx, PlatformInvoices invoices) {
+        this.invoices = invoices;
         this.plans = plans;
         this.admin = admin;
         this.subscriptions = subscriptions;
@@ -143,6 +147,24 @@ class AdminBillingController {
     @GetMapping("/billing/stats")
     BillingAdministration.BillingStats stats() {
         return TenantContext.callAsSystem(admin::stats);
+    }
+
+    @GetMapping("/billing/invoices")
+    PlatformInvoices.AdminList invoices(@RequestParam(required = false) String status, @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
+        if (status != null && !status.isBlank() && !List.of("ISSUED", "PENDING", "FAILED", "MISSING").contains(status)) {
+            throw new BusinessRuleException("INVALID_STATUS", "Nieznany status faktury.");
+        }
+        return TenantContext.callAsSystem(() -> invoices.adminList(status, q, page, size));
+    }
+
+    @PostMapping("/billing/invoices/{chargeId}/retry")
+    @PreAuthorize("hasRole('PLATFORM_ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void retryInvoice(@PathVariable UUID chargeId) {
+        UUID tenantId = invoices.retryByStaff(chargeId);
+        auditLog.record(AuditEntry.platform("admin.billing.invoice_retry", "subscription_charge", chargeId)
+                .with(Map.of("tenantId", tenantId.toString())));
     }
 
     @GetMapping("/subscriptions")

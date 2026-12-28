@@ -1,8 +1,46 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, Signal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AuditLogEntry, Page, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
+import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AdminUserDetails, AuditLogEntry, Page, PlatformRole, SystemStatusReport, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
+
+/** An integration as platform staff see it: connected stores, switched on, needing attention. */
+export interface AdminIntegration {
+  key: string;
+  name: string;
+  category: string;
+  stores: number;
+  active: number;
+  problems: number;
+}
+
+export interface AdminIntegrationStore {
+  tenantId: string;
+  storeName: string;
+  active: boolean;
+  status: 'OK' | 'WARNING' | 'ERROR' | null;
+  lastAt: string | null;
+  message: string | null;
+  detail: string | null;
+}
+
+export interface AdminIntegrationDetail {
+  integration: AdminIntegration;
+  stores: AdminIntegrationStore[];
+}
+
+/** A store template as platform staff see it. {@code stores}: active stores using it. */
+export interface AdminTemplate {
+  code: string;
+  name: string;
+  description: string;
+  colors: string[];
+  version: string | null;
+  sections: number;
+  stores: number;
+  available: boolean;
+  isDefault: boolean;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
@@ -42,6 +80,18 @@ export class AdminApi {
     return this.http.get<Page<UserView>>(`${this.base}/users`, { params });
   }
 
+  userDetails(id: string): Observable<AdminUserDetails> {
+    return this.http.get<AdminUserDetails>(`${this.base}/users/${encodeURIComponent(id)}`);
+  }
+
+  sendPasswordReset(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/users/${encodeURIComponent(id)}/password-reset`, null);
+  }
+
+  resetMfa(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/users/${encodeURIComponent(id)}/mfa-reset`, null);
+  }
+
   suspendUser(id: string): Observable<UserView> {
     return this.http.post<UserView>(`${this.base}/users/${encodeURIComponent(id)}/suspend`, null);
   }
@@ -50,10 +100,50 @@ export class AdminApi {
     return this.http.post<UserView>(`${this.base}/users/${encodeURIComponent(id)}/reactivate`, null);
   }
 
+  staff(): Observable<UserView[]> {
+    return this.http.get<UserView[]>(`${this.base}/staff`);
+  }
+
+  addStaff(email: string, role: PlatformRole): Observable<UserView> {
+    return this.http.post<UserView>(`${this.base}/staff`, { email, role });
+  }
+
+  changeStaffRole(userId: string, role: PlatformRole): Observable<UserView> {
+    return this.http.put<UserView>(`${this.base}/staff/${encodeURIComponent(userId)}`, { role });
+  }
+
+  removeStaff(userId: string): Observable<UserView> {
+    return this.http.delete<UserView>(`${this.base}/staff/${encodeURIComponent(userId)}`);
+  }
+
   auditLogs(page: number, tenantId?: string, size = 50): Observable<Page<AuditLogEntry>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (tenantId) params = params.set('tenantId', tenantId);
     return this.http.get<Page<AuditLogEntry>>(`${this.base}/audit-logs`, { params });
+  }
+
+  /** Integrations stores connected, with counts and problems. */
+  integrations(): Observable<AdminIntegration[]> {
+    return this.http.get<AdminIntegration[]>(`${this.base}/integrations`);
+  }
+
+  integration(key: string): Observable<AdminIntegrationDetail> {
+    return this.http.get<AdminIntegrationDetail>(`${this.base}/integrations/${encodeURIComponent(key)}`);
+  }
+
+  /** Store templates with usage and whether new stores may choose them. */
+  templates(): Observable<AdminTemplate[]> {
+    return this.http.get<AdminTemplate[]>(`${this.base}/templates`);
+  }
+
+  /** Hide a template from the gallery and the new-store wizard (stores using it keep it), or show it again. */
+  setTemplateAvailable(code: string, available: boolean): Observable<AdminTemplate[]> {
+    return this.http.put<AdminTemplate[]>(`${this.base}/templates/${encodeURIComponent(code)}/availability`, { available });
+  }
+
+  /** Database, Redis and background queues (read-only, for all platform staff). */
+  systemStatus(): Observable<SystemStatusReport> {
+    return this.http.get<SystemStatusReport>(`${this.base}/system-status`);
   }
 
   /** How long the audit log is kept; months null = without limit. */
@@ -74,6 +164,11 @@ export class AdminApi {
   setContactMessageHandled(id: string, handled: boolean): Observable<void> {
     return this.http.put<void>(`${this.base}/contact-messages/${encodeURIComponent(id)}/handled`, { handled });
   }
+  /** Contact form messages not yet handled (navigation badge). */
+  contactSummary(): Observable<{ unhandled: number }> {
+    return this.http.get<{ unhandled: number }>(`${this.base}/contact-messages/summary`);
+  }
+
 
   articles(): Observable<PlatformArticleRow[]> {
     return this.http.get<PlatformArticleRow[]>(`${this.base}/blog`);

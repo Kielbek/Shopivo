@@ -29,6 +29,9 @@ class TenantFacts {
     record Facts(Counts counts, List<Member> team, List<Domain> domains) {
     }
 
+    record Membership(UUID tenantId, String storeName, String tenantStatus, String role, String status, Instant since) {
+    }
+
     private final JdbcTemplate jdbc;
 
     TenantFacts(JdbcTemplate jdbc) {
@@ -37,6 +40,18 @@ class TenantFacts {
 
     Facts of(UUID tenantId, String currency) {
         return TenantContext.callAsSystem(() -> new Facts(counts(tenantId, currency), team(tenantId), domains(tenantId)));
+    }
+
+    /** Stores the account belongs to (any role), newest first. */
+    List<Membership> membershipsOf(UUID userId) {
+        return TenantContext.callAsSystem(() -> jdbc.query("""
+                select m.tenant_id, t.name, t.status as tenant_status, m.role, m.status, m.created_at
+                from tenant_memberships m join tenants t on t.id = m.tenant_id
+                where m.user_id = ?
+                order by m.created_at desc""",
+                (rs, i) -> new Membership(rs.getObject("tenant_id", UUID.class), rs.getString("name"), rs.getString("tenant_status"),
+                        rs.getString("role"), rs.getString("status"), rs.getTimestamp("created_at").toInstant()),
+                userId));
     }
 
     private Counts counts(UUID tenantId, String currency) {

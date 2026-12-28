@@ -188,6 +188,17 @@ public class UserAccounts {
         return result;
     }
 
+    /** Accounts with a platform role (administrators and support), oldest first. */
+    @Transactional(readOnly = true)
+    public java.util.List<UserView> platformStaff() {
+        return users.findByPlatformRoleIsNotNullOrderByCreatedAtAsc().stream().map(UserEntity::toView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long activePlatformAdmins() {
+        return users.countByPlatformRoleAndStatus(PlatformRole.PLATFORM_ADMIN, UserStatus.ACTIVE);
+    }
+
     @Transactional(readOnly = true)
     public boolean anyPlatformAdminExists() {
         return users.existsByPlatformRole(PlatformRole.PLATFORM_ADMIN);

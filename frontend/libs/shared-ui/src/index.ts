@@ -14,6 +14,7 @@ export * from './lib/charts';
 export * from './lib/menu';
 export * from './lib/date-range';
 export * from './lib/toast';
+export * from './lib/confirm';
 export * from './lib/app-shell';
 export * from './lib/tabs';
 export * from './lib/select';

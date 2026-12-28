@@ -124,9 +124,14 @@
                 "input": "apps/platform-admin/public"
               },
               {
-                "glob": "blog/*.webp",
+                "glob": "{blog,szablony}/*.webp",
                 "input": "libs/landing/assets",
                 "output": "_sklepo"
+              },
+              {
+                "glob": "*",
+                "input": "apps/merchant-dashboard/public/brands",
+                "output": "brands"
               }
             ],
             "styles": [

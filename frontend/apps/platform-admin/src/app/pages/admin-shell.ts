@@ -1,26 +1,30 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { SessionStore, maintenanceNotice } from '@shopivo/api-client';
+import { AdminApi, AdminHelpdeskApi, SessionStore, maintenanceNotice } from '@shopivo/api-client';
 import {
   AppShellComponent, AvatarComponent, BadgeComponent, MaintenanceBarComponent, MenuComponent, MenuItemComponent, NavSection, icons,
 } from '@shopivo/shared-ui';
+import { catchError, filter, forkJoin, map, merge, of, switchMap, timer } from 'rxjs';
 
 /** Platform administration navigation — separate from the merchant dashboard. */
-const NAV: NavSection[] = [
+const NAV_BASE: NavSection[] = [
   { items: [{ label: 'Przegląd', icon: 'dashboard', link: '/', exact: true }] },
   {
     title: 'Platforma',
     items: [
       { label: 'Sklepy', icon: 'store', link: '/sklepy' },
       { label: 'Użytkownicy', icon: 'users', link: '/uzytkownicy' },
+      { label: 'Zespół platformy', icon: 'shieldCheck', link: '/zespol' },
     ],
   },
   {
     title: 'Rozliczenia',
     items: [
       { label: 'Subskrypcje', icon: 'wallet', link: '/subskrypcje' },
-      { label: 'Plany i limity', icon: 'receipt', link: '/plany' },
+      { label: 'Faktury', icon: 'receipt', link: '/faktury' },
+      { label: 'Plany i limity', icon: 'inventory', link: '/plany' },
       { label: 'Kupony', icon: 'discount', link: '/kupony' },
       { label: 'Zużycie i rentowność', icon: 'chartPie', link: '/zuzycie' },
       { label: 'Operatorzy płatności', icon: 'payments', link: '/operatorzy-platnosci' },
@@ -29,8 +33,8 @@ const NAV: NavSection[] = [
   {
     title: 'Ekosystem',
     items: [
-      { label: 'Motywy', icon: 'appearance', soon: true },
-      { label: 'Integracje', icon: 'integrations', soon: true },
+      { label: 'Motywy', icon: 'appearance', link: '/motywy' },
+      { label: 'Integracje', icon: 'integrations', link: '/integracje' },
     ],
   },
   {
@@ -38,8 +42,8 @@ const NAV: NavSection[] = [
     items: [
       { label: 'Wiadomości', icon: 'mail', link: '/wiadomosci' },
       { label: 'Blog', icon: 'pages', link: '/blog' },
-      { label: 'Zgłoszenia', icon: 'support', soon: true },
-      { label: 'Stan systemu', icon: 'chartLine', soon: true },
+      { label: 'Zgłoszenia', icon: 'support', link: '/zgloszenia' },
+      { label: 'Stan systemu', icon: 'chartLine', link: '/stan-systemu' },
     ],
   },
 ];
@@ -61,7 +65,7 @@ const NAV_BOTTOM: NavSection[] = [
   imports: [RouterOutlet, LucideDynamicIcon, AppShellComponent, MenuComponent, MenuItemComponent, AvatarComponent, BadgeComponent, MaintenanceBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-app-shell [sections]="nav" [bottomSections]="navBottom" logoSuffix="Admin" navLabel="Administracja platformy">
+    <sv-app-shell [sections]="nav()" [bottomSections]="navBottom" logoSuffix="Admin" navLabel="Administracja platformy">
       <span shell-header-start class="whitespace-nowrap text-[13px] font-semibold text-ink">Administracja</span>
       <ng-container shell-header-end>
         <sv-menu label="Menu użytkownika" triggerClass="gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-hover">
@@ -90,7 +94,23 @@ export class AdminShell {
   protected readonly maintenance = maintenanceNotice();
   private readonly router = inject(Router);
   protected readonly icons = icons;
-  protected readonly nav = NAV;
+  private readonly admin = inject(AdminApi);
+  private readonly helpdesk = inject(AdminHelpdeskApi);
+  /** Counts that need staff attention, refreshed every minute and after each navigation (e.g. after answering). */
+  private readonly attention = toSignal(merge(timer(0, 60_000), this.router.events.pipe(filter((e) => e instanceof NavigationEnd))).pipe(
+    switchMap(() => forkJoin({
+      tickets: this.helpdesk.summary().pipe(map((r) => r.open), catchError(() => of(0))),
+      messages: this.admin.contactSummary().pipe(map((r) => r.unhandled), catchError(() => of(0))),
+    })),
+  ), { initialValue: { tickets: 0, messages: 0 } });
+  protected readonly nav = computed<NavSection[]>(() => {
+    const a = this.attention();
+    const badges: Record<string, number> = { '/zgloszenia': a.tickets, '/wiadomosci': a.messages };
+    return NAV_BASE.map((sec) => ({ ...sec, items: sec.items.map((it) => {
+      const n = typeof it.link === 'string' ? badges[it.link] : 0;
+      return n ? { ...it, badge: n } : it;
+    }) }));
+  });
   protected readonly navBottom = NAV_BOTTOM;
   protected readonly fullName = computed(() => {
     const u = this.session.user();

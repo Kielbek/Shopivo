@@ -13,7 +13,7 @@ import pl.shopivo.shared.tenancy.TenantContext;
 /**
  * How many stores use each template — an aggregate number for the template gallery (no store is named or exposed).
  * A store counts once, with its published template (or its draft if it never published), retired codes mapped to
- * their successor; suspended stores are left out. Cached for 10 minutes.
+ * their successor; a store that never chose one uses the default template; suspended stores are left out. Cached for 10 minutes.
  */
 @Service
 public class ThemeUsage {
@@ -33,7 +33,7 @@ public class ThemeUsage {
             Map<String, Long> out = new HashMap<>();
             TenantContext.runAsSystem(() -> tx.executeWithoutResult(s -> jdbc.query("""
                     select coalesce(t.published_json, t.draft_json)::jsonb ->> 'code' as code, count(*) as stores
-                    from store_themes t join stores st on st.tenant_id = t.tenant_id
+                    from stores st left join store_themes t on t.tenant_id = st.tenant_id
                     where st.status <> 'SUSPENDED' group by 1
                     """, rs -> {
                 String code = ThemeRegistry.current(rs.getString("code"));
