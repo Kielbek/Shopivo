@@ -69,12 +69,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
-## Edytor produktu: strzałki przy cenie i stanie, powrót do listy po publikacji (28.12.2026)
+## Edytor produktu: szybkie wpisywanie w tabeli wariantów, powrót do listy (28.12.2026)
 
-- Pola ceny i stanu (pojedynczy produkt i tabela wariantów) mają przyciski ▲/▼: cena o 1 zł, stan o 1 szt. W polu ceny działają też klawisze ↑/↓ (Shift: o 10). Wbudowane strzałki przeglądarki w tych polach są ukryte, żeby nie nachodziły na „szt.”.
-- Nowy komponent `sv-step-buttons` i funkcja `stepValue` w shared-ui (zachowuje wpisane miejsca po przecinku, nie schodzi poniżej 0).
-- Po opublikowaniu produktu (nowego albo szkicu) panel przechodzi do listy produktów. Premiera (drop) dalej zostaje w edytorze, żeby zapytać o odliczanie.
-- Testy: panel sklepu 227/227 (2 nowe), build OK. W przeglądarce: strzałki w tabeli wariantów, publikacja szkicu → lista produktów.
+- Przyciski ▲/▼ z poprzedniej zmiany usunięte (sprzedawca chciał szybkiego wpisywania, nie zmiany o 1).
+- Tabela wariantów działa jak arkusz: ↑/↓ i Enter (Shift+Enter w górę) przechodzą do tej samej kolumny w sąsiednim wierszu i zaznaczają wartość, więc wpisanie nowej ją zastępuje. Dotyczy ceny, stanu, ceny przed obniżką, SKU i EAN. Tab dalej idzie w bok. Wbudowane strzałki pola liczbowego w kolumnie stanu ukryte.
+- W nagłówku kolumny Cena/Stan, gdy kursor jest w komórce, pojawia się „Ustaw wszystkim: 270 zł” — kopiuje wartość do wszystkich wariantów (stan tylko tam, gdzie jest śledzony).
+- Po dodaniu nowego produktu (szkic lub publikacja) i po opublikowaniu szkicu panel wraca do listy produktów. Premiera (drop) zostaje w edytorze, żeby zapytać o odliczanie.
+- Testy: panel sklepu 225/225, build OK. W przeglądarce: przejścia ↓/Enter między wierszami, „Ustaw wszystkim” dla ceny i stanu, pasek niezapisanych zmian po wpisaniu, nowy produkt → lista.
 ## Admin: moderacja sklepów (28.12.2026)
 
 - Nowa strona **Platforma → Moderacja**: kolejka aktywnych, opublikowanych sklepów do sprawdzenia i zakładka „Ostatnie decyzje”.
