@@ -269,3 +269,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium z testowym API. Katalog i produkt bez poziomego przewijania przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Pełne zrzuty przed i po przy 390 i 1440 px.
 - [x] Podgląd, wariant, ilość i Escape przy 320, 390 i 1440 px. Filtry kategorii i ceny przy 320 i 390 px. Dodanie dwóch sztuk wybranego wariantu z podglądu i otwarcie koszyka przy 390 px.
 - [ ] Następny etap obejmuje koszyk i checkout. Pozostają testy z rzeczywistym backendem i publikacja w Studio.
+
+### AutoMoto 1.2.12 — koszyk i zamówienie
+- [x] Poprzednie etapy w 67cb4e5 oraz 4f95ccc. Teraz wspólny wskaźnik postępu, większe przyciski ilości, uproszczony nagłówek kasy, podsumowanie i potwierdzenie.
+- [x] Obsługa kodu i karty w koszyku po odświeżeniu sekcji. Dodano sprawdzenie renderowania w engine.spec.ts.
+- [x] Chromium z testowym API. Pusty i pełny koszyk, checkout i potwierdzenie przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Zrzuty przy 320, 390, 820 i 1440 px, panel boczny przy 390 i 1440 px.
+- [x] 390 px, testowe API. Usunięcie i ponowne dodanie karty oraz kodu, zmiana ilości, walidacja, przełączenie faktury, zmiana dostawy, przelew tradycyjny i potwierdzenie z kwotą 83,19 zł.
+- [ ] Pozostają prawdziwe integracje płatności i punktów odbioru, testy backendu, publikacja w Studio oraz dalszy przegląd konta i pozostałych stron AutoMoto.

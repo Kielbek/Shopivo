@@ -16,6 +16,7 @@
 {%- else -%}
 <main id="studio-main" tabindex="-1"><div id="otherView">
 <div class="page" id="page">
+{% if page_type == 'checkout' or page_type == 'order' %}{% render 'studio-steps', step: page_type %}{% endif %}
 {{ content_for_layout }}
 </div>
 </div>

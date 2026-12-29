@@ -349,6 +349,16 @@ describe('gift cards at checkout and on the order', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const render = (cart: unknown) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'checkout', page: { checkout }, cart: cart as never, head: '', footer: '' });
+      if (p.code === 'AUTOMOTO') {
+        const cartPage = (cart: typeof offered) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'cart', page: {}, cart, head: '', footer: '' });
+        const before = await cartPage(offered);
+        expect(before).toContain('data-shop-cart-codes');
+        expect(before).toContain('data-shop-discount-input');
+        const after = await cartPage(withCard);
+        expect(after).toContain('data-shop-gift-card-remove');
+        expect(after).toContain('Karta ···· Q7XZ');
+        expect(after).not.toContain('data-shop-total="gift_card"');
+      }
       expect(await render(offered), p.code).toContain('Masz kod rabatowy lub kartę podarunkową?');
       const applied = await render(withCard);
       expect(applied, p.code).toContain('Karta ···· Q7XZ');

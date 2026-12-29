@@ -1379,7 +1379,11 @@
     if (submit) submit.disabled = true;
     try {
       await queueCart(() => api(remove ? 'DELETE' : 'POST', remove === 'card' ? '/cart/gift-card' : '/cart/discount', remove ? undefined : { code }, token));
-      reloadCheckout(form, remove ? '' : null);
+      if (form.matches('[data-shop-cart-codes]')) {
+        const section = sectionOf(form);
+        if (!section) location.reload();
+        else await refreshSections([section]).catch(() => location.reload());
+      } else reloadCheckout(form, remove ? '' : null);
     } catch (e) {
       checkoutBusy.delete(form);
       busy(button, false);
@@ -1389,6 +1393,21 @@
       input?.focus();
     }
   }
+
+  // The cart section can be replaced after any quantity change.
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-shop-discount-apply],[data-shop-discount-remove],[data-shop-gift-card-remove]');
+    const panel = button?.closest('[data-shop-cart-codes]');
+    if (!panel) return;
+    const remove = button.matches('[data-shop-gift-card-remove]') ? 'card'
+      : button.matches('[data-shop-discount-remove]') ? 'code' : false;
+    void discountCode(panel, button.closest('[data-shop-discount]'), remove);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || !event.target.matches?.('[data-shop-cart-codes] [data-shop-discount-input]')) return;
+    event.preventDefault();
+    event.target.closest('[data-shop-discount]').querySelector('[data-shop-discount-apply]')?.click();
+  });
 
   async function submitCheckout(form) {
     if (checkoutBusy.has(form)) return;
