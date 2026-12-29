@@ -784,17 +784,33 @@ body:not(.district-view-auth){padding-bottom:0!important}
 .v-strip{background:var(--c-primary);color:var(--c-page);text-align:center;padding:11px 16px;font:12px/1.4 Arial,sans-serif}
 .fc-nav,.sport-range{background:#faf8f5}
 .fc-nav .fc-brand{font:400 clamp(20px,2vw,34px)/1.1 Georgia,serif;letter-spacing:.015em}
-.v-links,.fc-tools .v-search{display:none}
-@media(min-width:1200px){.fc-tools .v-search{display:flex;width:13vw}.v-search input{border:none;background:none;font:14px Arial,sans-serif}}
 .letter-maison .letter-copy h2 span{font:400 clamp(30px,3vw,54px)/1.1 Georgia,serif;letter-spacing:-.03em}
 .product-grid .product .add{border-radius:0}
-@media(min-width:801px){
- .fc-nav{grid-template-columns:26% 1fr 26%;font:12px Arial,sans-serif;letter-spacing:.06em}
+.ma-links{display:flex;align-items:center;justify-content:center;gap:clamp(14px,2vw,40px);min-width:0}
+.ma-links .fc-link{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ma-links summary,.ma-find summary{width:44px}
+.fc-nav .ma-find form,.fc-nav nav{position:absolute;top:100%;left:0;right:0;margin:auto;background:var(--c-page);padding:20px;box-shadow:0 12px 26px #0001;border-radius:0;z-index:5}
+.fc-nav .ma-find form{width:min(520px,100%)}
+.ma-find input{background:transparent;color:inherit;border:0;border-bottom:1px solid currentColor;font-size:16px}
+.fc-nav .ma-find button{width:auto;padding:0 20px;min-height:44px;background:var(--c-primary);color:var(--c-page)}
+@media(min-width:901px){
+ .fc-nav{grid-template-columns:21% minmax(0,1fr) 44px auto;gap:0;font:12px Arial,sans-serif;letter-spacing:.07em;padding-inline:4vw}
  .fc-nav .fc-brand{grid-area:1/1;text-align:left}
- .v-links{display:flex;justify-content:center;gap:3vw;align-items:center;grid-area:1/2}
- .fc-tools{grid-area:1/3}
- .am-shop-menu{grid-area:1/1;justify-self:end}
- .fc-nav summary span{display:none}
+ .ma-links{grid-area:1/2;padding-right:2vw}
+ .ma-links summary{width:auto;white-space:nowrap}
+ .ma-links summary svg{display:none}
+ .ma-links summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+ .ma-find{grid-area:1/3}
+ .fc-tools{grid-area:1/4}
+}
+@media(max-width:900px){
+ .fc-nav{grid-template-columns:44px 44px 1fr 88px;gap:0;padding:6px 2vw;min-height:62px}
+ .fc-nav .fc-brand{grid-area:1/3;font-size:clamp(20px,5vw,28px)}
+ .ma-links{grid-area:1/1}
+ .ma-find{grid-area:1/2}
+ .fc-tools{grid-area:1/4}
+ .ma-links .fc-link,.fc-tools .fc-account,.ma-links summary span{display:none}
+ .fc-nav nav{width:100%}
 }
 .sport-hero,.sport-range{width:100vw;margin-inline:calc(50% - 50vw)}
 .sport-inner{position:relative;display:grid;align-items:center;isolation:isolate;min-height:33vw;padding:4vw 12vw;background:#eee;color:#211f1c}

@@ -2,21 +2,37 @@
 <header class="am-shop-header">
 {% if section.settings.notice != blank %}<div class="v-strip"{{ section | edit: 'notice' }}>{{ section.settings.notice }}</div>{% endif %}
 <div class="fc-nav">
-  <details class="am-shop-menu">
-    <summary aria-label="Menu">{% render 'icon', name: 'menu', px: 24 %}<span>Sklep</span></summary>
+  <div class="ma-links">
+    <a class="fc-link" href="/produkty">{{ section.settings.tagline }}</a>
+    {% if section.settings.menu_source == 'links' %}
+      {% for block in section.blocks limit: 3 %}<a class="fc-link" href="{{ block.settings.url | link }}">{{ block.settings.label }}</a>{% endfor %}
+    {% elsif shop.menu.size > 0 %}
+      {% for item in shop.menu limit: 3 %}<a class="fc-link" href="{{ item.url | link }}">{{ item.label }}</a>{% endfor %}
+    {% else %}
+      {% for c in shop.all_categories limit: 3 %}<a class="fc-link" href="/produkty?kategoria={{ c.slug }}">{{ c.name }}</a>{% endfor %}
+    {% endif %}
+  <details class="am-shop-menu" name="maison-tools">
+    <summary aria-label="Menu">{% render 'icon', name: 'menu', px: 24 %}<span>Menu</span></summary>
     <nav>
-      <form action="/szukaj" role="search"><input class="field" name="q" type="search" required maxlength="100" placeholder="Szukaj produktów" aria-label="Szukaj produktów"><button aria-label="Szukaj">{% render 'icon', name: 'search' %}</button></form>
       <a href="/produkty">Wszystkie produkty</a>
       {% if section.settings.menu_source == 'links' %}{% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}{% else %}{% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% endfor %}{% endif %}
+      {% if shop.menu.size == 0 and section.settings.menu_source != "links" %}{% for c in shop.all_categories %}<a href="/produkty?kategoria={{ c.slug }}">{{ c.name }}</a>{% endfor %}{% endif %}
       {% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
+      <a href="/produkty?promocje=tak">Wyprzedaż</a>
       <a href="/kontakt">Kontakt</a>
       {% if shop.accounts_enabled %}<a href="/konto">Moje konto</a>{% endif %}
     </nav>
   </details>
-  <div class="v-links"><a class="fc-link" href="/produkty">{{ section.settings.tagline }}</a><a class="fc-link" href="/produkty?promocje=tak">Wyprzedaż</a></div>
+  </div>
+  <details class="ma-find" name="maison-tools">
+    <summary aria-label="Szukaj">{% render 'icon', name: 'search', px: 21 %}</summary>
+    <form action="/szukaj" role="search">
+      <input type="search" name="q" required maxlength="100" placeholder="Szukaj produktów" aria-label="Szukaj produktów">
+      <button type="submit">Szukaj</button>
+    </form>
+  </details>
   <a class="fc-brand" href="/"{{ section | edit: 'logo_text' }}>{% if section.settings.logo %}<img src="{{ section.settings.logo | image_url: 'w400' }}" alt="{{ logo_name }}"{{ section | edit: 'logo' }}>{% else %}{{ logo_name }}{% endif %}</a>
   <div class="fc-tools">
-    <form class="v-search" action="/szukaj" role="search"><button aria-label="Szukaj">{% render 'icon', name: 'search', px: 18 %}</button><input type="search" name="q" required placeholder="Czego szukasz?" aria-label="Szukaj produktów"></form>
     {% if shop.accounts_enabled %}<a class="fc-account" href="/konto" aria-label="Moje konto">{% render 'icon', name: 'user', px: 22 %}</a>{% endif %}
     <a href="/ulubione" aria-label="Ulubione">{% render 'icon', name: 'heart', px: 22 %}<b data-shop-fav-count data-count="0">0</b></a>
     <a href="/koszyk" aria-label="Koszyk">{% render 'icon', name: 'bag', px: 24 %}<b data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</b></a>
