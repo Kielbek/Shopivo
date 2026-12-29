@@ -1190,3 +1190,52 @@ html:has(.sp-account-dialog[open]){overflow:hidden}
   .sp-account-dialog[open]{animation:sp-account-in .2s ease-out}
   @keyframes sp-account-in{from{opacity:0;transform:translateY(12px)}}
 }
+
+/* Premiera produktu. Motywy określają oprawę i kolejność kolumn. */
+.launch {
+  background:var(--c-surface,#f5f5f5);
+  color:var(--c-text,#171717);
+  margin-bottom:28px;
+  overflow:hidden;
+}
+.launch__inner {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center;
+  gap:clamp(28px,5vw,84px);
+  padding:var(--space,clamp(24px,3vw,54px));
+  max-width:1420px;
+  margin:auto;
+}
+.launch__media img {display:block;width:100%;height:auto;max-height:580px;object-fit:contain;border-radius:var(--curve,0)}
+.launch__card {max-width:340px;margin:auto}
+.launch__copy {min-width:0;overflow-wrap:anywhere}
+.launch__kicker {margin:0 0 16px;font:600 11px/1.5 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.launch .launch__title {margin:0;font-size:clamp(32px,3.8vw,64px);letter-spacing:-.035em;line-height:1.07}
+.launch__text {margin:14px 0 0;font-size:15px;line-height:1.55}
+.launch__timer {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2%;
+  margin:30px 0 20px;max-width:480px;padding:0;list-style:none;
+  container-type:inline-size;
+}
+.launch__unit {
+  display:grid;justify-items:center;align-content:center;gap:8px;
+  font-size:clamp(23px,11cqi,54px);line-height:1;font-variant-numeric:tabular-nums;
+}
+.launch__unit b {font-weight:500;letter-spacing:-.035em}
+.launch__unit span {font:600 clamp(9px,3cqi,11px)/1.2 Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase}
+.launch__date {margin:0;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+.launch__btn {
+  display:inline-flex;align-items:center;justify-content:center;gap:14px;max-width:100%;
+  margin-top:24px;padding:14px 24px;min-height:48px;border-radius:var(--button,0);
+  font:600 12px/1.4 Arial,sans-serif;letter-spacing:.06em;text-decoration:none;text-transform:uppercase;
+  background:var(--c-primary,#151515);color:var(--c-page,#fff);
+}
+.launch__btn:focus-visible {outline:2px solid var(--c-text);outline-offset:4px}
+.launch__btn:hover {text-decoration:underline;text-underline-offset:4px}
+@media(max-width:800px){
+ .launch__inner{grid-template-columns:minmax(0,1fr);gap:22px;padding:var(--space,clamp(16px,5vw,32px))}
+ .launch__media img{max-height:clamp(220px,74vw,390px)}
+ .launch__timer{margin-block:22px 18px}
+ .launch__btn{width:100%;margin-top:20px}
+}

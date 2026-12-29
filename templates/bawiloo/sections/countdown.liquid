@@ -15,7 +15,7 @@
 {%- assign alt = section.settings.image_alt | default: p.name -%}
 <section class="bw-drop" aria-labelledby="cd-{{ section.id }}"{% if t %} data-shop-countdown="{{ t.iso }}" data-after="{{ section.settings.after }}"{% endif %}>
 <div class="bw-drop__inner">
-<div class="bw-drop__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy"{{ section | edit: 'image' }}>{%- else %}<div class="bw-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
+<div class="bw-drop__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>{%- else %}<div class="bw-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
 <div class="bw-drop__copy">
 {%- if section.settings.eyebrow != blank %}<p class="bw-drop__kicker"{{ section | edit: 'eyebrow' }}>{{ section.settings.eyebrow }}</p>{% endif %}
 <div data-shop-countdown-live{% if ended %} hidden{% endif %}>
@@ -23,7 +23,7 @@
 {%- if section.settings.text != blank %}<p class="bw-drop__text"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
 {%- if t %}
 <ol class="bw-drop__timer" role="timer" aria-label="Pozostało do {{ t.label }}"><li class="bw-drop__unit"><b data-unit="d">{{ t.remaining.d }}</b><span>dni</span></li><li class="bw-drop__unit"><b data-unit="h">{{ t.remaining.h }}</b><span>godz.</span></li><li class="bw-drop__unit"><b data-unit="m">{{ t.remaining.m }}</b><span>min</span></li><li class="bw-drop__unit"><b data-unit="s">{{ t.remaining.s }}</b><span>sek.</span></li></ol>
-<p class="bw-drop__date">Premiera: {{ t.label }}</p>
+<p class="bw-drop__date">Premiera: <time datetime="{{ t.iso }}">{{ t.label }}</time></p>
 {%- endif %}
 </div>
 <div data-shop-countdown-ended{% unless ended %} hidden{% endunless %}>
@@ -68,7 +68,7 @@
       "id": "text",
       "type": "textarea",
       "label": "Tekst",
-      "default": "Odliczamy do premiery! Pierwsze sztuki znikną najszybciej.",
+      "default": "",
       "max": 300
     },
     {

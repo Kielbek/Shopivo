@@ -23,7 +23,7 @@
 {%- if section.settings.text != blank %}<p class="ll-drop__text"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
 {%- if t %}
 <ol class="ll-drop__timer" role="timer" aria-label="Pozostało do {{ t.label }}"><li class="ll-drop__unit"><b data-unit="d">{{ t.remaining.d }}</b><span>dni</span></li><li class="ll-drop__unit"><b data-unit="h">{{ t.remaining.h }}</b><span>godz.</span></li><li class="ll-drop__unit"><b data-unit="m">{{ t.remaining.m }}</b><span>min</span></li><li class="ll-drop__unit"><b data-unit="s">{{ t.remaining.s }}</b><span>sek.</span></li></ol>
-<p class="ll-drop__date">Premiera: {{ t.label }}</p>
+<p class="ll-drop__date">Premiera: <time datetime="{{ t.iso }}">{{ t.label }}</time></p>
 {%- endif %}
 </div>
 <div data-shop-countdown-ended{% unless ended %} hidden{% endunless %}>
@@ -32,7 +32,7 @@
 </div>
 {%- if section.settings.button_label != blank %}<a class="ll-drop__btn" href="{{ p.url }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
 </div>
-<div class="ll-drop__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy"{{ section | edit: 'image' }}>{%- else %}<div class="ll-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
+<div class="ll-drop__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>{%- else %}<div class="ll-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
 </div>
 </section>
 {%- endif -%}
@@ -69,7 +69,7 @@
       "id": "text",
       "type": "textarea",
       "label": "Tekst",
-      "default": "Odliczamy dni do premiery — pierwsza dostawa jest niewielka.",
+      "default": "",
       "max": 300
     },
     {

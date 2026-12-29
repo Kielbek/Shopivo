@@ -1779,8 +1779,8 @@ address{font-style:normal}
 .bw-drop__kicker::before{content:"✦  "}.bw-drop__kicker::after{content:"  ✦"}
 .bw-drop__title{margin:0;font-family:"Fredoka",sans-serif;font-size:clamp(34px,4.8vw,62px);font-weight:600;line-height:.98;letter-spacing:-.035em}
 .bw-drop__text{margin:16px 0 0;max-width:42ch;font-size:15px;font-weight:600;line-height:1.6}
-.bw-drop__timer{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0;padding:0;list-style:none}
-.bw-drop__unit{display:grid;justify-items:center;min-width:clamp(68px,8vw,92px);padding:12px 10px 10px;border:3px solid var(--c-dark,#151513);border-radius:22px;background:#fff;box-shadow:4px 4px 0 var(--c-dark,#151513)}
+.bw-drop__timer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:404px;gap:clamp(5px,1vw,12px);margin:28px 0 0;padding:0;list-style:none}
+.bw-drop__unit{display:grid;justify-items:center;min-width:0;padding:12px 0 10px;border:3px solid var(--c-dark,#151513);border-radius:22px;background:#fff;box-shadow:4px 4px 0 var(--c-dark,#151513)}
 .bw-drop__unit:nth-child(1){background:var(--c-pink,#ff8fab);transform:rotate(-3deg)}
 .bw-drop__unit:nth-child(2){background:var(--c-blue,#7cd4f2);transform:rotate(2deg)}
 .bw-drop__unit:nth-child(3){background:var(--c-green,#9be38a);transform:rotate(-2deg)}
@@ -2073,3 +2073,7 @@ body:has(#home) #storeHeader,#home,.hero-scallops{background-image:linear-gradie
 #home{color:var(--ink)}
 #home h1{text-wrap:balance}
 #studio-main .shop-platform .sp-account-heading{font-family:Fredoka,sans-serif;font-weight:600!important}
+
+.bw-drop__timer{container-type:inline-size}
+.bw-drop__timer [data-unit]{font-size:clamp(21px,10cqi,46px)}
+.bw-drop__timer [data-unit="d"]{font-size:clamp(19px,9cqi,44px)}

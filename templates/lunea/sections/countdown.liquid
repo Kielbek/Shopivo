@@ -13,24 +13,24 @@
 {%- endif -%}
 {%- assign img = section.settings.image | default: p.image -%}
 {%- assign alt = section.settings.image_alt | default: p.name -%}
-<section id="drop" class="vm-drop" aria-labelledby="cd-{{ section.id }}"{% if t %} data-shop-countdown="{{ t.iso }}" data-after="{{ section.settings.after }}"{% endif %}>
-<div class="vm-drop__inner">
-<div class="vm-drop__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy"{{ section | edit: 'image' }}>{%- else %}<div class="vm-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
-<div class="vm-drop__copy">
-{%- if section.settings.eyebrow != blank %}<p class="vm-drop__kicker"{{ section | edit: 'eyebrow' }}>{{ section.settings.eyebrow }}</p>{% endif %}
+<section id="drop" class="launch launch-lunea" aria-labelledby="cd-{{ section.id }}"{% if t %} data-shop-countdown="{{ t.iso }}" data-after="{{ section.settings.after }}"{% endif %}>
+<div class="launch__inner">
+<div class="launch__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>{%- else %}<div class="launch__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
+<div class="launch__copy">
+{%- if section.settings.eyebrow != blank %}<p class="launch__kicker"{{ section | edit: 'eyebrow' }}>{{ section.settings.eyebrow }}</p>{% endif %}
 <div data-shop-countdown-live{% if ended %} hidden{% endif %}>
-<h2 class="vm-drop__title" id="cd-{{ section.id }}"{{ section | edit: 'heading' }}>{% if section.settings.heading != blank %}{{ section.settings.heading | lines }}{% else %}{{ p.name }}{% endif %}</h2>
-{%- if section.settings.text != blank %}<p class="vm-drop__text"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
+<h2 class="launch__title" id="cd-{{ section.id }}"{{ section | edit: 'heading' }}>{% if section.settings.heading != blank %}{{ section.settings.heading | lines }}{% else %}{{ p.name }}{% endif %}</h2>
+{%- if section.settings.text != blank %}<p class="launch__text"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
 {%- if t %}
-<ol class="vm-drop__timer" role="timer" aria-label="Pozostało do {{ t.label }}"><li class="vm-drop__unit"><b data-unit="d">{{ t.remaining.d }}</b><span>dni</span></li><li class="vm-drop__unit"><b data-unit="h">{{ t.remaining.h }}</b><span>godz.</span></li><li class="vm-drop__unit"><b data-unit="m">{{ t.remaining.m }}</b><span>min</span></li><li class="vm-drop__unit"><b data-unit="s">{{ t.remaining.s }}</b><span>sek.</span></li></ol>
-<p class="vm-drop__date">Premiera: {{ t.label }}</p>
+<ol class="launch__timer" role="timer" aria-label="Pozostało do {{ t.label }}"><li class="launch__unit"><b data-unit="d">{{ t.remaining.d }}</b><span>dni</span></li><li class="launch__unit"><b data-unit="h">{{ t.remaining.h }}</b><span>godz.</span></li><li class="launch__unit"><b data-unit="m">{{ t.remaining.m }}</b><span>min</span></li><li class="launch__unit"><b data-unit="s">{{ t.remaining.s }}</b><span>sek.</span></li></ol>
+<p class="launch__date">Premiera: <time datetime="{{ t.iso }}">{{ t.label }}</time></p>
 {%- endif %}
 </div>
 <div data-shop-countdown-ended{% unless ended %} hidden{% endunless %}>
-<h2 class="vm-drop__title"{% if ended %} id="cd-{{ section.id }}"{% endif %}{{ section | edit: 'ended_heading' }}>{{ section.settings.ended_heading | lines }}</h2>
-{%- if section.settings.ended_text != blank %}<p class="vm-drop__text"{{ section | edit: 'ended_text' }}>{{ section.settings.ended_text }}</p>{% endif %}
+<h2 class="launch__title"{% if ended %} id="cd-{{ section.id }}"{% endif %}{{ section | edit: 'ended_heading' }}>{{ section.settings.ended_heading | lines }}</h2>
+{%- if section.settings.ended_text != blank %}<p class="launch__text"{{ section | edit: 'ended_text' }}>{{ section.settings.ended_text }}</p>{% endif %}
 </div>
-{%- if section.settings.button_label != blank %}<a class="vm-drop__btn" href="{{ p.url }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }} {% render 'icon', name: 'arrow', px: 15 %}</a>{% endif %}
+{%- if section.settings.button_label != blank %}<a class="launch__btn" href="{{ p.url }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }} {% render 'icon', name: 'arrow', px: 15 %}</a>{% endif %}
 </div>
 </div>
 </section>
@@ -68,7 +68,7 @@
       "id": "text",
       "type": "textarea",
       "label": "Tekst",
-      "default": "Zapisz datę i odkryj produkt w dniu premiery.",
+      "default": "",
       "max": 300
     },
     {

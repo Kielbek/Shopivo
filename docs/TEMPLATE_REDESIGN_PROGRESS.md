@@ -252,3 +252,8 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Osobny motyw, rejestr, dane demonstracyjne, podglądy, baner i kolekcja jako odrębne sekcje. Zdjęcia z cieniem okna.
 - [x] Renderer na danych testowych, Chromium. Strona główna, katalog i produkt na 13 szerokościach 320–1920 px. Zmiana ilości, ulubione i walidacja newslettera. Koszyk, konto i checkout na 320, 390, 768 i 1440 px.
 - [ ] Publikacja w Studio, rzeczywiste zamówienie, pozostałe widoki i stany.
+
+### Sekcja odliczania do premiery
+- [x] Oprawa sekcji w 13 motywach, data produktu i edytowalne opisy.
+- [x] Chromium na danych testowych przy 320, 390, 768, 1024 i 1440 px. Zrzuty przy 390 i 1440 px. 171 testów storefrontu.
+- [ ] Publikacja sekcji w Studio na rzeczywistym sklepie.
