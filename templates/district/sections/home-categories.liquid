@@ -1,0 +1,9 @@
+<section class="district-home-grid home-part">
+<nav class="district-category-rail" aria-label="Kategorie produktów"><a href="/produkty" aria-current="page">WSZYSTKIE</a>{% for c in shop.categories %}<a href="{{ c.url | link }}">{{ c.name | upcase }}</a>{% endfor %}<a href="/produkty?promocje=tak">WYPRZEDAŻ</a></nav>
+</section>
+{% schema %}
+{
+  "name": "Kategorie produktów",
+  "settings": []
+}
+{% endschema %}

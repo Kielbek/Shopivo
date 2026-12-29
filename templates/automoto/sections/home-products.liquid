@@ -1,0 +1,76 @@
+<section class="am-shop-home home-part">
+  {% if section.settings.products.items.size > 0 or section.settings.best.items.size > 0 or section.settings.sale.items.size > 0 %}
+    <div data-am-range>
+      <div class="am-heading">
+        <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
+        <div class="am-controls" hidden role="group" aria-label="Wybierz kolekcję">
+          {% if section.settings.products.items.size > 0 %}<button type="button" aria-controls="new-{{ section.id }}"{{ section | edit: 'first' }}>{{ section.settings.first }}</button>{% endif %}
+          {% if section.settings.best.items.size > 0 %}<button type="button" aria-controls="best-{{ section.id }}"{{ section | edit: 'best_title' }}>{{ section.settings.best_title }}</button>{% endif %}
+          {% if section.settings.sale.items.size > 0 %}<button type="button" aria-controls="sale-{{ section.id }}"{{ section | edit: 'sale_title' }}>{{ section.settings.sale_title }}</button>{% endif %}
+        </div>
+      </div>
+      {% if section.settings.products.items.size > 0 %}<div id="new-{{ section.id }}" data-am-list>{% render 'product-grid', products: section.settings.products.items %}</div>{% endif %}
+      {% if section.settings.best.items.size > 0 %}<div id="best-{{ section.id }}" data-am-list>{% render 'product-grid', products: section.settings.best.items %}</div>{% endif %}
+      {% if section.settings.sale.items.size > 0 %}<div id="sale-{{ section.id }}" data-am-list>{% render 'product-grid', products: section.settings.sale.items %}</div>{% endif %}
+    </div>
+  {% endif %}
+</section>
+{% schema %}
+{
+  "name": "Kolekcje produktów",
+  "settings": [
+    {
+      "id": "heading",
+      "type": "text",
+      "label": "Tytuł produktów",
+      "default": "Polecane produkty",
+      "max": 60
+    },
+    {
+      "id": "products",
+      "type": "product_list",
+      "label": "Produkty",
+      "default": {
+        "source": "newest",
+        "count": 12
+      }
+    },
+    {
+      "id": "first",
+      "type": "text",
+      "label": "Nazwa głównej kolekcji",
+      "default": "Nowości"
+    },
+    {
+      "id": "best_title",
+      "type": "text",
+      "label": "Nazwa zakładki — Bestsellery",
+      "default": "Bestsellery"
+    },
+    {
+      "id": "best",
+      "type": "product_list",
+      "label": "Bestsellery",
+      "default": {
+        "source": "bestsellers",
+        "count": 4
+      }
+    },
+    {
+      "id": "sale_title",
+      "type": "text",
+      "label": "Nazwa zakładki — Promocje",
+      "default": "Promocje"
+    },
+    {
+      "id": "sale",
+      "type": "product_list",
+      "label": "Promocje",
+      "default": {
+        "source": "sale",
+        "count": 4
+      }
+    }
+  ]
+}
+{% endschema %}

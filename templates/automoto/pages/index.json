@@ -1,7 +1,15 @@
 {
   "sections": {
-    "district": {
-      "type": "district-index",
+    "hero": {
+      "type": "home-hero",
+      "settings": {}
+    },
+    "categories": {
+      "type": "home-categories",
+      "settings": {}
+    },
+    "products": {
+      "type": "home-products",
       "settings": {
         "heading": "Polecane produkty",
         "products": {
@@ -9,9 +17,16 @@
           "count": 12
         }
       }
+    },
+    "journal": {
+      "type": "home-journal",
+      "settings": {}
     }
   },
   "order": [
-    "district"
+    "hero",
+    "categories",
+    "products",
+    "journal"
   ]
 }

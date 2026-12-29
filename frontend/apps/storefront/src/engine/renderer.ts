@@ -1,4 +1,4 @@
-import { richTextHtml } from '@shopivo/shared-models';
+import { richTextHtml, splitHomeSections } from '@shopivo/shared-models';
 import { Liquid, type Template } from 'liquidjs';
 import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
@@ -437,7 +437,9 @@ export class TemplateRenderer {
   /** Documents of the page being rendered: the store's (draft or published) or the template's defaults. */
   private docsOf(ctx: RenderContext): { page: PageDoc; header: PageDoc; footer: PageDoc } {
     return {
-      page: orderedSections(ctx.docs?.pages?.[ctx.pageType] ?? this.pkg.pages[ctx.pageType]),
+      page: orderedSections(ctx.pageType === 'index' && ctx.docs?.pages?.index
+        ? splitHomeSections(ctx.docs.pages.index, this.pkg.pages.index)
+        : ctx.docs?.pages?.[ctx.pageType] ?? this.pkg.pages[ctx.pageType]),
       header: ctx.docs?.header ?? this.pkg.groups.header,
       footer: orderedSections(ctx.docs?.footer ?? this.pkg.groups.footer),
     };

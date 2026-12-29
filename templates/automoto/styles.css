@@ -831,3 +831,5 @@ body:not(.district-view-auth){padding-bottom:0!important}
 @media(max-width:800px) and (scripting:enabled){.studio-filter-button[aria-expanded=false]+.catalog-filters{display:none}}
 .shop-list-art,svg.shop-letter{--art-ink:#152339;--art-color:var(--c-primary,#c83419)}
 #studio-main .shop-platform .sp-account-heading{font-weight:800!important}
+
+.am-shop-home.home-part{padding-bottom:0}

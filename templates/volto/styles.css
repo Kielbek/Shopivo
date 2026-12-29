@@ -836,3 +836,5 @@ body:not(.district-view-auth){padding-bottom:0!important}
 .am-shop-home .photo{border-radius:9px;aspect-ratio:1}
 .am-shop-home .photo img{padding:17% 9% 6%}
 #studio-main .shop-platform .sp-account-heading{font-weight:750!important}
+
+.am-shop-home.home-part{padding-bottom:0}

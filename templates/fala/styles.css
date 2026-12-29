@@ -814,3 +814,5 @@ body:not(.district-view-auth){padding-bottom:0!important}
 @media(max-width:374px){.fc-nav{grid-template-columns:88px minmax(0,1fr) 88px;padding-inline:4px}.fc-brand{font-size:21px;margin-inline:4px}}
 .am-eyebrow{font:700 13px/1.4 monospace;text-transform:uppercase;letter-spacing:.08em}
 #studio-main .shop-platform .sp-account-heading{font-family:'Alfa Slab',Georgia,serif;font-weight:400!important;color:var(--c-primary)}
+
+.am-shop-home.home-part{padding-bottom:0}

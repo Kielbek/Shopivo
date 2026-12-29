@@ -1,0 +1,113 @@
+<section class="district-home-grid home-part" id="products">
+<div class="district-index-label">
+  <h1{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h1>
+  <a href="/produkty">Katalog ↗</a>
+</div>
+{% assign groups = 'products,best,sale' | split: ',' %}
+{% assign count = 0 %}
+{% for key in groups %}
+  {% if section.settings[key].items.size > 0 %}{% assign count = count | plus: 1 %}{% endif %}
+{% endfor %}
+{% if count > 0 %}
+<div data-product-tabs>
+  {% if count > 1 %}
+    <div class="tabs district-collections" role="tablist" aria-label="Kolekcje">
+      {% assign active = true %}
+      {% for key in groups %}
+        {% if section.settings[key].items.size > 0 %}
+          {% assign label = key | append: '_label' %}
+          <button type="button" role="tab" data-tab="{{ key }}" id="tab-{{ section.id }}-{{ key }}"
+            aria-selected="{{ active }}" tabindex="{% if active %}0{% else %}-1{% endif %}"
+            aria-controls="list-{{ section.id }}-{{ key }}"{{ section | edit: label }}>{{ section.settings[label] }}</button>
+          {% assign active = false %}
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% assign active = true %}
+  {% for key in groups %}
+    {% assign items = section.settings[key].items %}
+    {% if items.size > 0 %}
+      <div id="list-{{ section.id }}-{{ key }}" data-track="{{ key }}"
+        {% if count > 1 %}role="tabpanel" aria-labelledby="tab-{{ section.id }}-{{ key }}"{% endif %}
+        {% unless active %}hidden{% endunless %}>
+        {% render 'product-grid', products: items %}
+      </div>
+      {% assign active = false %}
+    {% endif %}
+  {% endfor %}
+</div>
+<a class="district-index-more pill" href="/produkty"{{ section | edit: 'more' }}>{{ section.settings.more }} ↗</a>
+{% else %}
+  {% render 'product-grid', products: section.settings.products.items %}
+{% endif %}
+</section>
+{% schema %}
+{
+  "name": "Kolekcje produktów",
+  "settings": [
+    {
+      "id": "heading",
+      "type": "text",
+      "label": "Tytuł kolekcji",
+      "default": "DROP 001 / COLLECTION",
+      "max": 60
+    },
+    {
+      "id": "products",
+      "type": "product_list",
+      "label": "Produkty",
+      "default": {
+        "source": "newest",
+        "count": 12
+      }
+    },
+    {
+      "type": "text",
+      "label": "Nazwa pierwszej zakładki",
+      "id": "products_label",
+      "default": "Nowości",
+      "max": 50
+    },
+    {
+      "type": "text",
+      "label": "Nazwa drugiej zakładki",
+      "id": "best_label",
+      "default": "Bestsellery",
+      "max": 50
+    },
+    {
+      "type": "text",
+      "label": "Nazwa trzeciej zakładki",
+      "id": "sale_label",
+      "default": "Promocje",
+      "max": 50
+    },
+    {
+      "type": "text",
+      "label": "Link do katalogu",
+      "id": "more",
+      "default": "Cała kolekcja",
+      "max": 50
+    },
+    {
+      "type": "product_list",
+      "id": "best",
+      "label": "Bestsellery",
+      "default": {
+        "source": "bestsellers",
+        "count": 4
+      }
+    },
+    {
+      "type": "product_list",
+      "id": "sale",
+      "label": "Promocje",
+      "default": {
+        "source": "sale",
+        "count": 4
+      }
+    }
+  ]
+}
+{% endschema %}

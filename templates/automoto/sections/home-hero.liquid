@@ -1,0 +1,74 @@
+<section class="am-shop-home home-part">
+  <div class="am-workshop{% unless section.settings.image %} am-workshop--text{% endunless %}">
+    <div class="am-intro">
+      {% if section.settings.kicker != blank %}<p class="am-eyebrow"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
+      <h1{{ section | edit: 'title' }}>{{ section.settings.title }}</h1>
+      {% if section.settings.text != blank %}<p{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
+      {% if section.settings.cta_url != blank %}<a class="pill" href="{{ section.settings.cta_url | link }}"{{ section | edit: 'cta' }}>{{ section.settings.cta }} <span aria-hidden="true">→</span></a>{% endif %}
+    </div>
+    {% assign photo = section.settings.image %}
+    {% if photo %}
+      <img src="{{ photo | image_url: 'w1200' }}" {% if photo.srcset %}srcset="{{ photo.srcset }}" sizes="(max-width: 700px) 100vw, (max-width: 1440px) 56vw, 800px"{% endif %}
+           alt="{{ section.settings.image_alt }}" width="1536" height="1024" fetchpriority="high"{{ section | edit: 'image' }}>
+    {% endif %}
+  </div>
+  <div class="am-support">
+    {% if shop.free_shipping_from %}
+      <span>{% render 'icon', name: 'truck', px: 22 %} Darmowa dostawa od {{ shop.free_shipping_from | money: shop.currency }}</span>
+    {% endif %}
+    {% if shop.faq_url %}<a href="{{ shop.faq_url }}">{% render 'icon', name: 'check', px: 22 %} Pytania i odpowiedzi</a>{% endif %}
+    <a href="/kontakt">Pomoc w wyborze produktu <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+{% schema %}
+{
+  "name": "Baner główny",
+  "settings": [
+    {
+      "id": "kicker",
+      "type": "text",
+      "label": "Nadtytuł",
+      "default": "EKSPLOATACJA I SERWIS",
+      "max": 40
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "label": "Tytuł banera",
+      "default": "Części i akcesoria samochodowe",
+      "max": 80
+    },
+    {
+      "id": "text",
+      "type": "textarea",
+      "label": "Opis",
+      "default": "Oleje, filtry, hamulce i wyposażenie warsztatowe.",
+      "max": 180
+    },
+    {
+      "id": "image",
+      "type": "image",
+      "label": "Zdjęcie główne",
+      "default": "asset:workshop.webp"
+    },
+    {
+      "id": "image_alt",
+      "type": "text",
+      "label": "Opis zdjęcia",
+      "default": "Montaż tarczy hamulcowej w warsztacie"
+    },
+    {
+      "id": "cta",
+      "type": "text",
+      "label": "Przycisk",
+      "default": "Przeglądaj części"
+    },
+    {
+      "id": "cta_url",
+      "type": "url",
+      "label": "Adres przycisku",
+      "default": "/produkty"
+    }
+  ]
+}
+{% endschema %}

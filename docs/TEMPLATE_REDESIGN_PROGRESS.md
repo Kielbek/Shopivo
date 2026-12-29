@@ -210,3 +210,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Osiem motywów, lokalny renderer z testowymi danymi. Trzy oceny, odpowiedź sklepu i 32 zrzuty. Test szerokości sekcji i otwierania z odnośnika przy cenie.
 - [x] Automatyczna kontrola 20 ścieżek na motyw przy 320, 390, 768 i 1440 px pod kątem przewijania i ramek. Nie obejmuje ręcznej oceny wszystkich stanów ani weryfikacji każdej strony za przekierowaniem. Zachowano motyw kuponu przy zastosowanym rabacie w Bawiloo.
 - [x] Kontrakt motywów, 161 testów storefront i 4 runtime.
+
+### Studio — niezależne sekcje strony głównej
+
+- [x] AutoMoto, District, Fala i Volto. Oddzielne sekcje banera, kategorii, kolekcji i wpisów. Wspólny odczyt starych zapisów w Studio i rendererze. Gdy podział przekroczyłby 40 sekcji, pozostaje poprzedni układ.
+- [x] Testy modelu edytora 5/5, storefront 161/161, kontrola kontraktu. Chromium z lokalnym testowym API dla czterech motywów. Sprawdzono domyślną stronę, dawne ustawienia, kolejność i ukrywanie banera. Osiem zrzutów.
+- [ ] Publikacja na rzeczywistym koncie w Studio.

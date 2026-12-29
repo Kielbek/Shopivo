@@ -795,3 +795,42 @@ export interface TemplateResponse {
   colors: TemplateColorRole[];
 }
 export * from './dispatch';
+
+/** Expand the old combined homepage on read. Studio and storefront must agree on section IDs before the first save. */
+export function splitHomeSections(doc: TemplatePageDoc, defaults: TemplatePageDoc): TemplatePageDoc {
+  const parts = defaults.order.map(id => defaults.sections[id]?.type)
+    .filter(type => ['home-hero', 'home-categories', 'home-products', 'home-journal'].includes(type));
+  if (parts.length !== 4 || !doc.order.some(id => doc.sections[id]?.type === 'district-index')) return doc;
+  const sections = { ...doc.sections };
+  const order: string[] = [];
+  let length = doc.order.length;
+  for (const id of doc.order) {
+    const original = sections[id];
+    // Keep the legacy component if expanding it would exceed the server's section limit.
+    if (original?.type !== 'district-index' || length + 3 > 40) {
+      order.push(id);
+      continue;
+    }
+    length += 3;
+    const groups: Record<string, Record<string, unknown>> = {};
+    for (const type of parts) groups[type] = {};
+    for (const [key, value] of Object.entries(original.settings ?? {})) {
+      const type = key === 'categories' ? 'home-categories'
+        : ['journal', 'help'].includes(key) ? 'home-journal'
+        : ['heading', 'products', 'first', 'best', 'sale', 'best_title', 'sale_title', 'products_label', 'best_label', 'sale_label', 'more'].includes(key)
+          ? 'home-products' : 'home-hero';
+      groups[type][key] = value;
+    }
+    for (const type of parts) {
+      const base = id.slice(0, 24) + '-' + type.slice(5);
+      let key = id;
+      if (type !== 'home-hero') {
+        key = base;
+        for (let i = 2; Object.hasOwn(sections, key); i++) key = base + '-' + i;
+      }
+      sections[key] = { ...original, type, settings: groups[type] };
+      order.push(key);
+    }
+  }
+  return { sections, order };
+}
