@@ -236,3 +236,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Osobny motyw w rejestrze, galerii i Studio. Baner i karuzela jako niezależne sekcje. Cztery przykładowe produkty z rozmiarami XS–XL.
 - [x] Testowe API i Chromium. Strona główna, katalog i produkt na 13 szerokościach. Sprawdzono karuzelę, wyszukiwanie, rozmiar, ilość, ulubione i walidację newslettera. Koszyk, konto i checkout na 320, 390, 768 i 1440 px.
 - [ ] Pełny audyt pozostałych stron, publikacja w Studio i zakup z rzeczywistym backendem.
+
+### Lunea — bielizna
+
+- [x] Osobny motyw w rejestrze, Studio i galerii. Katalog z nawigacją kategorii, zdjęcia kampanii i 8 produktów demonstracyjnych z rozmiarami. Galeria pięciu ujęć dla pierwszego produktu.
+- [x] Chromium z lokalnym testowym API. Strona główna, katalog i produkt na 13 szerokościach. Powiększenie, zmiana zdjęcia i rozmiaru, ilość, ulubione i walidacja newslettera. Koszyk, konto i checkout na 320, 390, 768 i 1440 px.
+- [ ] Pełny audyt pozostałych stron, publikacja w Studio i zakup z rzeczywistym backendem.

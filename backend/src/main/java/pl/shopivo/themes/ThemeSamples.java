@@ -30,6 +30,11 @@ public class ThemeSamples {
 
     /** One example product; {@code image} is a template image reference ({@link ThemeAssets}). */
     public record Sample(String name, String category, long priceMinor, Long compareAtMinor, List<String> sizes, String image, String description) {
+        public List<String> gallery() {
+            return "tpl:lunea/p-1".equals(image)
+                    ? List.of(image, "tpl:lunea/p-9", "tpl:lunea/p-10", "tpl:lunea/p-11", "tpl:lunea/p-12")
+                    : List.of(image);
+        }
     }
 
     /** A template's category with its picture (given to the category when example products are added). */
@@ -42,6 +47,7 @@ public class ThemeSamples {
 
     /** Categories of each template, in display order. Pictures are template images ({@link ThemeAssets}). */
     public static final Map<String, List<SampleCategory>> CATEGORIES = Map.ofEntries(
+            Map.entry("LUNEA", List.of(new SampleCategory("Figi", "tpl:lunea/p-1"), new SampleCategory("Bokserki", "tpl:lunea/p-2"), new SampleCategory("Topy", "tpl:lunea/p-3"), new SampleCategory("Odzież domowa", "tpl:lunea/p-4"), new SampleCategory("Body", "tpl:lunea/p-8"))),
             Map.entry("VERRA", List.of(new SampleCategory("Odzież", "tpl:verra/p-1"))),
             Map.entry("BAWILOO", List.of(new SampleCategory("Pluszaki", "tpl:bawiloo/cat-pluszaki"),
                     new SampleCategory("Zabawa na dworze", "tpl:bawiloo/cat-outdoor"),
@@ -90,6 +96,7 @@ public class ThemeSamples {
      * clothes). The catalogue is keyed by the template that owns its pictures.
      */
     public static final Map<String, String> CATALOG_OF = Map.ofEntries(
+            Map.entry("LUNEA", "LUNEA"),
             Map.entry("VERRA", "VERRA"),
             Map.entry("BAWILOO", "BAWILOO"),
             Map.entry("VELMIRA", "VELMIRA"),
@@ -127,6 +134,15 @@ public class ThemeSamples {
     private static final String DESC = "Przykładowy produkt szablonu — zmień nazwę, opis, cenę i zdjęcia albo usuń go.";
 
     public static final Map<String, List<Sample>> SAMPLES = Map.ofEntries(
+            Map.entry("LUNEA", List.of(
+                    new Sample("Figi z wysokim stanem", "Figi", 6900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-1", "Lawendowe figi z szerokim pasem."),
+                    new Sample("Bokserki Szałwia", "Bokserki", 7900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-2", "Bawełniane bokserki w kolorze szałwii."),
+                    new Sample("Top bez fiszbin", "Topy", 9900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-3", "Miękki czarny top."),
+                    new Sample("Komplet Śmietanka", "Odzież domowa", 19900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-4", "Koszulka i krótkie spodenki."),
+                    new Sample("Top Błękit", "Topy", 8900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-5", "Jasnoniebieski top na ramiączkach."),
+                    new Sample("Piżama Róża", "Odzież domowa", 16900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-6", "Dwuczęściowa piżama w kolorze różu."),
+                    new Sample("Bokserki Noc", "Bokserki", 7900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-7", "Czarne bokserki."),
+                    new Sample("Body Karmel", "Body", 14900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-8", "Body w odcieniu karmelu."))),
             Map.entry("VERRA", List.of(
                     new Sample("Legginsy Forma", "Odzież", 19900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-1", "Czarne legginsy z wysokim stanem."),
                     new Sample("Top Line", "Odzież", 12900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-2", "Dopasowany top treningowy bez rękawów."),
@@ -323,7 +339,7 @@ public class ThemeSamples {
             else for (String size : s.sizes()) variants.add(variant(Map.of("Rozmiar", size), s));
             var product = products.create(new Products.ProductInput(s.name(), null, s.description(), ProductStatus.ACTIVE, ProductType.PHYSICAL,
                     null, null, List.of(category), null, null, options, variants, 0));
-            products.addImage(product.id(), bytes(s.image()), s.name());
+            for (String photo : s.gallery()) products.addImage(product.id(), bytes(photo), s.name());
             created++;
         }
         auditLog.record(AuditEntry.tenant("theme.samples.imported", tenant, "theme", null).with(Map.of("template", code, "created", created)));

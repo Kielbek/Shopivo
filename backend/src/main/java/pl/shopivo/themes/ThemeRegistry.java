@@ -38,6 +38,8 @@ public final class ThemeRegistry {
                     List.of("#1F201E", "#A7683D", "#FFFFFF", "#22221F")),
             new Preset("DISTRICTSTUDIO", "DISTRICT / 02 — Grid edition", "Katalog fotograficzny streetwear. Centralne menu, siatka 4/3/2, edytowalna kampania i minimalistyczny koszyk.",
                     List.of("#111111", "#A72B25", "#FFFFFF", "#111111")),
+            new Preset("LUNEA", "LUNEA — bielizna", "Jasny katalog z bocznym menu i galerią zdjęć.",
+                    List.of("#171717", "#444444", "#FFFFFF", "#171717")),
             new Preset("VERRA", "VERRA — moda sportowa", "Panoramiczna kampania, jasna nawigacja i przewijana kolekcja.",
                     List.of("#171717", "#444444", "#FFFFFF", "#171717")),
             new Preset("RYTM", "RYTM — odżywki sportowe", "Sportowy baner, ciemne tło i limonkowe akcenty.",
