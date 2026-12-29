@@ -230,3 +230,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Osobny motyw w rejestrze, Studio i galerii. Dwa banery WebP, sekcja produktów i newsletter. Cztery przykładowe produkty.
 - [x] Chromium z testowym API. Strona główna, katalog i produkt na 13 szerokościach. Zmiana ilości, ulubione, walidacja newslettera. Koszyk, konto i zamówienie na 320, 390, 768 i 1440 px.
 - [ ] Pełny audyt pozostałych stron, edycja i publikacja w Studio oraz zakup z rzeczywistym backendem.
+
+### VERRA — moda sportowa
+
+- [x] Osobny motyw w rejestrze, galerii i Studio. Baner i karuzela jako niezależne sekcje. Cztery przykładowe produkty z rozmiarami XS–XL.
+- [x] Testowe API i Chromium. Strona główna, katalog i produkt na 13 szerokościach. Sprawdzono karuzelę, wyszukiwanie, rozmiar, ilość, ulubione i walidację newslettera. Koszyk, konto i checkout na 320, 390, 768 i 1440 px.
+- [ ] Pełny audyt pozostałych stron, publikacja w Studio i zakup z rzeczywistym backendem.

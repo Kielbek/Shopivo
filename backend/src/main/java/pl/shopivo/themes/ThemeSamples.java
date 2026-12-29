@@ -41,32 +41,33 @@ public class ThemeSamples {
     }
 
     /** Categories of each template, in display order. Pictures are template images ({@link ThemeAssets}). */
-    public static final Map<String, List<SampleCategory>> CATEGORIES = Map.of(
-            "BAWILOO", List.of(new SampleCategory("Pluszaki", "tpl:bawiloo/cat-pluszaki"),
+    public static final Map<String, List<SampleCategory>> CATEGORIES = Map.ofEntries(
+            Map.entry("VERRA", List.of(new SampleCategory("Odzież", "tpl:verra/p-1"))),
+            Map.entry("BAWILOO", List.of(new SampleCategory("Pluszaki", "tpl:bawiloo/cat-pluszaki"),
                     new SampleCategory("Zabawa na dworze", "tpl:bawiloo/cat-outdoor"),
                     new SampleCategory("Do kąpieli", "tpl:bawiloo/cat-kapiel"),
                     new SampleCategory("Plastyka i rękodzieło", "tpl:bawiloo/cat-plastyczne"),
                     new SampleCategory("Figurki", "tpl:bawiloo/cat-figurki"),
-                    new SampleCategory("Puzzle i łamigłówki", "tpl:bawiloo/cat-ukladanki")),
-            "VELMIRA", List.of(new SampleCategory("Nawilżanie", "tpl:velmira/cat-nawilzenie"),
+                    new SampleCategory("Puzzle i łamigłówki", "tpl:bawiloo/cat-ukladanki"))),
+            Map.entry("VELMIRA", List.of(new SampleCategory("Nawilżanie", "tpl:velmira/cat-nawilzenie"),
                     new SampleCategory("Oczyszczanie", "tpl:velmira/cat-oczyszczanie"),
                     new SampleCategory("Glow", "tpl:velmira/cat-glow"),
                     new SampleCategory("Zestawy", "tpl:velmira/cat-zestawy"),
-                    new SampleCategory("Ochrona SPF", "tpl:velmira/cat-spf")),
-            "LULLORA", List.of(new SampleCategory("Pielęgnacja", "tpl:lullora/p-cream"), new SampleCategory("Higiena", "tpl:lullora/p-wipes"),
+                    new SampleCategory("Ochrona SPF", "tpl:velmira/cat-spf"))),
+            Map.entry("LULLORA", List.of(new SampleCategory("Pielęgnacja", "tpl:lullora/p-cream"), new SampleCategory("Higiena", "tpl:lullora/p-wipes"),
                     new SampleCategory("Karmienie", "tpl:lullora/p-bowl"), new SampleCategory("Zabawki", "tpl:lullora/p-bunny"),
-                    new SampleCategory("Kąpiel", "tpl:lullora/p-shampoo")),
-            "DISTRICTSTUDIO", List.of(new SampleCategory("Kurtki", "tpl:district/p-1"), new SampleCategory("Bluzy", "tpl:district/p-5"),
+                    new SampleCategory("Kąpiel", "tpl:lullora/p-shampoo"))),
+            Map.entry("DISTRICTSTUDIO", List.of(new SampleCategory("Kurtki", "tpl:district/p-1"), new SampleCategory("Bluzy", "tpl:district/p-5"),
                     new SampleCategory("T-shirty", "tpl:district/p-7"), new SampleCategory("Spodnie", "tpl:district/p-9"),
-                    new SampleCategory("Czapki", "tpl:district/p-11"), new SampleCategory("Akcesoria", "tpl:district/p-12")),
-            "RYTM", List.of(new SampleCategory("Odżywki", "tpl:rytm/p-1")),
-            "BABEL", List.of(new SampleCategory("Lemoniady", "tpl:babel/p-1")),
-            "FALA", List.of(
+                    new SampleCategory("Czapki", "tpl:district/p-11"), new SampleCategory("Akcesoria", "tpl:district/p-12"))),
+            Map.entry("RYTM", List.of(new SampleCategory("Odżywki", "tpl:rytm/p-1"))),
+            Map.entry("BABEL", List.of(new SampleCategory("Lemoniady", "tpl:babel/p-1"))),
+            Map.entry("FALA", List.of(
                     new SampleCategory("Espresso", "tpl:fala/p-1"),
                     new SampleCategory("Na przelew", "tpl:fala/p-3"),
                     new SampleCategory("Ceramika", "tpl:fala/p-5"),
-                    new SampleCategory("Akcesoria", "tpl:fala/p-7")),
-            "VOLTO", List.of(
+                    new SampleCategory("Akcesoria", "tpl:fala/p-7"))),
+            Map.entry("VOLTO", List.of(
                     new SampleCategory("Smartfony", "tpl:volto/p-1"),
                     new SampleCategory("Laptopy", "tpl:volto/p-2"),
                     new SampleCategory("Słuchawki", "tpl:volto/p-3"),
@@ -74,21 +75,32 @@ public class ThemeSamples {
                     new SampleCategory("Gaming", "tpl:volto/p-5"),
                     new SampleCategory("Aparaty", "tpl:volto/p-6"),
                     new SampleCategory("Smartwatche", "tpl:volto/p-7"),
-                    new SampleCategory("Audio", "tpl:volto/p-8")),
-            "AUTOMOTO", List.of(new SampleCategory("Oleje i płyny", "tpl:automoto/p-1"), new SampleCategory("Filtry", "tpl:automoto/p-2"),
+                    new SampleCategory("Audio", "tpl:volto/p-8"))),
+            Map.entry("AUTOMOTO", List.of(new SampleCategory("Oleje i płyny", "tpl:automoto/p-1"), new SampleCategory("Filtry", "tpl:automoto/p-2"),
                     new SampleCategory("Hamulce", "tpl:automoto/p-4"), new SampleCategory("Wycieraczki", "tpl:automoto/p-6"),
                     new SampleCategory("Elektryka", "tpl:automoto/p-7"), new SampleCategory("Warsztat", "tpl:automoto/p-9"),
-                    new SampleCategory("Oświetlenie", "tpl:automoto/p-12")),
-            "NORDIVO", List.of(new SampleCategory("Fotele", "tpl:nordivo/p-fotel-chester"), new SampleCategory("Stoły i stoliki", "tpl:nordivo/p-stolik-orbit"),
+                    new SampleCategory("Oświetlenie", "tpl:automoto/p-12"))),
+            Map.entry("NORDIVO", List.of(new SampleCategory("Fotele", "tpl:nordivo/p-fotel-chester"), new SampleCategory("Stoły i stoliki", "tpl:nordivo/p-stolik-orbit"),
                     new SampleCategory("Komody i regały", "tpl:nordivo/p-komoda-rustic"), new SampleCategory("Sypialnia", "tpl:nordivo/p-lozko-aurora"),
                     new SampleCategory("Krzesła", "tpl:nordivo/p-krzeslo-maple"), new SampleCategory("Biurka", "tpl:nordivo/p-biurko-elmo"),
-                    new SampleCategory("Zestawy", "tpl:nordivo/p-zestaw-salon")));
+                    new SampleCategory("Zestawy", "tpl:nordivo/p-zestaw-salon"))));
 
     /**
      * Demo catalogue used by each template: several templates can share one (e.g. all fashion templates show the same
      * clothes). The catalogue is keyed by the template that owns its pictures.
      */
-    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO", "RYTM", "RYTM", "BABEL", "BABEL", "FALA", "FALA", "VOLTO", "VOLTO", "AUTOMOTO", "AUTOMOTO");
+    public static final Map<String, String> CATALOG_OF = Map.ofEntries(
+            Map.entry("VERRA", "VERRA"),
+            Map.entry("BAWILOO", "BAWILOO"),
+            Map.entry("VELMIRA", "VELMIRA"),
+            Map.entry("LULLORA", "LULLORA"),
+            Map.entry("NORDIVO", "NORDIVO"),
+            Map.entry("DISTRICTSTUDIO", "DISTRICTSTUDIO"),
+            Map.entry("RYTM", "RYTM"),
+            Map.entry("BABEL", "BABEL"),
+            Map.entry("FALA", "FALA"),
+            Map.entry("VOLTO", "VOLTO"),
+            Map.entry("AUTOMOTO", "AUTOMOTO"));
 
     /** Example products shown in a template's demo (its catalogue). */
     public static List<Sample> productsFor(String template) {
@@ -114,8 +126,13 @@ public class ThemeSamples {
 
     private static final String DESC = "Przykładowy produkt szablonu — zmień nazwę, opis, cenę i zdjęcia albo usuń go.";
 
-    public static final Map<String, List<Sample>> SAMPLES = Map.of(
-            "BAWILOO", List.of(
+    public static final Map<String, List<Sample>> SAMPLES = Map.ofEntries(
+            Map.entry("VERRA", List.of(
+                    new Sample("Legginsy Forma", "Odzież", 19900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-1", "Czarne legginsy z wysokim stanem."),
+                    new Sample("Top Line", "Odzież", 12900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-2", "Dopasowany top treningowy bez rękawów."),
+                    new Sample("Koszulka Core", "Odzież", 11900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-3", "Krótka koszulka z okrągłym dekoltem."),
+                    new Sample("Bluza Flow", "Odzież", 23900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-4", "Dopasowana bluza z zamkiem."))),
+            Map.entry("BAWILOO", List.of(
             toy("Pingwin Lotek", "Figurki", 1799, 2299L, "p-pingwin-lotek"),
             toy("Kotka Kokardka", "Figurki", 1499, 1979L, "p-kotka-kokardka"),
             toy("Dinozaur Gucio", "Figurki", 1799, 2399L, "p-dinozaur-gucio"),
@@ -131,8 +148,8 @@ public class ThemeSamples {
             toy("Kostka Odkrywca", "Puzzle i łamigłówki", 2999, 3999L, "p-zabawka-02"),
             toy("Piesek Tuptuś", "Zabawa na dworze", 2499, 3299L, "p-zabawka-03"),
             toy("Kaczuszka Klara", "Do kąpieli", 1699, 2199L, "p-zabawka-04"),
-            toy("Słonik Trąbuś", "Zabawa na dworze", 2299, 2999L, "p-zabawka-05")),
-            "VELMIRA", List.of(
+            toy("Słonik Trąbuś", "Zabawa na dworze", 2299, 2999L, "p-zabawka-05"))),
+            Map.entry("VELMIRA", List.of(
             new Sample("Nawilżające serum do twarzy", "Nawilżanie", 11900, null, List.of(), "tpl:velmira/p-serum",
                     "Lekka, aksamitna konsystencja · 30 ml\n" + DESC),
             new Sample("Delikatny żel oczyszczający", "Oczyszczanie", 6900, null, List.of(), "tpl:velmira/p-zel",
@@ -150,8 +167,8 @@ public class ThemeSamples {
             new Sample("Maska nawilżająca", "Nawilżanie", 8900, null, List.of(), "tpl:velmira/p-maska",
                     "Chwila dla skóry · 75 ml\n" + DESC),
             new Sample("Krem pod oczy", "Nawilżanie", 9500, null, List.of(), "tpl:velmira/p-krem-oczy",
-                    "Delikatna skóra wokół oczu · 15 ml\n" + DESC)),
-            "LULLORA", List.of(
+                    "Delikatna skóra wokół oczu · 15 ml\n" + DESC))),
+            Map.entry("LULLORA", List.of(
             baby("Balsam do ciała", "Pielęgnacja", 3990, null, "balm"),
             baby("Krem nawilżający", "Pielęgnacja", 4490, null, "cream"),
             baby("Szampon dla maluszka", "Kąpiel", 3290, 3990L, "shampoo"),
@@ -160,18 +177,18 @@ public class ThemeSamples {
             baby("Mleczko do ciała", "Kąpiel", 4290, null, "lotion"),
             baby("Miękki króliczek", "Zabawki", 6990, null, "bunny"),
             baby("Gryzak kolorowy", "Zabawki", 3590, null, "teether"),
-            baby("Miseczka z łyżeczką", "Karmienie", 5990, null, "bowl")),
-            "RYTM", List.of(
+            baby("Miseczka z łyżeczką", "Karmienie", 5990, null, "bowl"))),
+            Map.entry("RYTM", List.of(
                     new Sample("Whey Protein", "Odżywki", 11900, null, List.of(), "tpl:rytm/p-1", "Białko serwatkowe, 900 g."),
                     new Sample("Kreatyna", "Odżywki", 5900, null, List.of(), "tpl:rytm/p-2", "Monohydrat kreatyny, 300 g."),
                     new Sample("Elektrolity", "Odżywki", 4900, null, List.of(), "tpl:rytm/p-3", "Mieszanka elektrolitów, 250 g."),
-                    new Sample("Pre Workout", "Odżywki", 8900, null, List.of(), "tpl:rytm/p-4", "Mieszanka przedtreningowa, 300 g.")),
-            "BABEL", List.of(
+                    new Sample("Pre Workout", "Odżywki", 8900, null, List.of(), "tpl:rytm/p-4", "Mieszanka przedtreningowa, 300 g."))),
+            Map.entry("BABEL", List.of(
                     new Sample("Malina", "Lemoniady", 890, null, List.of(), "tpl:babel/p-1", "Malinowa lemoniada z delikatnymi bąbelkami. 330 ml."),
                     new Sample("Limonka", "Lemoniady", 890, null, List.of(), "tpl:babel/p-2", "Orzeźwiająca limonka z nutą mięty. 330 ml."),
                     new Sample("Pomarańcza", "Lemoniady", 890, null, List.of(), "tpl:babel/p-3", "Soczysta pomarańcza z odrobiną grejpfruta. 330 ml."),
-                    new Sample("Borówka", "Lemoniady", 890, null, List.of(), "tpl:babel/p-4", "Borówkowa lemoniada z cytryną. 330 ml.")),
-            "FALA", List.of(
+                    new Sample("Borówka", "Lemoniady", 890, null, List.of(), "tpl:babel/p-4", "Borówkowa lemoniada z cytryną. 330 ml."))),
+            Map.entry("FALA", List.of(
                     new Sample("Poranna Fala • 250 g", "Espresso", 4900, null, List.of(), "tpl:fala/p-1", "Mleczna czekolada, karmel i orzech laskowy. Średnio palone ziarna do ekspresu i kawiarki."),
                     new Sample("Mocny Przypływ • 250 g", "Espresso", 5500, null, List.of(), "tpl:fala/p-2", "Ciemniejsza mieszanka o nutach kakao i suszonej śliwki. Wyrazista także z mlekiem."),
                     new Sample("Etiopia Guji • 250 g", "Na przelew", 6900, null, List.of(), "tpl:fala/p-3", "Jaśmin, brzoskwinia i cytrusy. Jasno palona kawa ziarnista do drippera."),
@@ -179,8 +196,8 @@ public class ThemeSamples {
                     new Sample("Filiżanka Wiśnia • 90 ml", "Ceramika", 4500, null, List.of(), "tpl:fala/p-5", "Porcelanowa filiżanka ze spodkiem w głębokim odcieniu wiśni."),
                     new Sample("Dripper ceramiczny", "Ceramika", 8900, null, List.of(), "tpl:fala/p-6", "Żłobkowana ceramika do parzenia jednej lub dwóch filiżanek kawy."),
                     new Sample("Dzbanek do kawy • 500 ml", "Akcesoria", 7900, null, List.of(), "tpl:fala/p-7", "Szklany serwer z wygodnym uchwytem do podawania świeżego przelewu."),
-                    new Sample("Torba Fala", "Akcesoria", 3900, null, List.of(), "tpl:fala/p-8", "Bawełniana torba z długimi uchwytami i wiśniowym nadrukiem.")),
-            "VOLTO", List.of(
+                    new Sample("Torba Fala", "Akcesoria", 3900, null, List.of(), "tpl:fala/p-8", "Bawełniana torba z długimi uchwytami i wiśniowym nadrukiem."))),
+            Map.entry("VOLTO", List.of(
                     new Sample("Nova Pro 256 GB", "Smartfony", 329900, null, List.of(), "tpl:volto/p-1", "Niebieska obudowa i trzy obiektywy. 256 GB pamięci na zdjęcia i aplikacje."),
                     new Sample("AeroBook 14 • 16/512 GB", "Laptopy", 429900, null, List.of(), "tpl:volto/p-2", "Lekki laptop z 14-calowym ekranem, 16 GB RAM i dyskiem SSD 512 GB."),
                     new Sample("Wave ANC", "Słuchawki", 69900, null, List.of(), "tpl:volto/p-3", "Nauszne słuchawki z aktywnym tłumieniem hałasu i miękkimi poduszkami."),
@@ -188,8 +205,8 @@ public class ThemeSamples {
                     new Sample("Pad One Wireless", "Gaming", 24900, null, List.of(), "tpl:volto/p-5", "Bezprzewodowy kontroler z dwoma drążkami analogowymi."),
                     new Sample("Focus M50 + 35 mm", "Aparaty", 349900, null, List.of(), "tpl:volto/p-6", "Kompaktowy bezlusterkowiec z obiektywem 35 mm."),
                     new Sample("Pulse S 44 mm", "Smartwatche", 89900, null, List.of(), "tpl:volto/p-7", "Koperta 44 mm, czarny pasek i pomiar aktywności."),
-                    new Sample("Pods Mini", "Audio", 44900, null, List.of(), "tpl:volto/p-8", "Douszne słuchawki z kieszonkowym etui ładującym.")),
-            "AUTOMOTO", List.of(
+                    new Sample("Pods Mini", "Audio", 44900, null, List.of(), "tpl:volto/p-8", "Douszne słuchawki z kieszonkowym etui ładującym."))),
+            Map.entry("AUTOMOTO", List.of(
             auto("Olej silnikowy 5W-30, 5 l", "Oleje i płyny", 15990, 18990L, 1, "Przykładowy olej silnikowy. Dobierz normę i aprobatę do instrukcji pojazdu."),
             auto("Filtr oleju – wkład", "Filtry", 2490, null, 2, "Wkład filtracyjny. Wymiary i numer OE wymagają potwierdzenia."),
             auto("Filtr kabinowy", "Filtry", 4590, null, 3, "Filtr do układu wentylacji. Sprawdź dopasowanie do modelu pojazdu."),
@@ -201,8 +218,8 @@ public class ThemeSamples {
             auto("Kompresor samochodowy 12 V", "Warsztat", 13900, null, 9, "Przenośny kompresor do opon. Parametry i instrukcja wymagają uzupełnienia."),
             auto("Podnośnik hydrauliczny 2 t", "Warsztat", 19900, null, 10, "Podnośnik warsztatowy. Udźwig jest przykładowy; rzeczywiste parametry muszą pochodzić od producenta."),
             auto("Płyn do spryskiwaczy, 5 l", "Oleje i płyny", 1990, null, 11, "Płyn do spryskiwaczy. Temperatura stosowania zależy od rzeczywistego produktu."),
-            auto("Żarówki halogenowe H7 – para", "Oświetlenie", 3990, null, 12, "Para żarówek. Dobierz typ do reflektora i homologacji pojazdu.")),
-            "DISTRICTSTUDIO", List.of(
+            auto("Żarówki halogenowe H7 – para", "Oświetlenie", 3990, null, 12, "Para żarówek. Dobierz typ do reflektora i homologacji pojazdu."))),
+            Map.entry("DISTRICTSTUDIO", List.of(
             street("UTILITY PUFFER", "Kurtki", 64900, null, "S,M,L,XL", 1, "Pikowana kurtka z kapturem, wzór kamuflażowy."),
             street("CANVAS WORK JACKET", "Kurtki", 44900, null, "S,M,L,XL", 2, "Luźna kurtka robocza z naszywanymi kieszeniami."),
             street("GARAGE ZIP JACKET", "Kurtki", 47900, null, "S,M,L,XL", 3, "Krótka kurtka z zamkiem i kontrastowym kołnierzem."),
@@ -214,8 +231,8 @@ public class ThemeSamples {
             street("LOOSE DENIM", "Spodnie", 32900, null, "28,30,32,34,36", 9, "Jeansy o szerokich nogawkach z efektem sprania."),
             street("FIELD CARGO", "Spodnie", 34900, null, "28,30,32,34,36", 10, "Spodnie cargo z dużymi kieszeniami."),
             street("D LOGO CAP", "Czapki", 11900, null, "", 11, "Czapka z regulacją obwodu."),
-            street("UTILITY CROSSBODY", "Akcesoria", 18900, 22900L, "", 12, "Torba z regulowanym paskiem i kieszeniami.")),
-            "NORDIVO", List.of(
+            street("UTILITY CROSSBODY", "Akcesoria", 18900, 22900L, "", 12, "Torba z regulowanym paskiem i kieszeniami."))),
+            Map.entry("NORDIVO", List.of(
             furniture("Fotel Chester", "Fotele", 189900, null, "fotel-chester"),
             furniture("Stolik kawowy Orbit", "Stoły i stoliki", 84900, null, "stolik-orbit"),
             furniture("Biurko Elmo", "Biurka", 159900, null, "biurko-elmo"),
@@ -225,7 +242,7 @@ public class ThemeSamples {
             furniture("Łóżko Aurora", "Sypialnia", 299900, null, "lozko-aurora"),
             furniture("Krzesło Maple", "Krzesła", 37900, null, "krzeslo-maple"),
             furniture("Fotel Coastal", "Fotele", 99900, null, "fotel-coastal"),
-            furniture("Zestaw salonowy Nordic", "Zestawy", 399900, 459900L, "zestaw-salon")));
+            furniture("Zestaw salonowy Nordic", "Zestawy", 399900, 459900L, "zestaw-salon"))));
 
     /** Streetwear of District: sizes become the product's variants; photos from the template's demo package. */
     private static Sample street(String name, String category, long price, Long compareAt, String sizes, int image, String description) {
