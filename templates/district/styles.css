@@ -284,7 +284,7 @@ html{scroll-padding-top:95px}body{min-width:0}img{max-width:100%}a,button,input,
 .checkout-choice-text{display:grid;flex:1;font-size:14px}
 .checkout-muted{font-size:12px;color:var(--muted)}
 .checkout-price{font-weight:600;white-space:nowrap;font-size:14px}
-.checkout-pickup{display:grid;gap:12px;border:1px dashed var(--c-primary-2,#c1cab6);border-radius:14px;padding:15px}
+.checkout-pickup{display:grid;gap:12px;border:1px solid var(--c-primary-2,#c1cab6);border-radius:14px;padding:15px}
 .checkout-pickup-search{display:flex;gap:8px}
 .checkout-pickup-list{display:grid;gap:6px;max-height:16rem;overflow-y:auto}
 .checkout-pickup-list button{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--c-page,#ffffff);padding:8px 12px;text-align:left;font-size:13px}

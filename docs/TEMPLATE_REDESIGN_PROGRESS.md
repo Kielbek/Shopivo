@@ -204,3 +204,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Ocena pod nazwą produktu, przejście do rozwijanych opinii także z linku #opinie. Szczegóły, opis i dostawa z danych sklepu.
 - [x] Chromium z testowym API na 13 szerokościach 320–1920 px, 32 zrzuty pełnych stron. Sprawdzono zmianę ceny, niedostępny wariant, wybór bez osi, ulubione, ilość i dane wysyłane do koszyka. Odpowiedź koszyka była symulowana.
 - [x] Kontrakt motywów, storefront 161/161 i runtime 4/4.
+
+### Opinie z odpowiedzią i przegląd stanów pustych
+
+- [x] Osiem motywów, lokalny renderer z testowymi danymi. Trzy oceny, odpowiedź sklepu i 32 zrzuty. Test szerokości sekcji i otwierania z odnośnika przy cenie.
+- [x] Automatyczna kontrola 20 ścieżek na motyw przy 320, 390, 768 i 1440 px pod kątem przewijania i ramek. Nie obejmuje ręcznej oceny wszystkich stanów ani weryfikacji każdej strony za przekierowaniem. Zachowano motyw kuponu przy zastosowanym rabacie w Bawiloo.
+- [x] Kontrakt motywów, 161 testów storefront i 4 runtime.

@@ -1703,7 +1703,7 @@ body,#store,#pageView{background:var(--c-page,#fff);color:var(--ink)}
 .checkout-choice-text{display:grid;flex:1}
 .checkout-muted{font-size:.8125rem;color:#00000099}
 .checkout-price{font-weight:800;white-space:nowrap}
-.checkout-pickup{display:grid;gap:.75rem;border:1px dashed var(--c-line,#dfcbb5);border-radius:1rem;padding:1rem}
+.checkout-pickup{display:grid;gap:.75rem;border:1px solid var(--c-line,#dfcbb5);border-radius:1rem;padding:1rem}
 .checkout-pickup-search{display:flex;gap:.5rem}
 .checkout-pickup-list{display:grid;gap:.4rem;max-height:16rem;overflow-y:auto}
 .checkout-pickup-list button{width:100%;border:1px solid var(--c-line,#e7ddd0);border-radius:.75rem;background:#fff;padding:.5rem .75rem;text-align:left;font-size:.875rem}
