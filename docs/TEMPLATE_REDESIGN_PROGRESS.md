@@ -204,3 +204,56 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Ocena pod nazwą produktu, przejście do rozwijanych opinii także z linku #opinie. Szczegóły, opis i dostawa z danych sklepu.
 - [x] Chromium z testowym API na 13 szerokościach 320–1920 px, 32 zrzuty pełnych stron. Sprawdzono zmianę ceny, niedostępny wariant, wybór bez osi, ulubione, ilość i dane wysyłane do koszyka. Odpowiedź koszyka była symulowana.
 - [x] Kontrakt motywów, storefront 161/161 i runtime 4/4.
+
+### Opinie z odpowiedzią i przegląd stanów pustych
+
+- [x] Osiem motywów, lokalny renderer z testowymi danymi. Trzy oceny, odpowiedź sklepu i 32 zrzuty. Test szerokości sekcji i otwierania z odnośnika przy cenie.
+- [x] Automatyczna kontrola 20 ścieżek na motyw przy 320, 390, 768 i 1440 px pod kątem przewijania i ramek. Nie obejmuje ręcznej oceny wszystkich stanów ani weryfikacji każdej strony za przekierowaniem. Zachowano motyw kuponu przy zastosowanym rabacie w Bawiloo.
+- [x] Kontrakt motywów, 161 testów storefront i 4 runtime.
+
+### Studio — niezależne sekcje strony głównej
+
+- [x] AutoMoto, District, Fala i Volto. Oddzielne sekcje banera, kategorii, kolekcji i wpisów. Wspólny odczyt starych zapisów w Studio i rendererze. Gdy podział przekroczyłby 40 sekcji, pozostaje poprzedni układ.
+- [x] Testy modelu edytora 5/5, storefront 161/161, kontrola kontraktu. Chromium z lokalnym testowym API dla czterech motywów. Sprawdzono domyślną stronę, dawne ustawienia, kolejność i ukrywanie banera. Osiem zrzutów.
+- [ ] Publikacja na rzeczywistym koncie w Studio.
+
+### Bąbel — nowy motyw napojów
+- [x] Puszki WebP z przezroczystością na wspólnym malinowym tle. Cztery kolumny na komputerze i dwie na telefonie.
+
+- [x] Żółty baner i malinowa kolekcja jako odrębne sekcje Studio. Grafika WebP, cztery zdjęcia smaków, font Fredoka, miniatury galerii oraz katalog demonstracyjny.
+- [x] Lokalne dane testowe. Sprawdzone przejście z banera do katalogu i produktu, licznik oraz ulubione. Kontrola poziomego przewijania na 13 szerokościach. Storefront 163/163, rejestr i pakiety backendu 5/5.
+- [ ] Pełny audyt pozostałych widoków, publikacja w Studio i zakup z rzeczywistym backendem.
+- [x] Bąbel — newsletter z falą, własnym SVG, walidacją i grafiką ze Studio. Wspólny promień kontrolek. Lokalnie sprawdzono stronę główną, katalog i produkt na 13 szerokościach oraz koszyk, konto i checkout na 320, 390, 768 i 1440 px. Sprawdzono komunikat pustego formularza bez wysyłania zapisu.
+
+### RYTM — odżywki sportowe
+
+- [x] Osobny motyw w rejestrze, Studio i galerii. Dwa banery WebP, sekcja produktów i newsletter. Cztery przykładowe produkty.
+- [x] Chromium z testowym API. Strona główna, katalog i produkt na 13 szerokościach. Zmiana ilości, ulubione, walidacja newslettera. Koszyk, konto i zamówienie na 320, 390, 768 i 1440 px.
+- [ ] Pełny audyt pozostałych stron, edycja i publikacja w Studio oraz zakup z rzeczywistym backendem.
+
+### VERRA — moda sportowa
+
+- [x] Osobny motyw w rejestrze, galerii i Studio. Baner i karuzela jako niezależne sekcje. Cztery przykładowe produkty z rozmiarami XS–XL.
+- [x] Testowe API i Chromium. Strona główna, katalog i produkt na 13 szerokościach. Sprawdzono karuzelę, wyszukiwanie, rozmiar, ilość, ulubione i walidację newslettera. Koszyk, konto i checkout na 320, 390, 768 i 1440 px.
+- [ ] Pełny audyt pozostałych stron, publikacja w Studio i zakup z rzeczywistym backendem.
+
+### Lunea — bielizna
+
+- [x] Osobny motyw w rejestrze, Studio i galerii. Katalog z nawigacją kategorii, zdjęcia kampanii i 8 produktów demonstracyjnych z rozmiarami. Galeria pięciu ujęć dla pierwszego produktu.
+- [x] Chromium z lokalnym testowym API. Strona główna, katalog i produkt na 13 szerokościach. Powiększenie, zmiana zdjęcia i rozmiaru, ilość, ulubione i walidacja newslettera. Koszyk, konto i checkout na 320, 390, 768 i 1440 px.
+- [ ] Pełny audyt pozostałych stron, publikacja w Studio i zakup z rzeczywistym backendem.
+
+### Newslettery — 12 motywów
+- [x] Wspólny formularz i układy dopasowane do motywów. Zachowane pola Studio, grafiki, link do polityki prywatności i CAPTCHA.
+- [x] Chromium z testowym API, 320, 390, 768, 1024 i 1440 px. Sprawdzono szerokość i komunikat po pustym zgłoszeniu we wszystkich motywach. 169 testów storefrontu i kontrola kontraktu.
+- [ ] Zapis i potwierdzenie e-mail w środowisku z działającą pocztą.
+
+### Maison — moda klasyczna
+- [x] Osobny motyw, rejestr, dane demonstracyjne, podglądy, baner i kolekcja jako odrębne sekcje. Zdjęcia z cieniem okna.
+- [x] Renderer na danych testowych, Chromium. Strona główna, katalog i produkt na 13 szerokościach 320–1920 px. Zmiana ilości, ulubione i walidacja newslettera. Koszyk, konto i checkout na 320, 390, 768 i 1440 px.
+- [ ] Publikacja w Studio, rzeczywiste zamówienie, pozostałe widoki i stany.
+
+### Sekcja odliczania do premiery
+- [x] Oprawa sekcji w 13 motywach, data produktu i edytowalne opisy.
+- [x] Chromium na danych testowych przy 320, 390, 768, 1024 i 1440 px. Zrzuty przy 390 i 1440 px. 171 testów storefrontu.
+- [ ] Publikacja sekcji w Studio na rzeczywistym sklepie.

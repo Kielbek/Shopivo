@@ -1,0 +1,66 @@
+<section class="sport-hero">
+  <div class="sport-inner">
+    <div class="sport-copy">
+      {% if section.settings.kicker != blank %}<p{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
+      <h1{{ section | edit: 'title' }}>{{ section.settings.title | lines }}</h1>
+      {% if section.settings.text != blank %}<p{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
+      {% if section.settings.cta_url != blank and section.settings.cta != blank %}
+      <a href="{{ section.settings.cta_url | link }}"{{ section | edit: 'cta' }}>{{ section.settings.cta }} <span aria-hidden="true">→</span></a>
+      {% endif %}
+    </div>
+    {% assign photo = section.settings.image %}
+    {% if photo %}<img src="{{ photo | image_url: 'w1200' }}" {% if photo.srcset %}srcset="{{ photo.srcset }}" sizes="(max-width:740px) 96vw, 56vw"{% endif %} alt="{{ section.settings.image_alt }}" fetchpriority="high"{{ section | edit: 'image' }}>{% endif %}
+  </div>
+</section>
+{% schema %}
+{
+  "name": "Baner główny",
+  "settings": [
+    {
+      "id": "kicker",
+      "type": "text",
+      "label": "Nadtytuł",
+      "default": "",
+      "max": 40
+    },
+    {
+      "id": "title",
+      "type": "textarea",
+      "label": "Tytuł banera",
+      "default": "Kolekcja Forma",
+      "max": 80
+    },
+    {
+      "id": "text",
+      "type": "textarea",
+      "label": "Opis",
+      "default": "Miękkie dzianiny i dopasowane kroje. Odkryj nową kolekcję na trening i po nim.",
+      "max": 180
+    },
+    {
+      "id": "image",
+      "type": "image",
+      "label": "Zdjęcie główne",
+      "default": "asset:hero.webp"
+    },
+    {
+      "id": "image_alt",
+      "type": "text",
+      "label": "Opis zdjęcia",
+      "default": "Biegaczka w grafitowym topie z kolekcji Forma po treningu"
+    },
+    {
+      "id": "cta",
+      "type": "text",
+      "label": "Przycisk",
+      "default": "Zobacz produkty"
+    },
+    {
+      "id": "cta_url",
+      "type": "url",
+      "label": "Adres przycisku",
+      "default": "/produkty"
+    }
+  ]
+}
+{% endschema %}

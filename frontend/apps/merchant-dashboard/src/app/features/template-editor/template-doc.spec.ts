@@ -80,3 +80,23 @@ describe('template document', () => {
     expect(h.canRedo).toBe(false);
   });
 });
+
+it('splits saved home settings and keeps hero and products independent after saving', () => {
+  const order = ['hero', 'categories', 'products', 'journal'];
+  const defaults = { index: { order, sections: Object.fromEntries(order.map(id => [id, { type: 'home-' + id, settings: {} }])) } };
+  const draft = { pages: { index: { order: ['original', 'original-products'], sections: {
+    original: { type: 'district-index', settings: { title: 'Kawa', heading: 'Nowości', products: { count: 8 }, journal: 'Blog' },
+      schedule: { from: '2026-01-01T10:00' }, colors: { primary: '#abcdef' } },
+    'original-products': { type: 'newsletter', settings: {} },
+  } } } };
+  const { index } = fullDocs(defaults, draft);
+  expect(index.sections['original'].settings).toEqual({ title: 'Kawa' });
+  expect(index.sections['original-products-2'].settings).toEqual({ heading: 'Nowości', products: { count: 8 } });
+  expect(index.sections['original-products-2'].schedule).toEqual(draft.pages.index.sections.original.schedule);
+  const edited = move(toggleHidden(index, 'original'), 'original-products-2', 0);
+  expect(edited.order[0]).toBe('original-products-2');
+  expect(edited.sections['original'].disabled).toBe(true);
+  expect(edited.sections['original-products-2'].disabled).toBeFalsy();
+  expect(fullDocs(defaults, storeDoc({ index: edited }, new Set(['index'])))['index']).toEqual(edited);
+  expect(draft.pages.index.sections.original.type).toBe('district-index');
+});

@@ -1,0 +1,6 @@
+<div class="am-empty">
+{% render 'list-art', icon: icon %}
+{%- if title != blank %}<h2 class="am-empty__title">{{ title }}</h2>{% endif %}
+<p class="am-empty__text empty">{{ text }}</p>
+{%- if label != '' %}<a class="pill" href="{{ link | default: '/produkty' }}">{{ label | default: 'Zobacz produkty' }}</a>{% endif %}
+</div>

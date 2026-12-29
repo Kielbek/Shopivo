@@ -1,0 +1,55 @@
+<section class="district-home-grid home-part">
+{% assign photo = section.settings.campaign %}
+{% if photo %}
+<div class="district-cover">
+  <img src="{{ photo | image_url: 'w1200' }}" alt="{{ section.settings.alt }}"
+    {% if photo.srcset %}srcset="{{ photo.srcset }}" sizes="100vw"{% endif %}
+    fetchpriority="high"{{ section | edit: 'campaign' }}>
+  <div>
+    {% if section.settings.headline != blank %}<p{{ section | edit: 'headline' }}>{{ section.settings.headline }}</p>{% endif %}
+    {% if section.settings.label != blank and section.settings.destination != blank %}
+      <a href="{{ section.settings.destination | link }}"{{ section | edit: 'label' }}>{{ section.settings.label }} <span aria-hidden="true">↗</span></a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+</section>
+{% schema %}
+{
+  "name": "Baner główny",
+  "settings": [
+    {
+      "type": "image",
+      "id": "campaign",
+      "label": "Zdjęcie otwierające"
+    },
+    {
+      "type": "text",
+      "id": "alt",
+      "label": "Opis zdjęcia",
+      "default": "",
+      "max": 160
+    },
+    {
+      "type": "text",
+      "id": "headline",
+      "label": "Hasło kampanii",
+      "default": "",
+      "max": 65
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Tekst odnośnika",
+      "default": "Zobacz kolekcję",
+      "max": 45
+    },
+    {
+      "type": "url",
+      "id": "destination",
+      "label": "Link kampanii",
+      "default": "/produkty"
+    }
+  ]
+}
+{% endschema %}

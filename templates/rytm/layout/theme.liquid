@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+{{ content_for_header }}
+</head>
+<body class="district-view-{{ page_type }}">
+<a class="studio-skip" href="#studio-main">Przejdź do treści</a>
+{% unless page_type == 'auth' %}<div class="studio-header-wrap">{{ header_group }}</div>{% endunless %}
+<div class="shell">
+{%- if page_type == 'index' -%}
+<main id="studio-main" tabindex="-1"><div id="homeView">
+{{ content_for_layout }}
+</div>
+{%- else -%}
+<main id="studio-main" tabindex="-1"><div id="otherView">
+<div class="page" id="page">
+{{ content_for_layout }}
+</div>
+</div>
+{%- endif -%}
+</main>
+{% unless page_type == 'auth' %}{{ footer_group }}{% endunless %}
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden data-shop-toast></div>
+{{ content_for_footer }}
+</body>
+</html>

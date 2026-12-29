@@ -1,13 +1,16 @@
 {
   "sections": {
-    "district": {
-      "type": "district-index",
+    "drop": {
+      "type": "countdown",
+      "settings": {}
+    },
+    "categories": {
+      "type": "home-categories",
+      "settings": {}
+    },
+    "hero": {
+      "type": "home-hero",
       "settings": {
-        "heading": "Kolekcja",
-        "products": {
-          "source": "newest",
-          "count": 12
-        },
         "campaign": "asset:lookbook.webp",
         "alt": "Kurtki z denimu i sztruksu w odcieniach grafitu i karmelu",
         "headline": "Miejski krój",
@@ -15,13 +18,26 @@
         "destination": "/produkty"
       }
     },
-    "drop": {
-      "type": "countdown",
+    "products": {
+      "type": "home-products",
+      "settings": {
+        "heading": "Kolekcja",
+        "products": {
+          "source": "newest",
+          "count": 12
+        }
+      }
+    },
+    "journal": {
+      "type": "home-journal",
       "settings": {}
     }
   },
   "order": [
-    "district",
+    "categories",
+    "hero",
+    "products",
+    "journal",
     "drop"
   ]
 }

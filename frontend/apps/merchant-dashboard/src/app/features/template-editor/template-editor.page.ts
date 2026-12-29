@@ -694,7 +694,7 @@ export class TemplateEditorPage {
   /** Where "Dodaj sekcję" adds: the page, or (shared sections only) the header or footer. */
   protected readonly addTo = signal<string>('page');
   protected readonly addable = computed(() => Object.values(this.schemas())
-    .filter((s) => !isFixed(s.type) && (this.addTo() === 'page' || s.shared)).sort((a, b) => a.name.localeCompare(b.name, 'pl')));
+    .filter((s) => s.type !== 'district-index' && !isFixed(s.type) && (this.addTo() === 'page' || s.shared)).sort((a, b) => a.name.localeCompare(b.name, 'pl')));
   protected readonly sectionQuery = signal('');
   protected readonly addableShown = computed(() => {
     const q = this.sectionQuery().trim().toLowerCase();

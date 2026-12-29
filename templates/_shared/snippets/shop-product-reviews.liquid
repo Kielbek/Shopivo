@@ -6,14 +6,16 @@
 {%- if r.count > 0 -%}
 <div class="shop-reviews__layout">
 <div class="shop-reviews__summary">
+<div>
 <p class="shop-reviews__average"><b>{{ r.average | replace: '.', ',' }}</b><span>/ 5</span></p>
 <span class="shop-stars shop-stars--lg" style="--shop-rating:{{ r.average }}" aria-hidden="true"></span>
-<p class="shop-reviews__based">Na podstawie {{ r.count }} {% if r.count == 1 %}opinii{% else %}opinii{% endif %} klientów, którzy kupili ten produkt</p>
+</div>
 <ul class="shop-reviews__bars">
 {%- for d in r.distribution -%}
 <li><span>{{ d.stars }} ★</span><span class="shop-reviews__bar"><i style="width:{{ d.percent }}%"></i></span><span>{{ d.count }}</span></li>
 {%- endfor -%}
 </ul>
+<p class="shop-reviews__based">Na podstawie {{ r.count }} {% if r.count == 1 %}opinii{% else %}opinii{% endif %} klientów, którzy kupili ten produkt</p>
 </div>
 <div class="shop-reviews__list">
 {%- for item in r.items -%}

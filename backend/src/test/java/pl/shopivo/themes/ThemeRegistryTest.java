@@ -8,7 +8,7 @@ class ThemeRegistryTest {
 
     @Test
     void onlyTemplatePackagesAreOfferedAndRetiredCodesMapToOne() {
-        assertThat(ThemeRegistry.PRESETS).extracting(ThemeRegistry.Preset::code).containsExactly("BAWILOO", "VELMIRA", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "FALA", "VOLTO", "AUTOMOTO");
+        assertThat(ThemeRegistry.PRESETS).extracting(ThemeRegistry.Preset::code).containsExactly("BAWILOO", "VELMIRA", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "LUNEA", "MAISON", "VERRA", "RYTM", "BABEL", "FALA", "VOLTO", "AUTOMOTO");
         assertThat(ThemeRegistry.preset(ThemeRegistry.DEFAULT_CODE)).isPresent();
         assertThat(ThemeRegistry.current("HOME")).isEqualTo("NORDIVO");
         assertThat(ThemeRegistry.current("BEAUTY")).isEqualTo("VELMIRA");
@@ -19,5 +19,16 @@ class ThemeRegistryTest {
         assertThat(ThemeRegistry.current(null)).isEqualTo(ThemeRegistry.DEFAULT_CODE);
         assertThat(ThemeRegistry.current("LULLORA")).isEqualTo("LULLORA");
         for (String successor : ThemeRegistry.RETIRED.values()) assertThat(ThemeRegistry.preset(successor)).as(successor).isPresent();
+    }
+
+    @Test
+    void luneaGalleryResolvesAllPhotosInDisplayOrder() {
+        var samples = ThemeSamples.productsFor("LUNEA");
+        assertThat(samples).hasSize(8);
+        var gallery = samples.getFirst().gallery();
+        assertThat(gallery).hasSize(5).doesNotHaveDuplicates();
+        assertThat(gallery.getFirst()).isEqualTo(samples.getFirst().image());
+        for (String photo : gallery) assertThat(ThemeAssets.find(photo)).isPresent();
+        assertThat(samples.getLast().gallery()).containsExactly(samples.getLast().image());
     }
 }

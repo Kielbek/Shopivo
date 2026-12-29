@@ -1,0 +1,26 @@
+<section class="am-shop-home home-part">
+  {% if shop.categories.size > 0 %}
+    <div class="am-heading"><h2{{ section | edit: 'categories' }}>{{ section.settings.categories }}</h2><a href="/produkty">Cały katalog →</a></div>
+    <nav class="am-departments" aria-label="Kategorie produktów">
+      {% for c in shop.categories limit: 6 %}
+        <a href="{{ c.url }}">
+          {% if c.image %}<img src="{{ c.image.w400 }}" alt="" loading="lazy" width="56" height="56">{% endif %}
+          {{ c.name }}
+        </a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+</section>
+{% schema %}
+{
+  "name": "Kategorie produktów",
+  "settings": [
+    {
+      "id": "categories",
+      "type": "text",
+      "label": "Nagłówek kategorii",
+      "default": "Popularne kategorie"
+    }
+  ]
+}
+{% endschema %}

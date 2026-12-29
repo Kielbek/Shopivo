@@ -1,0 +1,49 @@
+/* BABEL — independent storefront components. Data attributes are the Shop runtime contract. */
+.shop-faq,.shop-contact-page{--shop-ink:var(--c-text,#172437);--shop-accent:var(--c-primary,#bf4b0d);--shop-on-accent:#fff;--shop-bg:var(--c-surface,#ffdf68);--shop-radius:var(--studio-radius);width:min(100%,var(--shop-max,1200px));padding-inline:clamp(16px,3vw,32px);overflow-wrap:anywhere}
+.shop-contact-page--bare{padding-inline:0}
+.shop-faq__hero,.shop-faq__contact,.shop-contact-page__form{min-width:0}
+.shop-faq__search,.shop-faq__topics a,.shop-faq__contact,.shop-blog-filters a,.shop-article__tags a,.shop-google{border-radius:var(--studio-radius)}
+.shop-faq__item summary{font-weight:700}
+.shop-faq__icon{border-radius:var(--studio-radius)}
+.shop-posts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shop-post__cover{aspect-ratio:16/9;border-radius:var(--studio-radius);background:var(--c-surface,#ffdf68)}
+.shop-blog-filters a[aria-current],.shop-option__value input:checked+.shop-option__text{background:var(--c-primary,#bf4b0d);border-color:var(--c-primary,#bf4b0d);color:#fff}
+.shop-blog-empty,.shop-article__cover img{border-radius:var(--studio-radius)}
+.shop-post__category,.shop-article__category{color:var(--c-text,#172437)}
+.shop-post__title{font-weight:700}
+.shop-option__text,.shop-discount__input,.shop-discount__apply,.shop-discount__applied{border-radius:var(--studio-radius)}
+.shop-google{border-color:var(--c-line,#ddd);font-weight:700}
+.shop-release-badge{border-radius:var(--studio-radius);background:var(--c-primary,#bf4b0d);color:#fff;white-space:normal}
+.shop-discount__row{min-width:0}
+.shop-discount__label,.shop-discount__tag,.shop-post__title,.shop-faq__group-title{overflow-wrap:anywhere}
+.shop-faq [hidden],.shop-promo-note [hidden],.shop-release [hidden]{display:none!important}
+.shop-post{border:1px solid var(--c-line,#ded6cd);background:var(--c-page,#fff)}.shop-post__body{padding:10px 18px 20px}.shop-contact-page__info{background:var(--c-surface,#ffdf68);padding:24px;border-left:4px solid var(--c-primary,#bf4b0d)}.shop-promo-note .shop-promo-note__name{border-radius:var(--studio-radius);letter-spacing:.08em;background:var(--c-primary,#bf4b0d);color:#fff}.shop-discount .shop-discount__applied{border-radius:var(--studio-radius)}
+@media(max-width:960px){.shop-posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.shop-contact-page__layout{grid-template-columns:minmax(0,1fr)}.shop-faq__topics{max-width:100%}}
+@media(max-width:640px){.shop-posts,.shop-posts--lead>.shop-post:first-child{grid-template-columns:minmax(0,1fr)}.shop-faq,.shop-contact-page{padding-inline:12px}.shop-faq__hero,.shop-contact-page__info,.shop-contact-page__form{padding-inline:16px}.shop-discount__row{flex-wrap:wrap!important}.shop-discount__input{min-width:0!important}.shop-discount__apply{flex:1 0 auto!important}}
+@media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
+
+:root{--shop-platform-radius:4px}
+
+/* Accessible newsletter eyebrow on the tinted panel. */
+#newsletter .kicker{color:color-mix(in srgb,var(--c-primary,#bf4b0d) 78%,var(--c-text,#172437))}
+/* Premiera, powiadomienia magazynowe i rabaty */
+.am-detail .shop-release__box,.am-detail .shop-notify:not(.is-partial){
+  padding:clamp(16px,2vw,24px);background:var(--c-surface);border:0;
+  border-inline-start:3px solid var(--c-primary);border-radius:var(--am-radius)
+}
+.shop-release__box p.shop-release__eyebrow,.am-detail .shop-promo-note__name{
+  padding:0;background:none;color:var(--c-primary);font-size:12px;letter-spacing:.07em;font-weight:750
+}
+.am-detail .shop-release__date,.am-detail .shop-notify__title{font-weight:700;font-size:19px;letter-spacing:-.02em}
+.am-detail .shop-release__timer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:0;margin-block:8px}
+.am-detail .shop-release__unit{min-width:0;padding:4px 0;background:none;border:0;border-radius:0}
+.am-detail .shop-release__unit+.shop-release__unit{border-inline-start:1px solid var(--c-line)}
+.am-detail .shop-release__unit b{font-size:clamp(19px,2.4vw,32px);font-weight:700}
+.am-detail .shop-notify__row{gap:10px}
+.am-detail .shop-notify :is(select,input[type=email],button){min-height:48px;border-radius:var(--am-radius);font-size:16px}
+.am-detail .shop-notify__submit{flex:1 0 auto}
+.am-detail .shop-notify__more summary{padding-block:12px;color:var(--c-text)}
+.shop-discount .shop-discount__applied{border-radius:var(--am-radius);background:var(--c-surface);border:1px solid var(--c-line)}
+.shop-discount .shop-discount__tag{background:var(--c-accent);color:var(--c-page);letter-spacing:.04em;font-weight:650}
+.shop-discount-line{color:var(--c-primary)}

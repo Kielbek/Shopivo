@@ -1,4 +1,4 @@
-import { TemplatePageDoc, TemplateSectionDoc, TemplateSectionSchema, TemplateStoreDoc } from '@shopivo/shared-models';
+import { splitHomeSections, TemplatePageDoc, TemplateSectionDoc, TemplateSectionSchema, TemplateStoreDoc } from '@shopivo/shared-models';
 
 /**
  * Pure operations on a store's template document (engine v2). The editor keeps every page and group as a full
@@ -29,7 +29,7 @@ export function fullDocs(defaults: Record<string, TemplatePageDoc>, draft: Templ
   const out: Docs = {};
   for (const [key, doc] of Object.entries(defaults)) {
     const own = (GROUPS as readonly string[]).includes(key) ? draft.groups?.[key as 'header' | 'footer'] : draft.pages?.[key];
-    out[key] = orderedSections(clone(own ?? doc));
+    out[key] = orderedSections(clone(key === 'index' && own ? splitHomeSections(own, doc) : own ?? doc));
   }
   return out;
 }

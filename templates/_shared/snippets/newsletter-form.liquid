@@ -1,0 +1,12 @@
+<form class="letter-form" data-shop-newsletter novalidate>
+  <div class="letter-entry">
+    <input type="email" name="email" aria-label="Adres e-mail" placeholder="Twój adres e-mail" autocomplete="email" required maxlength="254">
+    <button type="submit"{{ section | edit: 'button' }}>{{ section.settings.button | default: 'Zapisz się' }}</button>
+  </div>
+  <label class="letter-agree">
+    <input type="checkbox" name="consent" required>
+    <span>Chcę otrzymywać newsletter {{ shop.name }}. Znam <a href="{{ 'legal:PRIVACY' | link }}">politykę prywatności</a>.</span>
+  </label>
+  {% if shop.captcha_site_key %}<div data-shop-captcha="{{ shop.captcha_site_key }}"></div>{% endif %}
+  <p role="status" aria-live="polite" data-shop-status></p>
+</form>

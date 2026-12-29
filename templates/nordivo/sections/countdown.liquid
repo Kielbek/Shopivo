@@ -15,7 +15,7 @@
 {%- assign alt = section.settings.image_alt | default: p.name -%}
 <section class="nd-drop" aria-labelledby="cd-{{ section.id }}"{% if t %} data-shop-countdown="{{ t.iso }}" data-after="{{ section.settings.after }}"{% endif %}>
 <div class="nd-drop__inner">
-<div class="nd-drop__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy"{{ section | edit: 'image' }}>{%- else %}<div class="nd-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
+<div class="nd-drop__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>{%- else %}<div class="nd-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
 <div class="nd-drop__copy">
 {%- if section.settings.eyebrow != blank %}<p class="nd-drop__kicker"{{ section | edit: 'eyebrow' }}>{{ section.settings.eyebrow }}</p>{% endif %}
 <div data-shop-countdown-live{% if ended %} hidden{% endif %}>
@@ -23,7 +23,7 @@
 {%- if section.settings.text != blank %}<p class="nd-drop__text"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
 {%- if t %}
 <ol class="nd-drop__timer" role="timer" aria-label="Pozostało do {{ t.label }}"><li class="nd-drop__unit"><b data-unit="d">{{ t.remaining.d }}</b><span>Dni</span></li><li class="nd-drop__unit"><b data-unit="h">{{ t.remaining.h }}</b><span>Godzin</span></li><li class="nd-drop__unit"><b data-unit="m">{{ t.remaining.m }}</b><span>Minut</span></li><li class="nd-drop__unit"><b data-unit="s">{{ t.remaining.s }}</b><span>Sekund</span></li></ol>
-<p class="nd-drop__date">Premiera: {{ t.label }}</p>
+<p class="nd-drop__date">Premiera: <time datetime="{{ t.iso }}">{{ t.label }}</time></p>
 {%- endif %}
 </div>
 <div data-shop-countdown-ended{% unless ended %} hidden{% endunless %}>
@@ -68,7 +68,7 @@
       "id": "text",
       "type": "textarea",
       "label": "Tekst",
-      "default": "Pierwsza seria trafi do sprzedaży dokładnie o czasie — zapisz datę.",
+      "default": "",
       "max": 300
     },
     {

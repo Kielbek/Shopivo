@@ -1,0 +1,39 @@
+<section id="newsletter" class="letter-band letter-babel letter-solid letter-center" aria-labelledby="letter-{{ section.id }}">
+  <div class="letter-inner">
+    <div class="letter-content">
+      <div class="letter-art">{% if section.settings.illustration or section.settings.original_art %}
+  {% render 'newsletter-art', section: section %}
+{% elsif section.settings.show_illustration %}
+  <svg class="shop-letter"{{ section | edit: 'illustration' }} viewBox="0 0 132 94" aria-hidden="true" fill="var(--c-tint)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-10 66 50)">
+      <rect x="26" y="23" width="80" height="58" rx="10"/>
+      <path d="M30 77 66 48 102 77M28 27 60 54Q66 59 72 54L104 27" fill="var(--c-page)"/>
+      <circle cx="66" cy="54" r="10"/><path d="M62 53q0-3 3-3"/>
+    </g>
+    <circle cx="12" cy="42" r="6"/><circle cx="28" cy="15" r="4"/><circle cx="117" cy="9" r="6"/><circle cx="122" cy="47" r="4"/>
+  </svg>
+{% endif %}</div>
+      <div class="letter-copy">
+        {% if section.settings.kicker != blank %}<p class="letter-kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
+        <h2 id="letter-{{ section.id }}"><span{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</span></h2>
+        {% if section.settings.text != blank %}<p class="letter-description"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
+      </div>
+    </div>
+    {% render 'newsletter-form', section: section %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Newsletter",
+  "settings": [
+    { "id": "illustration", "type": "image", "label": "Własna grafika newslettera", "info": "Zastępuje ilustrację motywu. Zalecane proporcje 5:4." },
+    { "id": "original_art", "type": "checkbox", "label": "Użyj oryginalnej ilustracji motywu zamiast koperty", "default": false },
+    { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
+    { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Listy od nas", "max": 40 },
+    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Co nowego w puszce?", "max": 80 },
+    { "id": "text", "type": "textarea", "label": "Opis", "default": "Nowe smaki i promocje prosto do Twojej skrzynki.", "max": 240 },
+    { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Zapisz się", "max": 30 }
+  ]
+}
+{% endschema %}

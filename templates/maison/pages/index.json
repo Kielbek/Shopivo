@@ -1,0 +1,21 @@
+{
+  "sections": {
+    "hero": {
+      "type": "home-hero",
+      "settings": {}
+    },
+    "products": {
+      "type": "home-products",
+      "settings": {
+        "products": {
+          "source": "newest",
+          "count": 8
+        }
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "products"
+  ]
+}

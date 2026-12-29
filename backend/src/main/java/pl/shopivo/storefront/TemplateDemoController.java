@@ -91,14 +91,20 @@ class TemplateDemoController {
                 variants.add(new PublicCatalog.PublicVariant(id(code, "variant", s.name(), size), size.isEmpty() ? Map.of() : Map.of("Rozmiar", size),
                         size.isEmpty() ? s.name() : size, null, s.priceMinor(), s.compareAtMinor(), null, true, false));
             }
-            Map<String, String> urls = ThemeAssets.find(s.image()).map(ThemeAssets.Asset::urls).orElse(Map.of());
-            var image = new Media.ImageView(id(code, "image", s.name()), s.name(), 1200, 1200, 0, urls, null);
+            List<Media.ImageView> photos = new ArrayList<>();
+            for (String ref : s.gallery()) {
+                var urls = ThemeAssets.find(ref).map(ThemeAssets.Asset::urls).orElse(Map.of());
+                if (urls.isEmpty()) continue;
+                UUID photoId = photos.isEmpty() ? id(code, "image", s.name()) : id(code, "image", s.name(), ref);
+                photos.add(new Media.ImageView(photoId, s.name(), "LUNEA".equals(code) ? 960 : 1200, 1200,
+                        photos.size(), urls, null));
+            }
             var cat = cats.get(s.category());
             int nl = s.description().indexOf('\n');
             String text = nl > 0 ? s.description().substring(0, nl + 1) + DEMO_TEXT : DEMO_TEXT;
             products.add(new PublicCatalog.PublicProduct(pid, slug(s.name()), s.name(), text, null, ProductType.PHYSICAL, 2300, "PLN",
                     s.sizes().isEmpty() ? List.of() : List.of(new CatalogViews.OptionView("Rozmiar", s.sizes())), variants,
-                    urls.isEmpty() ? List.of() : List.of(image), List.of(new PublicCatalog.Crumb(cat.name(), cat.slug())), null, null, Instant.EPOCH, null, null));
+                    List.copyOf(photos), List.of(new PublicCatalog.Crumb(cat.name(), cat.slug())), null, null, Instant.EPOCH, null, null));
             categoryOf.put(pid, s.category());
         }
         return new Demo(new Themes.ThemeConfig(code), preset.name(), List.copyOf(cats.values()), List.copyOf(products),

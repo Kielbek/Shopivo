@@ -1,0 +1,91 @@
+{%- assign logo_name = section.settings.logo_text | default: shop.name -%}
+<header class="am-shop-header">
+{% if section.settings.notice != blank %}<div class="v-strip"{{ section | edit: 'notice' }}>{{ section.settings.notice }}</div>{% endif %}
+<div class="fc-nav">
+  <details class="am-shop-menu">
+    <summary aria-label="Menu">{% render 'icon', name: 'menu', px: 24 %}<span>Sklep</span></summary>
+    <nav>
+      <form action="/szukaj" role="search"><input class="field" name="q" type="search" required maxlength="100" placeholder="Szukaj produktów" aria-label="Szukaj produktów"><button aria-label="Szukaj">{% render 'icon', name: 'search' %}</button></form>
+      <a href="/produkty">Wszystkie produkty</a>
+      {% if section.settings.menu_source == 'links' %}{% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}{% else %}{% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% endfor %}{% endif %}
+      {% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
+      <a href="/kontakt">Kontakt</a>
+      {% if shop.accounts_enabled %}<a href="/konto">Moje konto</a>{% endif %}
+    </nav>
+  </details>
+  <div class="v-links"><a class="fc-link" href="/produkty">{{ section.settings.tagline }}</a><a class="fc-link" href="/produkty?promocje=tak">Wyprzedaż</a></div>
+  <a class="fc-brand" href="/"{{ section | edit: 'logo_text' }}>{% if section.settings.logo %}<img src="{{ section.settings.logo | image_url: 'w400' }}" alt="{{ logo_name }}"{{ section | edit: 'logo' }}>{% else %}{{ logo_name }}{% endif %}</a>
+  <div class="fc-tools">
+    <form class="v-search" action="/szukaj" role="search"><button aria-label="Szukaj">{% render 'icon', name: 'search', px: 18 %}</button><input type="search" name="q" required placeholder="Czego szukasz?" aria-label="Szukaj produktów"></form>
+    {% if shop.accounts_enabled %}<a class="fc-account" href="/konto" aria-label="Moje konto">{% render 'icon', name: 'user', px: 22 %}</a>{% endif %}
+    <a href="/ulubione" aria-label="Ulubione">{% render 'icon', name: 'heart', px: 22 %}<b data-shop-fav-count data-count="0">0</b></a>
+    <a href="/koszyk" aria-label="Koszyk">{% render 'icon', name: 'bag', px: 24 %}<b data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</b></a>
+  </div>
+</div>
+</header>
+{% schema %}
+{
+  "name": "Nagłówek",
+  "settings": [
+    {"id":"notice","type":"text","label":"Pasek informacyjny","default":"Nowa kolekcja Forma jest już dostępna"},
+    {
+      "id": "menu_source",
+      "type": "select",
+      "label": "Pozycje menu",
+      "default": "store",
+      "options": [
+        {
+          "value": "store",
+          "label": "Menu sklepu z panelu"
+        },
+        {
+          "value": "links",
+          "label": "Własne linki poniżej"
+        }
+      ],
+      "info": "Ustaw kolejność w panelu w sekcji Menu sklepu. Bez własnego menu pokazujemy główne kategorie z produktami, również w podkategoriach."
+    },
+    {
+      "id": "logo_text",
+      "type": "text",
+      "label": "Nazwa w logo",
+      "default": "",
+      "info": "Puste pole: nazwa sklepu (wielkimi literami)."
+    },
+    {
+      "id": "logo",
+      "type": "image",
+      "label": "Logo sklepu"
+    },
+    {
+      "id": "tagline",
+      "type": "text",
+      "label": "Link do katalogu",
+      "default": "Odzież",
+      "max": 100
+    }
+  ],
+  "blocks": [
+    {
+      "type": "link",
+      "name": "Link w menu",
+      "settings": [
+        {
+          "id": "label",
+          "type": "text",
+          "label": "Tekst",
+          "default": "Link",
+          "max": 30
+        },
+        {
+          "id": "url",
+          "type": "url",
+          "label": "Adres",
+          "default": "/produkty"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 8
+}
+{% endschema %}

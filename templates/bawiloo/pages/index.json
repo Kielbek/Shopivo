@@ -10,7 +10,9 @@
     },
     "featured": {
       "type": "featured-products",
-      "settings": {"heading": "MALI BOHATEROWIE,"}
+      "settings": {
+        "heading": "MALI BOHATEROWIE,"
+      }
     },
     "benefits": {
       "type": "benefits",
@@ -70,10 +72,15 @@
       "type": "about",
       "settings": {}
     },
-    "stories": {"type": "toy-stories", "settings": {}},
+    "stories": {
+      "type": "toy-stories",
+      "settings": {}
+    },
     "newsletter": {
       "type": "newsletter",
-      "settings": {}
+      "settings": {
+        "show_illustration": true
+      }
     }
   },
   "order": [
