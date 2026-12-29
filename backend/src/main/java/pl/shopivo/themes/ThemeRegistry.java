@@ -38,6 +38,8 @@ public final class ThemeRegistry {
                     List.of("#1F201E", "#A7683D", "#FFFFFF", "#22221F")),
             new Preset("DISTRICTSTUDIO", "DISTRICT / 02 — Grid edition", "Katalog fotograficzny streetwear. Centralne menu, siatka 4/3/2, edytowalna kampania i minimalistyczny koszyk.",
                     List.of("#111111", "#A72B25", "#FFFFFF", "#111111")),
+            new Preset("RYTM", "RYTM — odżywki sportowe", "Sportowy baner, ciemne tło i limonkowe akcenty.",
+                    List.of("#C4FA32", "#A9DF22", "#111214", "#F5F6F7")),
             new Preset("BABEL", "Bąbel — napoje owocowe", "Słoneczny baner, owocowe kolory i kolekcja smaków.",
                     List.of("#191741", "#201A51", "#FFF9ED", "#191741")),
             new Preset("FALA", "Fala Coffee — palarnia kawy", "Kremowe fale, fotografia na całą szerokość i sklep z kawą oraz akcesoriami.",

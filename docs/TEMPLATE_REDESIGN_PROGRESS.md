@@ -224,3 +224,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Lokalne dane testowe. Sprawdzone przejście z banera do katalogu i produktu, licznik oraz ulubione. Kontrola poziomego przewijania na 13 szerokościach. Storefront 163/163, rejestr i pakiety backendu 5/5.
 - [ ] Pełny audyt pozostałych widoków, publikacja w Studio i zakup z rzeczywistym backendem.
 - [x] Bąbel — newsletter z falą, własnym SVG, walidacją i grafiką ze Studio. Wspólny promień kontrolek. Lokalnie sprawdzono stronę główną, katalog i produkt na 13 szerokościach oraz koszyk, konto i checkout na 320, 390, 768 i 1440 px. Sprawdzono komunikat pustego formularza bez wysyłania zapisu.
+
+### RYTM — odżywki sportowe
+
+- [x] Osobny motyw w rejestrze, Studio i galerii. Dwa banery WebP, sekcja produktów i newsletter. Cztery przykładowe produkty.
+- [x] Chromium z testowym API. Strona główna, katalog i produkt na 13 szerokościach. Zmiana ilości, ulubione, walidacja newslettera. Koszyk, konto i zamówienie na 320, 390, 768 i 1440 px.
+- [ ] Pełny audyt pozostałych stron, edycja i publikacja w Studio oraz zakup z rzeczywistym backendem.

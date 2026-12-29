@@ -1,0 +1,46 @@
+<section class="sport-mail" id="newsletter">
+<div>
+{% if section.settings.illustration or section.settings.original_art %}
+  {% render 'newsletter-art', section: section %}
+{% elsif section.settings.show_illustration %}
+  <svg class="shop-letter"{{ section | edit: 'illustration' }} viewBox="0 0 132 94" aria-hidden="true" fill="var(--c-tint)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M8 16h112v64H8zM8 16l56 42 56-42" fill="none"/>
+    <path d="M80 2 44 47h20L48 92l46-54H72Z" fill="var(--c-primary)" stroke="var(--c-surface)"/>
+  </svg>
+{% endif %}
+</div>
+<div>
+<p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>
+<h2{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
+<p{{ section | edit: 'text' }}>{{ section.settings.text }}</p>
+</div>
+<div>
+<form data-shop-newsletter novalidate>
+<div class="subscribe">
+<input type="email" name="email" aria-label="Adres e-mail" placeholder="Twój adres e-mail" autocomplete="email" required maxlength="254">
+<button class="pill" type="submit"{{ section | edit: 'button' }}>{{ section.settings.button }}</button>
+</div>
+<label class="consent">
+<input type="checkbox" name="consent" required>
+<span>Chcę otrzymywać newsletter {{ shop.name }}. Zapoznałem się z <a href="{{ 'legal:PRIVACY' | link }}">polityką prywatności</a>.</span>
+</label>
+{%- if shop.captcha_site_key %}<div class="vm-captcha" data-shop-captcha="{{ shop.captcha_site_key }}"></div>{% endif %}
+<p role="status" aria-live="polite" class="vm-status" data-shop-status></p>
+</form>
+</div>
+</section>
+
+{% schema %}
+{
+  "name": "Newsletter",
+  "settings": [
+    { "id": "illustration", "type": "image", "label": "Własna grafika newslettera", "info": "Zastępuje ilustrację motywu. Zalecane proporcje 5:4." },
+    { "id": "original_art", "type": "checkbox", "label": "Użyj oryginalnej ilustracji motywu zamiast koperty", "default": false },
+    { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
+    { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Listy od nas", "max": 40 },
+    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Bądź w rytmie", "max": 80 },
+    { "id": "text", "type": "textarea", "label": "Opis", "default": "Odbieraj informacje o premierach i promocjach.", "max": 240 },
+    { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Zapisz się", "max": 30 }
+  ]
+}
+{% endschema %}

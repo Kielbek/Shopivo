@@ -59,6 +59,7 @@ public class ThemeSamples {
             "DISTRICTSTUDIO", List.of(new SampleCategory("Kurtki", "tpl:district/p-1"), new SampleCategory("Bluzy", "tpl:district/p-5"),
                     new SampleCategory("T-shirty", "tpl:district/p-7"), new SampleCategory("Spodnie", "tpl:district/p-9"),
                     new SampleCategory("Czapki", "tpl:district/p-11"), new SampleCategory("Akcesoria", "tpl:district/p-12")),
+            "RYTM", List.of(new SampleCategory("Odżywki", "tpl:rytm/p-1")),
             "BABEL", List.of(new SampleCategory("Lemoniady", "tpl:babel/p-1")),
             "FALA", List.of(
                     new SampleCategory("Espresso", "tpl:fala/p-1"),
@@ -87,7 +88,7 @@ public class ThemeSamples {
      * Demo catalogue used by each template: several templates can share one (e.g. all fashion templates show the same
      * clothes). The catalogue is keyed by the template that owns its pictures.
      */
-    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO", "BABEL", "BABEL", "FALA", "FALA", "VOLTO", "VOLTO", "AUTOMOTO", "AUTOMOTO");
+    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO", "RYTM", "RYTM", "BABEL", "BABEL", "FALA", "FALA", "VOLTO", "VOLTO", "AUTOMOTO", "AUTOMOTO");
 
     /** Example products shown in a template's demo (its catalogue). */
     public static List<Sample> productsFor(String template) {
@@ -160,6 +161,11 @@ public class ThemeSamples {
             baby("Miękki króliczek", "Zabawki", 6990, null, "bunny"),
             baby("Gryzak kolorowy", "Zabawki", 3590, null, "teether"),
             baby("Miseczka z łyżeczką", "Karmienie", 5990, null, "bowl")),
+            "RYTM", List.of(
+                    new Sample("Whey Protein", "Odżywki", 11900, null, List.of(), "tpl:rytm/p-1", "Białko serwatkowe, 900 g."),
+                    new Sample("Kreatyna", "Odżywki", 5900, null, List.of(), "tpl:rytm/p-2", "Monohydrat kreatyny, 300 g."),
+                    new Sample("Elektrolity", "Odżywki", 4900, null, List.of(), "tpl:rytm/p-3", "Mieszanka elektrolitów, 250 g."),
+                    new Sample("Pre Workout", "Odżywki", 8900, null, List.of(), "tpl:rytm/p-4", "Mieszanka przedtreningowa, 300 g.")),
             "BABEL", List.of(
                     new Sample("Malina", "Lemoniady", 890, null, List.of(), "tpl:babel/p-1", "Malinowa lemoniada z delikatnymi bąbelkami. 330 ml."),
                     new Sample("Limonka", "Lemoniady", 890, null, List.of(), "tpl:babel/p-2", "Orzeźwiająca limonka z nutą mięty. 330 ml."),

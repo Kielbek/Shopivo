@@ -29,6 +29,7 @@ export interface LandingTemplate { code: string; name: string; description: stri
 
 /** The template packages (templates/<name>/template.json: code in lower case, name, description). */
 export const TEMPLATES: LandingTemplate[] = [
+  { code: 'rytm', name: 'RYTM — odżywki sportowe', description: 'Sportowy baner, ciemne tło i limonkowe akcenty.' },
   { code: 'babel', name: 'Bąbel — napoje owocowe', description: 'Słoneczny baner, owocowe kolory i kolekcja smaków.' },
   { code: 'fala', name: 'Fala Coffee — palarnia kawy', description: 'Kremowe fale, fotografia na całą szerokość i sklep z kawą oraz akcesoriami.' },
   { code: 'volto', name: 'Volto — elektronika', description: 'Sklep z elektroniką, wyszukiwarka, kategorie, czytelne karty produktów, responsywny proces zakupu.' },
@@ -972,6 +973,7 @@ export const CUSTOMER_BRANDS: readonly { id: string; name: string; w: number; h:
 ];
 
 export const TEMPLATE_DETAILS: Record<string, { style: string; industries: string[]; features: string[] }> = {
+  rytm: { style: 'Sportowy', industries: ['SPORTS', 'FOOD'], features: ['Baner sportowy', 'Wyróżnione produkty', 'Karty produktów z wariantami'] },
   babel: { style: 'Radosny', industries: ['FOOD', 'GROCERY'], features: ['Falisty baner', 'Kolekcja smaków', 'Karty produktów z wariantami'] },
   fala: { style: 'Radosny', industries: ['FOOD', 'GROCERY'], features: ['Baner z dwoma przyciskami', 'Zdjęcia kolekcji', 'Karty produktów z wariantami'] },
   volto: { style: 'Techniczny', industries: ['ELECTRONICS', 'COMPUTERS'], features: ['Baner produktowy', 'Kategorie ze zdjęciami', 'Nowości, bestsellery i promocje'] },

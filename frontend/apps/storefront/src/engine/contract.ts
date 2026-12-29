@@ -43,7 +43,7 @@ export interface ContractPart {
 
 /** The stage the platform is at: parts with `requiredFrom` up to this one are required now. */
 export const CONTRACT_STAGE = 4;
-export const REQUIRED_TEMPLATE_CODES = ['AUTOMOTO', 'BABEL', 'BAWILOO', 'DISTRICTSTUDIO', 'FALA', 'LULLORA', 'NORDIVO', 'VELMIRA', 'VOLTO'] as const;
+export const REQUIRED_TEMPLATE_CODES = ['AUTOMOTO', 'BABEL', 'BAWILOO', 'DISTRICTSTUDIO', 'FALA', 'LULLORA', 'NORDIVO', 'RYTM', 'VELMIRA', 'VOLTO'] as const;
 
 const snippet = (n: string) => `snippets/${n}.liquid`;
 const section = (n: string) => `sections/${n}.liquid`;

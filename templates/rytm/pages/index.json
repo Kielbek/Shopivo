@@ -1,0 +1,26 @@
+{
+  "sections": {
+    "hero": {
+      "type": "home-hero",
+      "settings": {}
+    },
+    "products": {
+      "type": "home-products",
+      "settings": {
+        "products": {
+          "source": "newest",
+          "count": 4
+        }
+      }
+    },
+    "training": {
+      "type": "training",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "products",
+    "training"
+  ]
+}
