@@ -262,3 +262,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Menu kategorii, podpowiedzi z katalogu, mobilne liczniki, ikony pomocy.
 - [x] Chromium z testowym API na 13 szerokościach 320–1920 px. Sprawdzono klawiaturę, mysz, emulację dotyku, brak wyników i awarię podpowiedzi.
 - [ ] Kolejne etapy AutoMoto obejmują karty produktów, filtry, szczegóły produktu i ścieżkę zakupową. Do sprawdzenia także publikacja w Studio.
+
+### AutoMoto 1.2.11 — katalog i karta produktu
+- [x] Karty z szybkim podglądem, wyborem wariantu i ilości. Bez JavaScriptu link otwiera produkt.
+- [x] Mobilny panel filtrów z jednym przyciskiem zatwierdzania, cena w mobilnym pasku zakupowym i nagłówek podobnych produktów.
+- [x] Chromium z testowym API. Katalog i produkt bez poziomego przewijania przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Pełne zrzuty przed i po przy 390 i 1440 px.
+- [x] Podgląd, wariant, ilość i Escape przy 320, 390 i 1440 px. Filtry kategorii i ceny przy 320 i 390 px. Dodanie dwóch sztuk wybranego wariantu z podglądu i otwarcie koszyka przy 390 px.
+- [ ] Następny etap obejmuje koszyk i checkout. Pozostają testy z rzeczywistym backendem i publikacja w Studio.

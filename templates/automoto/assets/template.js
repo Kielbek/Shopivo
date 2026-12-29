@@ -177,15 +177,44 @@
     root.querySelectorAll('[data-studio-filter]').forEach(button => {
       if (button.dataset.studioReady) return;
       const form = document.getElementById(button.getAttribute('aria-controls')); if (!form) return;
-      button.dataset.studioReady = '1'; form.dataset.studioEnhanced = '1'; if(location.hash==='#filtry')button.setAttribute('aria-expanded','true');
-      const close = () => button.setAttribute('aria-expanded','false');
-      button.addEventListener('click', () => button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded') !== 'true')));
-      form.addEventListener('submit',close); mobile.addEventListener('change',close);
+      const sheet = form.nextElementSibling;
+      if (!sheet?.matches('.am-filter-sheet') || !sheet.showModal) return;
+      button.dataset.studioReady = '1';
+      form.dataset.studioEnhanced = '1';
+      const open = () => {
+        if (!mobile.matches || sheet.open) return;
+        sheet.append(form);
+        button.setAttribute('aria-expanded', 'true');
+        sheet.showModal();
+      };
+      sheet.addEventListener('close', () => {
+        sheet.before(form);
+        button.setAttribute('aria-expanded', 'false');
+      });
+      sheet.querySelector('[data-am-close]').onclick = () => sheet.close();
+      sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
+      button.addEventListener('click', open);
+      form.addEventListener('submit', e => {
+        if (sheet.open && !e.submitter?.closest('[data-shop-facet]')) sheet.close();
+      });
+      mobile.addEventListener('change', () => { if (sheet.open) sheet.close(); });
+      if (location.hash === '#filtry') open();
     });
     root.querySelectorAll('[data-studio-mobile-buy]').forEach(bar => {
       if (bar.dataset.studioReady) return;
       const form = bar.closest('form'); const original = form?.querySelector('button[type="submit"]'); const button = bar.querySelector('button'); if (!original || !button) return;
       bar.dataset.studioReady = '1'; button.type = 'button';
+      const amount = bar.querySelector('[data-am-mobile-price]');
+      const current = form.closest('.am-detail')?.querySelector('[data-shop-price]');
+      if (current && amount) {
+        const syncPrice = () => {
+          const price = current.cloneNode(true);
+          price.querySelectorAll('del, s, .old-price').forEach(el => el.remove());
+          amount.textContent = price.textContent.trim();
+         };
+        syncPrice();
+        new MutationObserver(syncPrice).observe(current, { childList: true, subtree: true });
+      }
       const update = () => {
         const pastBuyButton = original.getBoundingClientRect().bottom <= 0;
         bar.hidden = !(mobile.matches && original.getClientRects().length && pastBuyButton && !original.disabled);
@@ -200,7 +229,7 @@
     if (e.key !== 'Escape') return;
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls')); if(form){closeSearch(button,form);button.focus();}});
     document.querySelectorAll('.am-shop-menu[open],.am-catalog-menu[open],.studio-mega[open]').forEach(el => {el.open=false;el.querySelector('summary')?.focus();});
-    document.querySelectorAll('[data-studio-filter][aria-expanded=true]').forEach(el => {el.setAttribute('aria-expanded','false');el.focus();});
+
   });
   document.addEventListener('click', e => {
     if (!(e.target instanceof Element)) return;
@@ -340,4 +369,48 @@ document.addEventListener('focusin', event => {
     links[selected].scrollIntoView({ block: 'nearest' });
   });
   refresh();
+});
+
+// Render the same variant picker, prices and stock rules as the full product page.
+document.addEventListener('click', async event => {
+  const link = event.target.closest('a[data-am-quick]');
+  const template = document.querySelector('template[data-am-preview]');
+  if (!link || !template || event.defaultPrevented || event.button || event.ctrlKey ||
+      event.metaKey || event.shiftKey || event.altKey || !window.HTMLDialogElement) return;
+  event.preventDefault();
+  const dialog = template.content.firstElementChild.cloneNode(true);
+  const target = dialog.querySelector('[data-am-preview-content]');
+  const controller = new AbortController();
+  const close = () => dialog.close();
+  dialog.querySelector('[data-am-close]').onclick = close;
+  dialog.querySelector('[data-am-product-link]').href = link.href;
+  dialog.addEventListener('click', e => { if (e.target === dialog) close(); });
+  dialog.addEventListener('close', () => {
+    controller.abort();
+    dialog.remove();
+  });
+  document.addEventListener('shop:drawer:open', close, { signal: controller.signal });
+  (document.getElementById('studio-main') || document.body).append(dialog);
+  dialog.showModal();
+  try {
+    const url = new URL(link.href);
+    const params = new URLSearchParams({ path: url.pathname + url.search, ids: 'main' });
+    const response = await fetch('/_shop/sections?' + params, { signal: controller.signal });
+    if (!response.ok) throw new Error();
+    const { main } = await response.json();
+    if (!dialog.open) return;
+    const doc = document.createElement('template');
+    doc.innerHTML = main;
+    const detail = doc.content.querySelector('.am-detail');
+    if (!detail || detail.querySelector('.shop-release') || !detail.querySelector('[data-shop-add-form]')) throw new Error();
+    detail.querySelectorAll('.pdp-info, .studio-buy-mobile, .studio-delivery, [data-shop-notify], .shop-share, script').forEach(el => el.remove());
+    detail.setAttribute('data-shop-section', 'am-quick');
+    const fav = link.closest('.product')?.querySelector('[data-shop-fav]');
+    if (fav) detail.querySelector('[data-shop-fav]')?.setAttribute('aria-pressed', fav.getAttribute('aria-pressed'));
+    target.replaceChildren(detail);
+    target.setAttribute('aria-busy', 'false');
+    detail.dispatchEvent(new CustomEvent('shop:section-load', { bubbles: true, detail: { id: 'am-quick' } }));
+  } catch {
+    if (dialog.open) location.assign(link.href);
+  }
 });
