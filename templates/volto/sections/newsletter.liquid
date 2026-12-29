@@ -1,24 +1,15 @@
-<section class="home-news" id="newsletter">
-{% render 'newsletter-art', section: section %}
-<div>
-<p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>
-<h2{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
-<p{{ section | edit: 'text' }}>{{ section.settings.text }}</p>
-</div>
-<div>
-<form data-shop-newsletter novalidate>
-<div class="subscribe">
-<input type="email" name="email" aria-label="Adres e-mail" placeholder="Twój adres e-mail" autocomplete="email" required maxlength="254">
-<button class="pill" type="submit"{{ section | edit: 'button' }}>{{ section.settings.button }}</button>
-</div>
-<label class="consent">
-<input type="checkbox" name="consent" required>
-<span>Chcę otrzymywać newsletter {{ shop.name }}. Zapoznałem się z <a href="{{ 'legal:PRIVACY' | link }}">polityką prywatności</a>.</span>
-</label>
-{%- if shop.captcha_site_key %}<div class="vm-captcha" data-shop-captcha="{{ shop.captcha_site_key }}"></div>{% endif %}
-<p role="status" aria-live="polite" class="vm-status" data-shop-status></p>
-</form>
-</div>
+<section id="newsletter" class="letter-band letter-volto letter-solid" aria-labelledby="letter-{{ section.id }}">
+  <div class="letter-inner">
+    <div class="letter-content">
+      <div class="letter-art">{% render 'newsletter-art', section: section %}</div>
+      <div class="letter-copy">
+        {% if section.settings.kicker != blank %}<p class="letter-kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
+        <h2 id="letter-{{ section.id }}"><span{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</span></h2>
+        {% if section.settings.text != blank %}<p class="letter-description"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
+      </div>
+    </div>
+    {% render 'newsletter-form', section: section %}
+  </div>
 </section>
 
 {% schema %}
@@ -29,8 +20,8 @@
     { "id": "original_art", "type": "checkbox", "label": "Użyj oryginalnej ilustracji motywu zamiast koperty", "default": false },
     { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
     { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Listy od nas", "max": 40 },
-    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Porady na każdy sezon.", "max": 80 },
-    { "id": "text", "type": "textarea", "label": "Opis", "default": "Nowości, promocje i porady — bez spamu.", "max": 240 },
+    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Premiery i okazje", "max": 80 },
+    { "id": "text", "type": "textarea", "label": "Opis", "default": "Otrzymuj informacje o nowych urządzeniach i obniżkach cen.", "max": 240 },
     { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Zapisz się", "max": 30 }
   ]
 }

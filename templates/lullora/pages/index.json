@@ -2,7 +2,10 @@
   "sections": {
     "hero": {
       "type": "hero",
-      "settings": {"image": "asset:family.webp", "image_alt": "Mama przytula dziecko z pluszowym królikiem"}
+      "settings": {
+        "image": "asset:family.webp",
+        "image_alt": "Mama przytula dziecko z pluszowym królikiem"
+      }
     },
     "features": {
       "type": "features",
@@ -132,11 +135,15 @@
         "question-3"
       ]
     },
-    "journal": {"type": "nursery-journal", "settings": {}},
+    "journal": {
+      "type": "nursery-journal",
+      "settings": {}
+    },
     "newsletter": {
       "type": "newsletter",
       "settings": {
-        "eyebrow": "Nasz newsletter"
+        "eyebrow": "Nasz newsletter",
+        "show_illustration": false
       }
     }
   },

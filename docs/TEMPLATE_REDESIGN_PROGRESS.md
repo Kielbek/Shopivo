@@ -242,3 +242,8 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Osobny motyw w rejestrze, Studio i galerii. Katalog z nawigacją kategorii, zdjęcia kampanii i 8 produktów demonstracyjnych z rozmiarami. Galeria pięciu ujęć dla pierwszego produktu.
 - [x] Chromium z lokalnym testowym API. Strona główna, katalog i produkt na 13 szerokościach. Powiększenie, zmiana zdjęcia i rozmiaru, ilość, ulubione i walidacja newslettera. Koszyk, konto i checkout na 320, 390, 768 i 1440 px.
 - [ ] Pełny audyt pozostałych stron, publikacja w Studio i zakup z rzeczywistym backendem.
+
+### Newslettery — 12 motywów
+- [x] Wspólny formularz i układy dopasowane do motywów. Zachowane pola Studio, grafiki, link do polityki prywatności i CAPTCHA.
+- [x] Chromium z testowym API, 320, 390, 768, 1024 i 1440 px. Sprawdzono szerokość i komunikat po pustym zgłoszeniu we wszystkich motywach. 169 testów storefrontu i kontrola kontraktu.
+- [ ] Zapis i potwierdzenie e-mail w środowisku z działającą pocztą.

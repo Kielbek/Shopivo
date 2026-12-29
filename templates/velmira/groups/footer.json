@@ -3,7 +3,8 @@
     "newsletter": {
       "type": "newsletter",
       "settings": {
-        "kicker": "Newsletter"
+        "kicker": "Newsletter",
+        "show_illustration": false
       }
     },
     "footer": {
@@ -80,21 +81,11 @@
               }
             ]
           }
-        },
-        "text-3": {
-          "type": "text",
-          "settings": {
-            "title": "Newsletter",
-            "text": "Inspiracje na co dzień.",
-            "link_label": "Dołącz do newslettera ↗",
-            "link_url": "/#newsletter"
-          }
         }
       },
       "block_order": [
         "links-1",
-        "links-2",
-        "text-3"
+        "links-2"
       ]
     }
   },

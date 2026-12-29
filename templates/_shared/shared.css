@@ -1048,42 +1048,77 @@ header :is(.mobile-links,.mobile-nav,.district-info-panel,.am-shop-menu nav) {
   #newsletter img.shop-letter {mix-blend-mode:normal}
 }
 
-/* Newsletter artwork is decorative. Keep the original layout when disabled. */
-#newsletter .shop-letter {
-  display:block;
-  width:clamp(124px,14vw,218px);
-  height:auto;
-  align-self:center;
-  justify-self:center;
-  border-radius:18px;
-  background:white;
-  mix-blend-mode:multiply;
+/* Newsletter. Theme colours and typography follow the merchant's palette. */
+@media(min-width:960px){
+ .footer .footer-grid:has(> :nth-child(3):last-child){grid-template-columns:1.4fr 1fr 1fr}
 }
-#newsletter:has(> .shop-letter),
-#newsletter :is(.newsletter-panel,.grid):has(> .shop-letter) {
-  display:grid;
-  align-items:center;
-  grid-template-columns:auto minmax(0,1fr) minmax(0,1.08fr);
-  gap:clamp(20px,3vw,54px);
+.letter-band{
+  --paper:var(--c-surface,#f7f6f3);--ink:var(--c-text,#222);
+  --action:var(--c-primary,var(--ink));--label:var(--c-page,#fff);
+  --curve:var(--studio-radius,6px);
+  color:var(--ink);background:var(--paper);box-shadow:0 0 0 100vmax var(--paper);
+  clip-path:inset(0 -100vmax);padding:clamp(44px,5vw,84px) 5%;
+  overflow-wrap:anywhere;scroll-margin-top:100px
 }
-#newsletter :is(h2,p,label) {overflow-wrap:anywhere}
-#newsletter:has(.shop-letter) h2 {font-size:clamp(28px,3.2vw,52px);line-height:1.08;text-wrap:balance}
-#newsletter :is(form,input[type=email]) {min-width:0}
-#newsletter button[type=submit] {min-height:44px;white-space:nowrap;flex-shrink:0}
-@media (max-width:1050px) {
-  #newsletter:has(> .shop-letter),
-  #newsletter :is(.newsletter-panel,.grid):has(> .shop-letter) {
-    grid-template-columns:minmax(0,1fr);
-    justify-items:stretch;
-    text-align:center;
-  }
-  #newsletter .shop-letter {width:clamp(130px,32vw,185px)}
-  #newsletter:has(.shop-letter) form {width:100%;max-width:520px;margin-inline:auto;text-align:left}
-  #newsletter:has(.shop-letter) p {margin-inline:auto}
+.letter-inner{max-width:1220px;margin:auto;display:grid;grid-template-columns:1fr minmax(0, .95fr);align-items:center;gap:clamp(32px,6vw,104px)}
+.letter-content{display:flex;align-items:center;gap:22px;min-width:0}
+.letter-art:not(:has(.shop-letter)){display:none}
+.letter-art{flex:none;width:min(24%,132px)}
+.letter-art .shop-letter{width:100%;height:auto;display:block;color:var(--ink)}
+.letter-art img{object-fit:contain}
+.letter-copy{min-width:0}
+#newsletter.letter-band .letter-kicker{font:650 11px/1.45 system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase;margin:0 0 12px;color:inherit}
+#newsletter.letter-band h2{font-family:var(--face,inherit);font-size:clamp(30px,3vw,48px);font-weight:var(--weight,650);line-height:1.12;letter-spacing:-.035em;text-wrap:balance;color:inherit;margin:0}
+#newsletter.letter-band .letter-description{font:400 16px/1.5 var(--body,Arial,sans-serif);max-width:50ch;margin:14px 0 0;color:inherit;text-wrap:pretty}
+.letter-inner .letter-form{display:block;width:100%;margin:0;min-width:0;text-align:left}
+.letter-entry{display:flex;gap:10px;align-items:stretch}
+.letter-entry input[type=email],.letter-entry button[type=submit]{box-sizing:border-box;min-height:54px;border-radius:var(--curve);padding:12px 20px;line-height:1.35;margin:0}
+.letter-entry input[type=email]{font-size:16px;flex:1;min-width:0;width:100%;background:var(--c-page,#fff);color:var(--c-text,#222);border:1px solid color-mix(in srgb,currentColor 32%,transparent)}
+.letter-entry input::placeholder{color:inherit;opacity:.72}
+.letter-entry button[type=submit]{font-size:15px;font-weight:650;cursor:pointer;background:var(--action);color:var(--label);border:0;max-width:48%;white-space:normal;overflow-wrap:anywhere;transition:opacity .16s}
+.letter-entry button:hover{opacity:.82}
+.letter-entry button:disabled{opacity:.55;cursor:progress}
+.letter-form :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.letter-form .letter-agree{display:flex;align-items:flex-start;gap:10px;margin:15px 0 0;font:400 13px/1.5 Arial,sans-serif;color:inherit;cursor:pointer;text-transform:none;letter-spacing:normal}
+.letter-agree input[type=checkbox]{appearance:auto;width:17px;height:17px;margin:1px 0 0;flex:none;accent-color:var(--ink)}
+.letter-agree a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.letter-form [data-shop-status]:empty{display:none}
+.letter-form [data-shop-status]:not(:empty),.letter-form [data-shop-captcha]:not(:empty){margin-top:16px;color:inherit;font-size:15px}
+.letter-center .letter-inner{max-width:620px;display:flex;flex-direction:column;gap:26px;text-align:center}
+.letter-center .letter-content{flex-direction:column;gap:14px}
+.letter-center .letter-art{width:86px}
+#newsletter.letter-center .letter-description{margin-inline:auto}
+.letter-center .letter-agree{justify-content:center}
+.letter-line .letter-entry{border-bottom:1px solid currentColor}
+.letter-line .letter-entry :is(input[type=email],button[type=submit]){background:none;color:inherit;border:0;border-radius:0;padding-inline:0}
+.letter-line .letter-entry button::after{content:"";display:inline-block;width:8px;height:8px;margin:0 3px 1px 10px;border-top:1.6px solid;border-right:1.6px solid;transform:rotate(45deg)}
+.letter-velmira,.letter-lunea,.letter-nordivo{--face:Georgia,serif;--weight:400}
+.letter-velmira{--paper:var(--c-tint,#edf0e7);--ink:var(--c-primary,#28372b)}
+.letter-nordivo em{color:var(--c-accent,#915832);display:block}
+.letter-district{--paper:var(--c-text);--ink:var(--c-page)}
+.letter-district h2,.letter-rytm h2,.letter-verra h2{text-transform:uppercase}
+.letter-rytm{--face:Oswald,sans-serif;--curve:4px;--paper:var(--c-tint)}
+.letter-rytm h2 span,.letter-rytm .letter-agree input{color:var(--c-primary);accent-color:var(--c-primary)}
+.letter-verra{--curve:40px;--weight:750}
+.letter-automoto{--curve:4px}
+.letter-volto{--curve:14px}
+.letter-lullora,.letter-bawiloo,.letter-babel,.letter-fala{--curve:36px}
+.letter-bawiloo{--paper:var(--c-primary,#f8bf73);--ink:var(--c-text,#382319);--action:var(--ink);--face:Fredoka,sans-serif}
+.letter-bawiloo em{font-style:normal;color:#78400d}
+.letter-babel{--face:Fredoka,sans-serif;--weight:600}
+.letter-fala{--paper:var(--c-tint);--face:Georgia,serif}
+.letter-lullora{--paper:var(--c-surface,#e1faf0);--ink:var(--c-text,#24352f);--action:var(--ink)}
+@media(max-width:900px){
+ .letter-inner{grid-template-columns:minmax(0,1fr);gap:22px;max-width:560px}
+ .letter-content{gap:16px}
+ .letter-art{width:72px}
+ .letter-band{padding:40px 5%}
 }
-@media (max-width:520px) {
-  #newsletter :is(.subscribe,.form-row,.newsletter-entry) {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;height:auto}
-  #newsletter :is(input[type=email],button[type=submit]) {width:100%;box-sizing:border-box;font-size:16px}
+@media(max-width:520px){
+ .letter-solid .letter-entry{flex-direction:column}
+ .letter-solid .letter-entry button[type=submit]{width:100%;max-width:none;min-height:48px}
+ .letter-content:has(.shop-letter){flex-direction:column;text-align:center}
+ .letter-line .letter-entry button[type=submit]{font-size:14px}
 }
 
 /* Product silhouette and contextual symbol for empty lists. */

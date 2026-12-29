@@ -1,7 +1,7 @@
-<section class="soda-mail" id="newsletter">
-<svg viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24Q280 -20 720 30T1440 14V64H0Z"/></svg>
-<div>
-{% if section.settings.illustration or section.settings.original_art %}
+<section id="newsletter" class="letter-band letter-babel letter-solid letter-center" aria-labelledby="letter-{{ section.id }}">
+  <div class="letter-inner">
+    <div class="letter-content">
+      <div class="letter-art">{% if section.settings.illustration or section.settings.original_art %}
   {% render 'newsletter-art', section: section %}
 {% elsif section.settings.show_illustration %}
   <svg class="shop-letter"{{ section | edit: 'illustration' }} viewBox="0 0 132 94" aria-hidden="true" fill="var(--c-tint)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
@@ -12,27 +12,15 @@
     </g>
     <circle cx="12" cy="42" r="6"/><circle cx="28" cy="15" r="4"/><circle cx="117" cy="9" r="6"/><circle cx="122" cy="47" r="4"/>
   </svg>
-{% endif %}
-</div>
-<div>
-<p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>
-<h2{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
-<p{{ section | edit: 'text' }}>{{ section.settings.text }}</p>
-</div>
-<div>
-<form data-shop-newsletter novalidate>
-<div class="subscribe">
-<input type="email" name="email" aria-label="Adres e-mail" placeholder="Twój adres e-mail" autocomplete="email" required maxlength="254">
-<button class="pill" type="submit"{{ section | edit: 'button' }}>{{ section.settings.button }}</button>
-</div>
-<label class="consent">
-<input type="checkbox" name="consent" required>
-<span>Chcę otrzymywać newsletter {{ shop.name }}. Zapoznałem się z <a href="{{ 'legal:PRIVACY' | link }}">polityką prywatności</a>.</span>
-</label>
-{%- if shop.captcha_site_key %}<div class="vm-captcha" data-shop-captcha="{{ shop.captcha_site_key }}"></div>{% endif %}
-<p role="status" aria-live="polite" class="vm-status" data-shop-status></p>
-</form>
-</div>
+{% endif %}</div>
+      <div class="letter-copy">
+        {% if section.settings.kicker != blank %}<p class="letter-kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
+        <h2 id="letter-{{ section.id }}"><span{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</span></h2>
+        {% if section.settings.text != blank %}<p class="letter-description"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
+      </div>
+    </div>
+    {% render 'newsletter-form', section: section %}
+  </div>
 </section>
 
 {% schema %}
@@ -43,8 +31,8 @@
     { "id": "original_art", "type": "checkbox", "label": "Użyj oryginalnej ilustracji motywu zamiast koperty", "default": false },
     { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
     { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Listy od nas", "max": 40 },
-    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Złap świeże wieści!", "max": 80 },
-    { "id": "text", "type": "textarea", "label": "Opis", "default": "Nowe smaki i promocje prosto na Twoją skrzynkę.", "max": 240 },
+    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Co nowego w puszce?", "max": 80 },
+    { "id": "text", "type": "textarea", "label": "Opis", "default": "Nowe smaki i promocje prosto do Twojej skrzynki.", "max": 240 },
     { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Zapisz się", "max": 30 }
   ]
 }

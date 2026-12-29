@@ -1674,7 +1674,6 @@ body,#store,#pageView{background:var(--c-page,#fff);color:var(--ink)}
 .store-field:focus{border-color:var(--c-amber-6,#c9802c);outline:none;box-shadow:0 0 0 3px #f8bf7340}
 #quantity{width:96px}
 #pageView article,#pageView form{border-color:var(--line)}
-#newsletter>div{background:linear-gradient(115deg,#ffe4b9,var(--c-primary,#f8bf73))}
 #contact a:hover{color:var(--amber)}
 #toast{box-shadow:0 8px 25px #62401725}
 :focus-visible{outline:2px solid var(--c-amber-7,#a45b18);outline-offset:3px}
