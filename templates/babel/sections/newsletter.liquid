@@ -1,5 +1,19 @@
-<section class="home-news" id="newsletter">
-{% render 'newsletter-art', section: section %}
+<section class="soda-mail" id="newsletter">
+<svg viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24Q280 -20 720 30T1440 14V64H0Z"/></svg>
+<div>
+{% if section.settings.illustration or section.settings.original_art %}
+  {% render 'newsletter-art', section: section %}
+{% elsif section.settings.show_illustration %}
+  <svg class="shop-letter"{{ section | edit: 'illustration' }} viewBox="0 0 132 94" aria-hidden="true" fill="var(--c-tint)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-10 66 50)">
+      <rect x="26" y="23" width="80" height="58" rx="10"/>
+      <path d="M30 77 66 48 102 77M28 27 60 54Q66 59 72 54L104 27" fill="var(--c-page)"/>
+      <circle cx="66" cy="54" r="10"/><path d="M62 53q0-3 3-3"/>
+    </g>
+    <circle cx="12" cy="42" r="6"/><circle cx="28" cy="15" r="4"/><circle cx="117" cy="9" r="6"/><circle cx="122" cy="47" r="4"/>
+  </svg>
+{% endif %}
+</div>
 <div>
 <p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
