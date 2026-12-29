@@ -79,6 +79,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Nowy produkt: „Zapisz szkic” i „Opublikuj” na pasku zmian (29.12.2026)
+
+- Przy nowym produkcie pasek niezapisanych zmian u góry ma „Odrzuć”, „Zapisz szkic” i „Opublikuj”. „Opublikuj” przechodzi przez to samo sprawdzenie braków („Opublikować z brakami?”) co przycisk w nagłówku. Po zapisie wraca do listy produktów. Przy istniejącym produkcie pasek ma jak dotąd „Zapisz”.
+- `sv-unsaved-bar` dostał opcjonalną drugą akcję (`altLabel` / `alt`).
+- Testy: panel 228/228, build OK. W przeglądarce: „Zapisz szkic” zapisał szkic i wrócił do listy; „Opublikuj” bez zdjęć i kategorii pokazał okno braków. Testowe produkty usunięte.
 ## Przeciąganie plików: zdjęcie kampanii, zdjęcie profilu, zdjęcie kategorii (28.12.2026)
 
 - Zdjęcie główne kampanii e-mail, zdjęcie profilu (Konto → Profil) i zdjęcie kategorii (okno edycji kategorii) korzystają ze wspólnego `sv-drop-zone`, jak zdjęcia produktu, okładka wpisu i ikona sklepu. Gdy przeciągasz plik nad stronę, reszta się rozmywa, a pole dostaje przerywaną ramkę z opisem. Plik upuszczony obok pola nie otwiera się w przeglądarce. Zdjęcie profilu po upuszczeniu otwiera „Dopasuj zdjęcie”.

@@ -114,7 +114,8 @@ function emptyVariant(): VariantRow {
     } @else {
       <form [class.creating]="isNew()" (ngSubmit)="isNew() ? saveAs('DRAFT') : save()" (input)="changes.touch()" (change)="changes.touch()" (click)="changes.touch()" novalidate>
         <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="saving()" [label]="isNew() ? 'Nowy produkt nie jest zapisany' : 'Niezapisane zmiany'"
-          [saveLabel]="isNew() ? 'Zapisz jako szkic' : 'Zapisz'" (save)="isNew() ? saveAs('DRAFT') : save()" (discard)="discard()" />
+          [saveLabel]="isNew() ? 'Opublikuj' : 'Zapisz'" [altLabel]="isNew() ? 'Zapisz szkic' : null"
+          (save)="isNew() ? saveAs('ACTIVE') : save()" (alt)="saveAs('DRAFT')" (discard)="discard()" />
         @if (isNew()) {
           <header class="create-header">
             <div class="flex items-center gap-3">

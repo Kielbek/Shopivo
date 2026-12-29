@@ -27,6 +27,10 @@ export const UNSAVED_ATTEMPT_EVENT = 'sv-unsaved-attempt';
           <svg [lucideIcon]="icons.alert" [size]="15" class="shrink-0 opacity-80" aria-hidden="true" />
           <span class="mr-2 min-w-0 truncate">{{ warned() ? 'Zapisz albo odrzuć zmiany, zanim wyjdziesz' : label() }}</span>
           <button type="button" class="shrink-0 rounded-full px-3.5 py-1.5 font-medium text-white/85 hover:bg-white/10 disabled:opacity-50" [disabled]="saving()" (click)="discard.emit()">Odrzuć</button>
+          @if (altLabel(); as altText) {
+            <button type="button" class="shrink-0 rounded-full px-3.5 py-1.5 font-medium text-white ring-1 ring-inset ring-white/25 hover:bg-white/10 disabled:opacity-50"
+              [disabled]="saving()" (click)="alt.emit()">{{ altText }}</button>
+          }
           <button type="button" class="shrink-0 rounded-full bg-white px-3.5 py-1.5 font-semibold text-night hover:bg-white/90 disabled:opacity-60" [disabled]="saving() || !canSave()" (click)="save.emit()">
             {{ saving() ? 'Zapisywanie…' : saveLabel() }}</button>
         </div>
@@ -41,7 +45,10 @@ export class UnsavedBarComponent {
   readonly canSave = input(true);
   readonly label = input('Niezapisane zmiany');
   readonly saveLabel = input('Zapisz');
+  /** Optional second save action, e.g. "Zapisz szkic" next to "Opublikuj". */
+  readonly altLabel = input<string | null>(null);
   readonly save = output<void>();
+  readonly alt = output<void>();
   readonly discard = output<void>();
 
   protected readonly shaking = signal(false);
