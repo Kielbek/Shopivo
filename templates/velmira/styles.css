@@ -418,7 +418,7 @@ body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-seri
 .studio-all{font-weight:700;text-decoration:underline}
 .studio-search{max-width:760px;margin:auto;display:grid;gap:12px}.studio-search>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.studio-search>a,.studio-continue{text-decoration:underline;font-size:14px}.studio-sub{padding-left:22px!important}
 .studio-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--c-muted,#6d7268)}.studio-crumb a{text-decoration:underline}
-.studio-gallery-main{position:relative;border-radius:var(--studio-radius);overflow:hidden;background:var(--c-surface,#f3f2ed);width:100%;display:block;padding:0;border:0}.studio-gallery-main img{width:100%;height:auto;max-height:720px;aspect-ratio:1/1;object-fit:contain;display:block}.studio-zoom-label{position:absolute;bottom:14px;right:14px;background:var(--c-page,#fff);border:1px solid var(--line);border-radius:30px;padding:8px 14px;font-size:13px}
+.studio-gallery-main{position:relative;border-radius:var(--studio-radius);overflow:hidden;background:transparent;width:100%;display:block;padding:0;border:0}.studio-gallery-main img{width:100%;height:auto;max-height:720px;aspect-ratio:1/1;object-fit:contain;display:block}.studio-zoom-label{position:absolute;bottom:14px;right:14px;background:var(--c-page,#fff);border:1px solid var(--line);border-radius:30px;padding:8px 14px;font-size:13px}
 .studio-gallery .vm-thumbs{grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}.studio-gallery .vm-thumbs button{background:var(--c-surface,#f3f2ed);border:2px solid transparent;border-radius:14px;padding:3px;min-height:44px}.studio-gallery .vm-thumbs button[aria-pressed=true]{border-color:var(--c-primary,#28372b)}.studio-gallery .vm-thumbs img{display:block;width:100%}
 .studio-lightbox{position:fixed;inset:0;margin:auto;padding:16px;background:var(--c-page,#fff);border:0;border-radius:18px;width:min(94vw,900px);max-height:94vh;overflow:auto;box-shadow:var(--studio-shadow)}.studio-lightbox::backdrop{background:color-mix(in srgb,var(--c-text,#283129) 80%,transparent)}.studio-lightbox img{display:block;max-height:78vh;max-width:100%;object-fit:contain;margin:12px auto 0}.studio-lightbox button{margin-left:auto}
 
@@ -551,7 +551,7 @@ p.vm-auth-box,div.vm-auth-box[data-shop-done]{margin:0;color:var(--muted)}
 .product:hover{box-shadow:0 14px 34px color-mix(in srgb,var(--ink) 9%,transparent)}
 @media(min-width:1200px){.product-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.product-grid .product-info a{font-size:15px}}
 /* Product page gallery: same framing as the cards */
-.studio-gallery-main img{aspect-ratio:4/5;object-fit:cover;max-height:none}
+.studio-gallery-main img{aspect-ratio:4/5;object-fit:contain;max-height:none}
 .studio-gallery .vm-thumbs img{aspect-ratio:4/5;object-fit:cover;border-radius:10px}
 /* Buy row: quantity stepper next to a wide "Dodaj do koszyka", favourites below */
 .vm-add{flex:1;min-height:54px;font-size:14px;gap:10px}

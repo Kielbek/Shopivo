@@ -486,7 +486,7 @@ a.google-btn{color:inherit;text-decoration:none}
 .nursery-sheet .nursery-results{display:flex;order:5;min-height:48px}
 html:has(:is(.nursery-lightbox,.nursery-sheet)[open]){overflow:hidden}
 .nursery-gallery{display:grid;align-content:start;min-width:0;gap:12px}
-.nursery-zoom{position:relative;cursor:zoom-in;background:var(--milk);width:100%;padding:0}
+.nursery-zoom{position:relative;cursor:zoom-in;background:transparent;width:100%;padding:0}
 .nursery-zoom img{width:100%;aspect-ratio:1.12;object-fit:contain;display:block}
 .nursery-zoom span{position:absolute;right:14px;bottom:14px;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;background:var(--c-page,#fff);font-size:22px}
 .nursery-thumbs{display:flex;overflow:auto;gap:10px;padding:4px}

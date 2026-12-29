@@ -1932,7 +1932,7 @@ address{font-style:normal}
 .toy-sheet .toy-results{display:flex;order:5;min-height:48px}
 html:has(:is(.toy-lightbox,.toy-sheet)[open]){overflow:hidden}
 .toy-gallery{display:grid;align-content:start;min-width:0;gap:12px}
-.toy-zoom{position:relative;cursor:zoom-in;background:var(--shop-bg);width:100%;padding:0}
+.toy-zoom{position:relative;cursor:zoom-in;background:transparent;width:100%;padding:0}
 .toy-zoom img{width:100%;aspect-ratio:1.12;object-fit:contain;display:block}
 .toy-zoom span{position:absolute;right:14px;bottom:14px;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;background:var(--c-page,#fff);font-size:22px}
 .toy-thumbs{display:flex;overflow:auto;gap:10px;padding:4px}
