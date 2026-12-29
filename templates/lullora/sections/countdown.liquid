@@ -32,7 +32,10 @@
 </div>
 {%- if section.settings.button_label != blank %}<a class="ll-drop__btn" href="{{ p.url }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
 </div>
-<div class="ll-drop__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>{%- else %}<div class="ll-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
+<div class="ll-drop__media">{%- if section.settings.image %}{% assign use_art = false %}{% else %}{% assign use_art = section.settings.premiere_art %}{% endif %}
+{%- if use_art %}
+<img src="{{ 'premiere.webp' | asset_url }}" alt="{{ section.settings.image_alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>
+{%- elsif img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>{%- else %}<div class="ll-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
 </div>
 </section>
 {%- endif -%}
@@ -71,6 +74,13 @@
       "label": "Tekst",
       "default": "",
       "max": 300
+    },
+    {
+      "id": "premiere_art",
+      "type": "checkbox",
+      "label": "Użyj grafiki premierowej motywu",
+      "info": "Własna grafika ma pierwszeństwo. Wyłącz, aby pokazać zdjęcie produktu.",
+      "default": false
     },
     {
       "id": "image",

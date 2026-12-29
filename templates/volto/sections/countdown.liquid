@@ -15,7 +15,10 @@
 {%- assign alt = section.settings.image_alt | default: p.name -%}
 <section id="drop" class="launch launch-volto" aria-labelledby="cd-{{ section.id }}"{% if t %} data-shop-countdown="{{ t.iso }}" data-after="{{ section.settings.after }}"{% endif %}>
 <div class="launch__inner">
-<div class="launch__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>{%- else %}<div class="launch__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
+<div class="launch__media">{%- if section.settings.image %}{% assign use_art = false %}{% else %}{% assign use_art = section.settings.premiere_art %}{% endif %}
+{%- if use_art %}
+<img src="{{ 'premiere.webp' | asset_url }}" alt="{{ section.settings.image_alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>
+{%- elsif img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy" decoding="async"{{ section | edit: 'image' }}>{%- else %}<div class="launch__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
 <div class="launch__copy">
 {%- if section.settings.eyebrow != blank %}<p class="launch__kicker"{{ section | edit: 'eyebrow' }}>{{ section.settings.eyebrow }}</p>{% endif %}
 <div data-shop-countdown-live{% if ended %} hidden{% endif %}>
@@ -70,6 +73,13 @@
       "label": "Tekst",
       "default": "",
       "max": 300
+    },
+    {
+      "id": "premiere_art",
+      "type": "checkbox",
+      "label": "Użyj grafiki premierowej motywu",
+      "info": "Własna grafika ma pierwszeństwo. Wyłącz, aby pokazać zdjęcie produktu.",
+      "default": false
     },
     {
       "id": "image",
