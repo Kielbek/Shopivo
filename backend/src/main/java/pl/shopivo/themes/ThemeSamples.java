@@ -149,7 +149,11 @@ public class ThemeSamples {
                     new Sample("Płaszcz z wełny", "Płaszcze", 89900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-1", "Luźny płaszcz z szerokimi klapami."),
                     new Sample("Kurtka z kołnierzem", "Kurtki", 64900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-2", "Krótka kurtka w odcieniu grafitu."),
                     new Sample("Jedwabna koszula", "Koszule", 42900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-3", "Swobodna koszula w kolorze kości słoniowej."),
-                    new Sample("Sweter z merynosów", "Dzianiny", 34900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-4", "Lekka dzianina z okrągłym dekoltem."))),
+                    new Sample("Sweter z merynosów", "Dzianiny", 34900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-4", "Lekka dzianina z okrągłym dekoltem."),
+                    new Sample("Kardigan z kaszmiru", "Dzianiny", 54900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-5", "Prążkowany kardigan z dekoltem w serek."),
+                    new Sample("Koszula Oxford", "Koszule", 25900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-6", "Błękitna koszula z bawełny z kieszenią na piersi."),
+                    new Sample("Kurtka z zamszu", "Kurtki", 79900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-7", "Krótka piaskowa kurtka zapinana na suwak."),
+                    new Sample("Płaszcz dwurzędowy", "Płaszcze", 99900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-8", "Długi karmelowy płaszcz z kontrastowymi guzikami."))),
             Map.entry("VERRA", List.of(
                     new Sample("Legginsy Forma", "Odzież", 19900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-1", "Czarne legginsy z wysokim stanem."),
                     new Sample("Top Line", "Odzież", 12900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-2", "Dopasowany top treningowy bez rękawów."),
