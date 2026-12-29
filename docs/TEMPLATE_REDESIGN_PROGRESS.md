@@ -216,3 +216,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] AutoMoto, District, Fala i Volto. Oddzielne sekcje banera, kategorii, kolekcji i wpisów. Wspólny odczyt starych zapisów w Studio i rendererze. Gdy podział przekroczyłby 40 sekcji, pozostaje poprzedni układ.
 - [x] Testy modelu edytora 5/5, storefront 161/161, kontrola kontraktu. Chromium z lokalnym testowym API dla czterech motywów. Sprawdzono domyślną stronę, dawne ustawienia, kolejność i ukrywanie banera. Osiem zrzutów.
 - [ ] Publikacja na rzeczywistym koncie w Studio.
+
+### Bąbel — nowy motyw napojów
+- [x] Puszki WebP z przezroczystością na wspólnym malinowym tle. Cztery kolumny na komputerze i dwie na telefonie.
+
+- [x] Żółty baner i malinowa kolekcja jako odrębne sekcje Studio. Grafika WebP, cztery zdjęcia smaków, font Fredoka, miniatury galerii oraz katalog demonstracyjny.
+- [x] Lokalne dane testowe. Sprawdzone przejście z banera do katalogu i produktu, licznik oraz ulubione. Kontrola poziomego przewijania na 13 szerokościach. Storefront 163/163, rejestr i pakiety backendu 5/5.
+- [ ] Pełny audyt pozostałych widoków, publikacja w Studio i zakup z rzeczywistym backendem.

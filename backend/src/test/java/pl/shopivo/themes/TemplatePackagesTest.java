@@ -11,7 +11,7 @@ class TemplatePackagesTest {
 
     @Test
     void everyHeaderUsesTheStoreMenuByDefaultAndOffersOwnLinks() {
-        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "FALA", "VOLTO", "AUTOMOTO")) {
+        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "BABEL", "FALA", "VOLTO", "AUTOMOTO")) {
             var header = packages.get(code).orElseThrow().sections().get("header");
             var menus = header.settings().stream().filter(s -> s.id().equals("menu_source")).toList();
             assertThat(menus).as(code).hasSize(1);
@@ -22,7 +22,7 @@ class TemplatePackagesTest {
 
     @Test
     void everyHeaderGetsTheCartDrawerSettingOnByDefault() {
-        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "FALA", "VOLTO", "AUTOMOTO")) {
+        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "BABEL", "FALA", "VOLTO", "AUTOMOTO")) {
             var header = packages.get(code).orElseThrow().sections().get("header");
             var drawer = header.settings().stream().filter(s -> s.id().equals("cart_drawer")).toList();
             assertThat(drawer).as(code).hasSize(1);
@@ -32,14 +32,14 @@ class TemplatePackagesTest {
 
     @Test
     void theCartPanelIsALayoutPartAndNotASectionTheMerchantCanPlace() {
-        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "FALA", "VOLTO", "AUTOMOTO")) {
+        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "BABEL", "FALA", "VOLTO", "AUTOMOTO")) {
             assertThat(packages.get(code).orElseThrow().sections()).as(code).doesNotContainKey("cart-drawer");
         }
     }
     @Test
     void allPackagesUseTheSamePlatformPageSchemas() {
         var canonical = packages.get("VELMIRA").orElseThrow();
-        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "FALA", "VOLTO", "AUTOMOTO")) {
+        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "BABEL", "FALA", "VOLTO", "AUTOMOTO")) {
             var pkg = packages.get(code).orElseThrow();
             for (String type : TemplatePackages.PLATFORM_SECTIONS) {
                 assertThat(pkg.sections().get(type)).as(code + " / " + type).isNotNull().isSameAs(canonical.sections().get(type));

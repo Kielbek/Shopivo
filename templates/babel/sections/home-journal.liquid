@@ -1,0 +1,20 @@
+<section class="am-shop-home">
+  {% if section.posts.size > 0 %}
+    <div class="am-heading"><h2{{ section | edit: 'journal' }}>{{ section.settings.journal }}</h2><a href="/blog">Wszystkie artykuły →</a></div>
+    <div class="am-journal">{% for post in section.posts %}{% render 'shop-post-card', post: post, heading: 'h3' %}{% endfor %}</div>
+  {% endif %}
+</section>
+{% schema %}
+{
+  "name": "Wpisy na blogu",
+  "settings": [
+    {
+      "id": "journal",
+      "type": "text",
+      "label": "Nagłówek bloga",
+      "default": "Poradniki"
+    }
+  ],
+  "blog_posts": 3
+}
+{% endschema %}
