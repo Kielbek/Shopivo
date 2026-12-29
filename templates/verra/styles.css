@@ -833,7 +833,7 @@ body:not(.district-view-auth){padding-bottom:0!important}
 @media(max-width:1050px){.fc-tools .v-search,.v-links{display:none}.sport-range .product-grid{grid-auto-columns:32%}}
 @media(max-width:760px){
  .sport-inner{min-height:clamp(455px,122vw,650px);padding:24px 5vw}
- .sport-inner img{object-position:52% center}
+ .sport-inner img{object-position:53% center}
  .sport-inner::after{background:linear-gradient(0deg,#000c,transparent 64%)}
  .sport-range{padding:24px 0}
  .sport-range .product-grid{grid-auto-columns:47%}
