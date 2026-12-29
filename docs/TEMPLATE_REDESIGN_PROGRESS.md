@@ -247,3 +247,8 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Wspólny formularz i układy dopasowane do motywów. Zachowane pola Studio, grafiki, link do polityki prywatności i CAPTCHA.
 - [x] Chromium z testowym API, 320, 390, 768, 1024 i 1440 px. Sprawdzono szerokość i komunikat po pustym zgłoszeniu we wszystkich motywach. 169 testów storefrontu i kontrola kontraktu.
 - [ ] Zapis i potwierdzenie e-mail w środowisku z działającą pocztą.
+
+### Maison — moda klasyczna
+- [x] Osobny motyw, rejestr, dane demonstracyjne, podglądy, baner i kolekcja jako odrębne sekcje. Zdjęcia z cieniem okna.
+- [x] Renderer na danych testowych, Chromium. Strona główna, katalog i produkt na 13 szerokościach 320–1920 px. Zmiana ilości, ulubione i walidacja newslettera. Koszyk, konto i checkout na 320, 390, 768 i 1440 px.
+- [ ] Publikacja w Studio, rzeczywiste zamówienie, pozostałe widoki i stany.

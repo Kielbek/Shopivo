@@ -1,0 +1,33 @@
+{% if section.settings.products.items.size > 0 %}
+<section class="sport-range">
+  <aside id="kolekcja">
+    <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
+    {% for c in shop.all_categories limit: 8 %}<a href="/produkty?kategoria={{ c.slug }}">{{ c.name }}</a>{% endfor %}
+    <a href="/produkty">Cała kolekcja</a>
+  </aside>
+  {% render 'product-grid', products: section.settings.products.items %}
+</section>
+{% endif %}
+{% schema %}
+{
+  "name": "Kolekcje produktów",
+  "settings": [
+    {
+      "id": "heading",
+      "type": "text",
+      "label": "Tytuł produktów",
+      "default": "Kategorie",
+      "max": 60
+    },
+    {
+      "id": "products",
+      "type": "product_list",
+      "label": "Produkty",
+      "default": {
+        "source": "newest",
+        "count": 4
+      }
+    }
+  ]
+}
+{% endschema %}

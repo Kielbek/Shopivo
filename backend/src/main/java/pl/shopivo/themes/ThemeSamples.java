@@ -48,6 +48,7 @@ public class ThemeSamples {
     /** Categories of each template, in display order. Pictures are template images ({@link ThemeAssets}). */
     public static final Map<String, List<SampleCategory>> CATEGORIES = Map.ofEntries(
             Map.entry("LUNEA", List.of(new SampleCategory("Figi", "tpl:lunea/p-1"), new SampleCategory("Bokserki", "tpl:lunea/p-2"), new SampleCategory("Topy", "tpl:lunea/p-3"), new SampleCategory("Odzież domowa", "tpl:lunea/p-4"), new SampleCategory("Body", "tpl:lunea/p-8"))),
+            Map.entry("MAISON", List.of(new SampleCategory("Płaszcze", "tpl:maison/p-1"), new SampleCategory("Kurtki", "tpl:maison/p-2"), new SampleCategory("Koszule", "tpl:maison/p-3"), new SampleCategory("Dzianiny", "tpl:maison/p-4"))),
             Map.entry("VERRA", List.of(new SampleCategory("Odzież", "tpl:verra/p-1"))),
             Map.entry("BAWILOO", List.of(new SampleCategory("Pluszaki", "tpl:bawiloo/cat-pluszaki"),
                     new SampleCategory("Zabawa na dworze", "tpl:bawiloo/cat-outdoor"),
@@ -97,6 +98,7 @@ public class ThemeSamples {
      */
     public static final Map<String, String> CATALOG_OF = Map.ofEntries(
             Map.entry("LUNEA", "LUNEA"),
+            Map.entry("MAISON", "MAISON"),
             Map.entry("VERRA", "VERRA"),
             Map.entry("BAWILOO", "BAWILOO"),
             Map.entry("VELMIRA", "VELMIRA"),
@@ -143,6 +145,11 @@ public class ThemeSamples {
                     new Sample("Piżama Róża", "Odzież domowa", 16900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-6", "Dwuczęściowa piżama w kolorze różu."),
                     new Sample("Bokserki Noc", "Bokserki", 7900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-7", "Czarne bokserki."),
                     new Sample("Body Karmel", "Body", 14900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:lunea/p-8", "Body w odcieniu karmelu."))),
+            Map.entry("MAISON", List.of(
+                    new Sample("Płaszcz z wełny", "Płaszcze", 89900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-1", "Luźny płaszcz z szerokimi klapami."),
+                    new Sample("Kurtka z kołnierzem", "Kurtki", 64900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-2", "Krótka kurtka w odcieniu grafitu."),
+                    new Sample("Jedwabna koszula", "Koszule", 42900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-3", "Swobodna koszula w kolorze kości słoniowej."),
+                    new Sample("Sweter z merynosów", "Dzianiny", 34900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:maison/p-4", "Lekka dzianina z okrągłym dekoltem."))),
             Map.entry("VERRA", List.of(
                     new Sample("Legginsy Forma", "Odzież", 19900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-1", "Czarne legginsy z wysokim stanem."),
                     new Sample("Top Line", "Odzież", 12900, null, List.of("XS", "S", "M", "L", "XL"), "tpl:verra/p-2", "Dopasowany top treningowy bez rękawów."),

@@ -40,6 +40,8 @@ public final class ThemeRegistry {
                     List.of("#111111", "#A72B25", "#FFFFFF", "#111111")),
             new Preset("LUNEA", "LUNEA — bielizna", "Jasny katalog z bocznym menu i galerią zdjęć.",
                     List.of("#171717", "#444444", "#FFFFFF", "#171717")),
+            new Preset("MAISON", "MAISON — moda klasyczna", "Jasna sesja studyjna, klasyczna typografia i kolekcja z menu kategorii.",
+                    List.of("#171717", "#444444", "#FFFFFF", "#171717")),
             new Preset("VERRA", "VERRA — moda sportowa", "Panoramiczna kampania, jasna nawigacja i przewijana kolekcja.",
                     List.of("#171717", "#444444", "#FFFFFF", "#171717")),
             new Preset("RYTM", "RYTM — odżywki sportowe", "Sportowy baner, ciemne tło i limonkowe akcenty.",
