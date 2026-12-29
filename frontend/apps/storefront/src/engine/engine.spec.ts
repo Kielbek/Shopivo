@@ -1528,6 +1528,18 @@ describe('account pages in the template editor', () => {
     }
   }
 
+  it('limits search suggestions to catalog requests and omits card internals', async () => {
+    const short = await get('/_shop/search?q=x', false);
+    expect(short.apiCalls).toEqual([]);
+    expect(JSON.parse(short.body)).toEqual([]);
+    const result = await get('/_shop/search?q=filtr%20%26%20olej', false);
+    expect(result.status).toBe(200);
+    expect(result.apiCalls).toContain('/products?q=filtr+%26+olej&page=0&size=5');
+    const hits = JSON.parse(result.body);
+    expect(hits[0]).toMatchObject({ name: 'Zabawka <1>', url: '/produkt/zabawka-1', image: card(1).imageUrl });
+    expect(hits[0]).not.toHaveProperty('id');
+  });
+
   it('keeps account forms in labelled dialogs until the customer opens them', async () => {
     const preview = '&edycja=1&podglad=' + 't'.repeat(20);
     const addresses = await get('/konto?zakladka=adresy' + preview, true);

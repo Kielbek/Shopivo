@@ -5,7 +5,7 @@ import { BRANDS_URL, brandsDir } from './brands';
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
+import { TemplateRenderer, escapeHtml, formatMoney, type RenderContext } from './renderer';
 import { LANGUAGE_NAMES, Translator, loadLocales, splitLanguage } from './i18n';
 import { statusPage, type StatusKind } from './status-page';
 import { faviconLinks } from './favicon';
@@ -781,7 +781,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     ].join('\n');
   }
 
-  async function context(req: express.Request, route: Route, t: Target = { path: req.path, query: req.query }) {
+  // The same store, preview and sales checks apply to suggestions and full pages.
+  async function openStore(req: express.Request, route: Route, t: Target) {
     const info = requestInfo(req, t);
     const api = new StoreApi(apiOrigin, info);
     const { store, renderer } = await storeFor(api);
@@ -789,6 +790,33 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     // The subscription ended: only the after-sales pages (account, order status, returns, legal pages, contact, FAQ)
     if (!store.preview && store.sales === 'CLOSED') throw new SalesStopped('ended', store);
     if (!store.preview && store.sales === 'AFTER_SALES' && !AFTER_SALES_PAGES.has(route.type)) throw new SalesStopped('paused', store);
+    return { info, api, store, renderer };
+  }
+
+  router.get('/_shop/search', async (req, res, next) => {
+    res.set('Cache-Control', 'private, no-store').set('X-Robots-Tag', 'noindex');
+    const q = typeof req.query['q'] === 'string' ? req.query['q'].trim() : '';
+    if (q.length < 2 || q.length > 100) return res.json([]);
+    try {
+      const language = typeof req.query['lang'] === 'string' && locales.has(req.query['lang']) ? req.query['lang'] : null;
+      const { api, store } = await openStore(req, { type: 'catalog' }, { path: '/szukaj', query: req.query, language });
+      const tr = translatorFor(store, language);
+      const result = await api.get<ApiPage<ApiCard>>('/products?' + new URLSearchParams({ q, page: '0', size: '5' }));
+      return res.json(result.items.slice(0, 5).map(card => {
+        const product = toProduct(card);
+        return {
+          name: product.name, url: tr ? tr.url(product.url) : product.url, image: product.image?.w400,
+          price: formatMoney(product.price, product.currency, tr?.locale.language),
+          range: product.has_range, soldOut: product.sold_out, release: !!product.release,
+        };
+      }));
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  async function context(req: express.Request, route: Route, t: Target = { path: req.path, query: req.query }) {
+    const { info, api, store, renderer } = await openStore(req, route, t);
     const cartPromise = api.cart();
     const [page, cart, template] = await Promise.all([pageData(api, store, route, req, t, cartPromise), cartPromise,
       api.expected<{ code: string; doc: StoreDoc }>('/template', { code: '', doc: {} })]);

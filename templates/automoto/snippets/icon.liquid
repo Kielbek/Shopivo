@@ -2,6 +2,7 @@
 {%- assign s = px | default: 21 -%}
 <svg width="{{ s }}" height="{{ s }}" viewBox="0 0 24 24" fill="{{ fill | default: 'none' }}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 {%- case name -%}
+{%- when 'check' %}<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
 {%- when 'search' %}<circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/>
 {%- when 'heart' %}<path d="M20.8 4.7a5.4 5.4 0 0 0-7.6 0L12 5.9l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 21l8.8-8.7a5.4 5.4 0 0 0 0-7.6Z"/>
 {%- when 'user' %}<circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>

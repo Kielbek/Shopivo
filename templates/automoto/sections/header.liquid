@@ -16,9 +16,30 @@
 <span>{{ logo_name | upcase }}</span>
 {% endif %}</a>
 <form action="/szukaj" method="get" class="am-shop-search" role="search">
-<label class="am-search-field">{% render 'icon', name: 'search', px: 20 %}<input name="q" type="search" maxlength="100" placeholder="Szukaj produktów" aria-label="Szukaj produktów" required>
+<label class="am-search-field">{% render 'icon', name: 'search', px: 20 %}<input name="q" type="search" maxlength="100" autocomplete="off" aria-controls="am-results-{{ section.id }}" aria-expanded="false" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" placeholder="Szukaj produktów" aria-label="Szukaj produktów" required>
 </label>
 <button type="submit" class="pill">Szukaj</button>
+<div class="am-suggest" hidden>
+  <template data-am-labels>
+    <span data-key="categories">Kategorie produktów</span>
+    <span data-key="wait">…</span>
+    <span data-key="products">Produkty</span>
+    <span data-key="empty">Brak wyników.</span>
+    <span data-key="error">Coś poszło nie tak. Spróbuj ponownie.</span>
+    <span data-key="from">od</span>
+    <span data-key="sold">Niedostępny</span>
+    <span data-key="release">Premiera</span>
+  </template>
+  <div class="am-result-status" role="status" aria-live="polite"></div>
+  <div id="am-results-{{ section.id }}" role="listbox" aria-label="Wyniki wyszukiwania"></div>
+  <button type="submit" class="am-all-results">Wyniki wyszukiwania {% render 'icon', name: 'arrow', px: 18 %}</button>
+</div>
+<template data-am-categories>
+  {% for cat in shop.categories limit: 6 %}
+    <a href="{{ cat.url }}">{% if cat.image %}<img src="{{ cat.image.w400 }}" alt="">{% endif %}<span>{{ cat.name }}</span>{% render 'icon', name: 'arrow', px: 16 %}</a>
+  {% endfor %}
+</template>
+<template data-am-hit><a><span></span><strong></strong></a></template>
 </form>
 <nav class="am-shop-tools" aria-label="Zakupy i konto">
 <a href="/ulubione">{% render 'icon', name: 'heart', px: 22 %}<span>Ulubione</span>
@@ -30,16 +51,31 @@
 </nav>
 <details class="am-shop-menu">
 <summary aria-label="Menu">{% render 'icon', name: 'menu', px: 24 %}</summary>
-<nav>{% if section.settings.menu_source == 'links' %}{% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}{% else %}{% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% else %}<a href="/produkty">Wszystkie produkty</a>{% endfor %}{% endif %}</nav>
+<nav>{% if section.settings.menu_source == 'links' %}{% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}{% else %}{% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% else %}<a href="/produkty">Wszystkie produkty</a>{% endfor %}{% endif %}<a href="/kontakt">Kontakt</a>{% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}</nav>
 </details>
 </div>
 <nav class="am-shop-nav" aria-label="Menu główne">
-<div data-shop-nav="{{ section.settings.menu_limit }}">{% if section.settings.menu_source == 'links' %}{% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}{% else %}{% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% else %}<a href="/produkty">Wszystkie produkty</a>{% endfor %}{% endif %}</div>
+<div data-shop-nav="{{ section.settings.menu_limit }}">
+{% if shop.categories.size > 0 %}
+<details class="am-catalog-menu">
+  <summary>{% render 'icon', name: 'menu', px: 19 %}Kategorie</summary>
+  <div class="am-catalog-panel">
+    <a class="am-catalog-all" href="/produkty">Wszystkie produkty {% render 'icon', name: 'arrow', px: 18 %}</a>
+    {% for cat in shop.categories %}
+      <a href="{{ cat.url }}">
+        {% if cat.image %}<img loading="lazy" src="{{ cat.image.w400 }}" alt="" width="50" height="50">{% endif %}
+        {{ cat.name }}
+      </a>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}
+{% if section.settings.menu_source == 'links' %}{% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}{% else %}{% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% else %}<a href="/produkty">Wszystkie produkty</a>{% endfor %}{% endif %}</div>
 </nav>
 <nav class="am-shop-mobile" aria-label="Skróty mobilne">
 <a href="/produkty">{% render 'icon', name: 'menu', px: 20 %}Sklep</a>
-<a href="/ulubione">{% render 'icon', name: 'heart', px: 20 %}Ulubione</a>
-<a href="/koszyk">{% render 'icon', name: 'bag', px: 20 %}Koszyk</a>{% if shop.accounts_enabled %}<a href="/konto">{% render 'icon', name: 'user', px: 20 %}Konto</a>{% endif %}</nav>
+<a href="/ulubione">{% render 'icon', name: 'heart', px: 20 %}Ulubione<b data-shop-fav-count data-count="0">0</b></a>
+<a href="/koszyk">{% render 'icon', name: 'bag', px: 20 %}Koszyk<b data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</b></a>{% if shop.accounts_enabled %}<a href="/konto">{% render 'icon', name: 'user', px: 20 %}Konto</a>{% endif %}</nav>
 </header>
 {% schema %}
 {

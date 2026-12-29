@@ -199,12 +199,12 @@
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls')); if(form){closeSearch(button,form);button.focus();}});
-    document.querySelectorAll('.am-shop-menu[open],.studio-mega[open]').forEach(el => {el.open=false;el.querySelector('summary')?.focus();});
+    document.querySelectorAll('.am-shop-menu[open],.am-catalog-menu[open],.studio-mega[open]').forEach(el => {el.open=false;el.querySelector('summary')?.focus();});
     document.querySelectorAll('[data-studio-filter][aria-expanded=true]').forEach(el => {el.setAttribute('aria-expanded','false');el.focus();});
   });
   document.addEventListener('click', e => {
     if (!(e.target instanceof Element)) return;
-    document.querySelectorAll('.am-shop-menu[open],.studio-mega[open]').forEach(el => {if(!el.contains(e.target))el.open=false;});
+    document.querySelectorAll('.am-shop-menu[open],.am-catalog-menu[open],.studio-mega[open]').forEach(el => {if(!el.contains(e.target))el.open=false;});
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls'));if(form&&!form.contains(e.target)&&!button.contains(e.target))closeSearch(button,form);});
   });
   const header = document.querySelector('.studio-header-wrap');
@@ -219,3 +219,125 @@ function refresh(root){const category=root.querySelector('[data-faq-category][ar
 function sync(root){const ds=[...root.querySelectorAll('.dh-question:not([hidden])')];const all=ds.length>0&&ds.every(d=>d.open);const b=root.querySelector('[data-faq-expand]');b.textContent=all?'Zwiń wszystkie −':'Rozwiń wszystkie +';b.setAttribute('aria-expanded',String(all));}
 function init(){document.querySelectorAll(sel+':not([data-faq-ready])').forEach(root=>{root.dataset.faqReady='true';root.querySelectorAll('[data-faq-controls]').forEach(x=>x.hidden=false);refresh(root);});}
 document.addEventListener('input',e=>{if(e.target.matches('[data-faq-search]'))refresh(e.target.closest(sel));});document.addEventListener('click',e=>{const b=e.target.closest('button');const root=b?.closest(sel);if(!root)return;if(b.hasAttribute('data-faq-category')){root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));refresh(root);}else if(b.hasAttribute('data-faq-clear')||b.hasAttribute('data-faq-reset')){const i=root.querySelector('[data-faq-search]');i.value='';if(b.hasAttribute('data-faq-reset'))root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.faqCategory==='all')));refresh(root);i.focus();}else if(b.hasAttribute('data-faq-expand')){const open=b.getAttribute('aria-expanded')!=='true';root.querySelectorAll('.dh-question:not([hidden])').forEach(d=>d.open=open);sync(root);}});document.addEventListener('toggle',e=>{if(e.target.matches?.('.dh-question')){const root=e.target.closest(sel);if(root)sync(root);}},true);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();window.addEventListener('hashchange',init);document.addEventListener('shop:section-load',init);new MutationObserver(init).observe(document.body,{childList:true,subtree:true});})();
+
+// Initialise on focus so headers replaced by Studio work without global rebinding.
+document.addEventListener('focusin', event => {
+  const input = event.target;
+  if (!input.matches('.am-shop-search input') || input.dataset.suggestReady) return;
+  const form = input.form;
+  const panel = form.querySelector('.am-suggest');
+  if (!panel) return;
+  input.dataset.suggestReady = '1';
+  const list = panel.querySelector('[role=listbox]');
+  const status = panel.querySelector('[role=status]');
+  const all = panel.querySelector('button');
+  const labels = Object.fromEntries(Array.from(panel.querySelector('[data-am-labels]').content.children,
+    element => [element.dataset.key, element.textContent]));
+  let timer, pending, selected;
+
+  function fit() {
+    const viewport = window.visualViewport;
+    const bottom = viewport ? viewport.height + viewport.offsetTop : innerHeight;
+    panel.style.setProperty('--am-room', Math.max(130, bottom - form.getBoundingClientRect().bottom - 18) + 'px');
+  }
+  function cancel() {
+    clearTimeout(timer);
+    pending?.abort();
+  }
+  function close() {
+    cancel();
+    panel.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    window.visualViewport?.removeEventListener('resize', fit);
+    window.removeEventListener('resize', fit);
+  }
+  function show(message, links, more = false) {
+    selected = -1;
+    input.removeAttribute('aria-activedescendant');
+    links.forEach((link, index) => {
+      link.id = list.id + '-' + index;
+      link.tabIndex = -1;
+      link.setAttribute('role', 'option');
+      link.setAttribute('aria-selected', 'false');
+    });
+    list.replaceChildren(...links);
+    status.textContent = message;
+    all.hidden = !more;
+    panel.hidden = false;
+    panel.scrollTop = 0;
+    input.setAttribute('aria-expanded', 'true');
+    window.visualViewport?.addEventListener('resize', fit);
+    window.addEventListener('resize', fit);
+    fit();
+  }
+  function hit(item) {
+    const link = form.querySelector('[data-am-hit]').content.firstElementChild.cloneNode(true);
+    link.href = item.url;
+    link.querySelector('span').textContent = item.name;
+    link.querySelector('strong').textContent = item.release ? labels.release : item.soldOut ? labels.sold :
+      (item.range ? labels.from + ' ' : '') + item.price;
+    if (item.image) {
+      const image = new Image();
+      image.alt = '';
+      image.src = item.image;
+      image.onerror = () => image.remove();
+      link.prepend(image);
+    }
+    return link;
+  }
+  function refresh() {
+    form.closest('header').querySelectorAll('details[open]').forEach(menu => menu.open = false);
+    cancel();
+    const q = input.value.trim();
+    if (q.length < 2) {
+      const links = Array.from(form.querySelector('[data-am-categories]').content.cloneNode(true).children);
+      return links.length ? show(labels.categories, links) : close();
+    }
+    show(labels.wait, []);
+    timer = setTimeout(async () => {
+      pending = new AbortController();
+      const { signal } = pending;
+      try {
+        const params = new URLSearchParams({ q, lang: document.documentElement.lang });
+        const response = await fetch('/_shop/search?' + params, { signal });
+        if (!response.ok) throw new Error();
+        const items = await response.json();
+        if (!signal.aborted) show(items.length ? labels.products : labels.empty, items.map(hit), !!items.length);
+      } catch {
+        if (!signal.aborted) show(labels.error, [], true);
+      }
+    }, 240);
+  }
+  input.addEventListener('input', refresh);
+  input.addEventListener('focus', refresh);
+  input.addEventListener('click', () => { if (panel.hidden) refresh(); });
+  panel.addEventListener('mousedown', e => {
+    if (e.target.closest('a,button')) e.preventDefault();
+  });
+  form.addEventListener('focusout', e => { if (!form.contains(e.relatedTarget)) close(); });
+  form.addEventListener('submit', close);
+  form.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !panel.hidden) {
+      e.preventDefault();
+      input.focus();
+      close();
+      return;
+    }
+    if (e.target !== input || panel.hidden || e.isComposing) return;
+    const links = list.children;
+    if (e.key === 'Enter' && links[selected]) {
+      e.preventDefault();
+      links[selected].click();
+      close();
+    }
+    if (!links.length || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    links[selected]?.setAttribute('aria-selected', 'false');
+    selected = e.key === 'ArrowDown' ? (selected + 1) % links.length : selected <= 0 ? links.length - 1 : selected - 1;
+    links[selected].setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', links[selected].id);
+    links[selected].scrollIntoView({ block: 'nearest' });
+  });
+  refresh();
+});

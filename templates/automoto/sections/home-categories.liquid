@@ -5,7 +5,7 @@
       {% for c in shop.categories limit: 8 %}
         <a href="{{ c.url }}">
           {% if c.image %}<img src="{{ c.image.w400 }}" alt="" loading="lazy" width="56" height="56">{% endif %}
-          {{ c.name }}<span aria-hidden="true">↗</span>
+          {{ c.name }}{% render 'icon', name: 'arrow', px: 16 %}
         </a>
       {% endfor %}
     </nav>

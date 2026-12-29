@@ -257,3 +257,8 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Oprawa sekcji w 13 motywach, data produktu i edytowalne opisy.
 - [x] Chromium na danych testowych przy 320, 390, 768, 1024 i 1440 px. Zrzuty przy 390 i 1440 px. 171 testów storefrontu.
 - [ ] Publikacja sekcji w Studio na rzeczywistym sklepie.
+
+### AutoMoto 1.2.10 — nawigacja i wyszukiwanie
+- [x] Menu kategorii, podpowiedzi z katalogu, mobilne liczniki, ikony pomocy.
+- [x] Chromium z testowym API na 13 szerokościach 320–1920 px. Sprawdzono klawiaturę, mysz, emulację dotyku, brak wyników i awarię podpowiedzi.
+- [ ] Kolejne etapy AutoMoto obejmują karty produktów, filtry, szczegóły produktu i ścieżkę zakupową. Do sprawdzenia także publikacja w Studio.

@@ -17,7 +17,7 @@
       <span>{% render 'icon', name: 'truck', px: 22 %} Darmowa dostawa od {{ shop.free_shipping_from | money: shop.currency }}</span>
     {% endif %}
     {% if shop.faq_url %}<a href="{{ shop.faq_url }}">{% render 'icon', name: 'check', px: 22 %} Pytania i odpowiedzi</a>{% endif %}
-    <a href="/kontakt">Pomoc w wyborze produktu <span aria-hidden="true">↗</span></a>
+    <a href="/kontakt">{% render 'icon', name: 'headset', px: 22 %} Pomoc w wyborze produktu</a>
   </div>
 </section>
 {% schema %}
