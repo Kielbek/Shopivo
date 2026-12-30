@@ -757,7 +757,7 @@
   document.addEventListener('click', event => {
     const button = event.target instanceof Element && event.target.closest('[data-quantity-step]');
     if (!button) return;
-    const field = button.parentElement.querySelector('input[name="quantity"]');
+    const field = button.parentElement.querySelector('input[name="quantity"],input[data-return-item]');
     if (!field) return;
     field.stepUp(Number(button.dataset.quantityStep));
     field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1933,6 +1933,18 @@
     button.textContent = tr(show ? 'Ukryj' : 'Pokaż');
   });
 
+  function updateReturnQuantity(input) {
+    const group = input.closest('.sp-return-qty');
+    if (!group) return;
+    group.querySelector('[data-return-less]').disabled = Number(input.value) <= 0;
+    group.querySelector('[data-return-more]').disabled = Number(input.value) >= Number(input.max);
+    input.form.querySelector('[data-shop-error]').textContent = '';
+  }
+
+  document.addEventListener('input', (event) => {
+    if (event.target.matches('#account-return [data-return-item]')) updateReturnQuantity(event.target);
+  });
+
   function updateReturnReason(form) {
     const complaint = form.elements.namedItem('kind').value === 'COMPLAINT';
     const reason = form.elements.namedItem('reason');
@@ -1985,7 +1997,10 @@
       form.querySelector('[data-shop-error]').textContent = '';
       for (const phone of form.querySelectorAll('input[type="tel"]')) phone.value = phone.defaultValue;
     }
-    if (kind === 'return') updateReturnReason(form);
+    if (kind === 'return') {
+      updateReturnReason(form);
+      form.querySelectorAll('[data-return-item]').forEach(updateReturnQuantity);
+    }
     if (kind === 'address') {
       const data = JSON.parse(trigger.dataset.shopAddressEdit || '{}');
       // Hidden inputs keep their updated value across form.reset(). Never reuse an edit ID for a new address.

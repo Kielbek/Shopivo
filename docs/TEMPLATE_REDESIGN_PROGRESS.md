@@ -334,3 +334,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Lokalny renderer AutoMoto i symulowane odpowiedzi API. Oczekiwanie, awaria, ponowienie, zapłata, anulowanie, zwrot. Kontrola poziomego przewijania przy 13 szerokościach 320–1920 px. 48 pełnych zrzutów przed i po przy 320, 390, 820 i 1440 px.
 - [x] 140 testów Vitest, 4 Node, 9 Playwright (3 scenariusze statusów i zakupy w 6 motywach), TypeScript scenariuszy oraz template:check.
 - [ ] Pozostaje weryfikacja powrotu z zewnętrznej bramki i jej powiadomień. Nie wykonano transakcji ani zwrotu pieniędzy.
+
+### AutoMoto — szczegóły zamówienia i formularz zwrotu po aa70f3f
+- [x] API konta i widok zamówienia pokazują rabat, kod oraz punkt odbioru. Kwota pobrana z karty podarunkowej pozostaje oddzielną pozycją. Wyłączenie opinii ukrywa link do oceny.
+- [x] W zwrotach i reklamacjach można wpisać liczbę sztuk lub skorzystać z przycisków. Ponowne otwarcie zeruje wybór, a przy płatności online znika pole numeru rachunku.
+- [x] Lokalny renderer AutoMoto z danymi testowymi, 13 szerokości 320–1920 px, 24 pełne zrzuty przed i po oraz 4 widoki otwartego okna. Sprawdzono szerokość dokumentu i okna oraz limit sztuk.
+- [x] 140 testów Vitest, 4 Node, scenariusz Playwright z symulowanym API reklamacji, test backendu CustomerOrderTest, TypeScript storefront i template:check.
+- [ ] Pozostaje test całego zgłoszenia z uruchomionym backendem i obsługą zgłoszenia przez sprzedawcę.

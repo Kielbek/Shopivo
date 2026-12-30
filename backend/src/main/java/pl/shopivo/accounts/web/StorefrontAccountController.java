@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pl.shopivo.accounts.CustomerAccounts;
 import pl.shopivo.orders.OrderModel.OrderView;
+import pl.shopivo.orders.OrderModel.PickupPoint;
 import pl.shopivo.reviews.Reviews;
 import pl.shopivo.shared.config.ShopivoProperties;
 import pl.shopivo.shared.error.ApiException;
@@ -314,7 +315,8 @@ class StorefrontAccountController {
     /** What the customer sees about an order (no internal notes or events). */
     record CustomerOrder(long number, Instant createdAt, String status, String paymentStatus, String paymentMethod, long totalMinor,
             String currency, String shippingMethodName, String trackingNumber, Object shippingAddress, long subtotalMinor, long shippingMinor,
-            long paymentFeeMinor, List<Line> items, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, long giftCardMinor) {
+            long paymentFeeMinor, List<Line> items, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, long giftCardMinor,
+            long discountMinor, String discountCode, PickupPoint pickupPoint) {
         /** {@code imageUrl}: the product's current main photo (null when it has none or was deleted). */
         record Line(UUID id, UUID productId, String name, String variantTitle, int quantity, long lineTotalMinor, String imageUrl) {
         }
@@ -324,7 +326,7 @@ class StorefrontAccountController {
                     o.totalMinor(), o.currency(), o.shippingMethodName(), o.trackingNumber(), o.shippingAddress(), o.subtotalMinor(),
                     o.shippingMinor(), o.paymentFeeMinor(), o.items().stream().map(i -> new Line(i.id(), i.productId(), i.name(), i.variantTitle(),
                             i.quantity(), i.lineTotalMinor(), i.imageUrl())).toList(), o.giftFeeMinor(),
-                    o.giftWrap(), o.giftWrapFeeMinor(), o.giftCardMinor());
+                    o.giftWrap(), o.giftWrapFeeMinor(), o.giftCardMinor(), o.discountMinor(), o.discountCode(), o.pickupPoint());
         }
     }
 

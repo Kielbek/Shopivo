@@ -346,12 +346,15 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     };
   }
 
-  function accountOrderPage(o: ApiCustomerOrder, options: { kinds: string[]; returnable: Record<string, number> }, prefix = ''): PageResult {
+  function accountOrderPage(o: ApiCustomerOrder, options: { kinds: string[]; returnable: Record<string, number> }, prefix: string, reviewsEnabled: boolean): PageResult {
     return {
       type: 'account_order', status: 200, title: `Zamówienie nr ${prefix}${o.number}`, data: {
         account_order: {
           number: o.number, name: prefix + o.number, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status, status_code: o.status,
           payment: paymentLabel(o), payment_code: o.paymentStatus, awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
+          payment_method: o.paymentMethod, reviews_enabled: reviewsEnabled,
+          discount: o.discountMinor ?? 0, discount_code: o.discountCode ?? null,
+          pickup_point: o.pickupPoint ?? null,
           tracking: o.trackingNumber, currency: o.currency, subtotal: o.subtotalMinor, shipping: o.shippingMinor, shipping_method: o.shippingMethodName,
           payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, gift_wrap_fee: o.giftWrapFeeMinor ?? 0, total: o.totalMinor,
           gift_card: o.giftCardMinor ?? 0, amount_due: o.totalMinor - (o.giftCardMinor ?? 0),
@@ -415,7 +418,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
       case 'account_order': {
         if (sampleAccount(store, t)) {
           const s = await sampleData(api, store);
-          return accountOrderPage({ ...s.orders[0], number: route.number! }, s.returnOptions, prefsOf(store).checkout.orderPrefix);
+          return accountOrderPage({ ...s.orders[0], number: route.number! }, s.returnOptions, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled);
         }
         if (!(await api.account())) return toLogin(t);
         let o: ApiCustomerOrder;
@@ -426,7 +429,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           throw e;
         }
         const options = await api.optional<{ kinds: string[]; returnable: Record<string, number> }>(`/account/orders/${o.number}/return-options`, { kinds: [], returnable: {} });
-        return accountOrderPage(o, options, prefsOf(store).checkout.orderPrefix);
+        return accountOrderPage(o, options, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled);
       }
       case 'review':
         // The invitation is loaded in the browser: its token (from the e-mail link fragment) never reaches this server

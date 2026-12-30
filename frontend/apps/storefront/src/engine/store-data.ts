@@ -262,6 +262,8 @@ export interface ApiCustomerOrder {
   number: number; createdAt: string; status: string; paymentStatus: string; paymentMethod: string; totalMinor: number; currency: string;
   shippingMethodName: string | null; trackingNumber: string | null; subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number;
   giftCardMinor?: number;
+  discountMinor?: number; discountCode?: string | null;
+  pickupPoint?: { code: string; address: string | null } | null;
   shippingAddress: { name: string; line1: string; line2: string | null; postalCode: string; city: string } | null;
   items: { id: string; name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number; imageUrl?: string | null }[];
 }

@@ -1447,10 +1447,15 @@ describe('platform account orders', () => {
     expect(detail).toContain('class="sp-ord-lines"');
     expect(detail).toContain(`src="${img}" alt=""`);
     expect(detail).not.toContain('data-account-open="return"');
-    const eligible = { ...order, can_return: true, withdrawal: false, return_kinds: ['COMPLAINT'],
+    const eligible = { ...order, discount: 980, discount_code: 'START', pickup_point: { code: 'KRA01M', address: 'ul. Testowa 1' },
+      status_code: 'COMPLETED', payment_method: 'ONLINE', reviews_enabled: false, can_return: true, withdrawal: false, return_kinds: ['COMPLAINT'],
       items: order.items.map((item) => ({ ...item, returnable: 1, choices: [0, 1] })) };
     const complaint = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account_order',
       page: { account_order: eligible }, cart: toCart(null), head: '', footer: '' });
+    expect(complaint).toMatch(/Rabat · START<\/dt><dd>−9,80\s?zł/);
+    expect(complaint).toContain('KRA01M</strong> · ul. Testowa 1');
+    expect(complaint).not.toContain('Oceń produkty');
+    expect(complaint).not.toContain('name="refundAccount"');
     expect(complaint).toContain('id="account-return" aria-labelledby="return-title"');
     expect(complaint).toContain('name="kind" value="COMPLAINT" checked');
     expect(complaint).not.toContain('name="kind" value="WITHDRAWAL"');

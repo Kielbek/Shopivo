@@ -11,11 +11,11 @@
 <h1 class="sp-account-heading">{{ heading }}</h1>
 <div class="sp-order-status"><span>{{ o.date }}</span><span class="account-badge">{{ o.status }}</span><span class="account-badge">{{ o.payment }}</span></div>
 {%- if o.awaiting_online %}<form class="{{ card }} mt-6 grid gap-3" data-shop-form="order-pay"><input type="hidden" name="orderNumber" value="{{ o.number }}"><p>Zamówienie czeka na płatność online.</p><p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p><button type="submit" class="{{ gold }} self-start-x" data-busy-label="Przekierowanie…">Zapłać {{ o.amount_due | default: o.total | money: o.currency }}</button></form>{% endif %}
-{%- if o.tracking %}<p class="mt-4">Numer przesyłki: <strong>{{ o.tracking }}</strong></p>{% endif %}
 <div class="sp-order-summary">
 <ul class="sp-ord-lines">{% for i in o.items %}<li><span class="sp-ord-thumb">{% if i.image %}<img src="{{ i.image | image_url: 'w400' }}" alt="" loading="lazy" decoding="async">{% else %}<span class="sp-ord-noimg" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg></span>{% endif %}</span><span class="sp-ord-line-name"><strong>{{ i.name }}</strong>{% if i.variant_title != blank %}<small>{{ i.variant_title }}</small>{% endif %}<small>{{ i.quantity }} szt.</small></span><strong class="sp-ord-line-total">{{ i.line_total | money: o.currency }}</strong></li>{% endfor %}</ul>
 <dl class="mt-4 grid gap-2 text-sm">
 <div class="flex justify-between"><dt class="sp-muted">Produkty</dt><dd>{{ o.subtotal | money: o.currency }}</dd></div>
+{%- if o.discount > 0 %}<div class="shop-discount-line"><dt>Rabat{% if o.discount_code %} · {{ o.discount_code }}{% endif %}</dt><dd>−{{ o.discount | money: o.currency }}</dd></div>{% endif %}
 {%- if o.shipping_method %}<div class="flex justify-between"><dt class="sp-muted">Dostawa: {{ o.shipping_method }}</dt><dd>{{ o.shipping | money: o.currency }}</dd></div>{% endif %}
 {%- if o.payment_fee > 0 %}<div class="flex justify-between"><dt class="sp-muted">Opłata za pobranie</dt><dd>{{ o.payment_fee | money: o.currency }}</dd></div>{% endif %}
 {%- if o.gift_fee > 0 %}<div class="flex justify-between"><dt class="sp-muted">Liścik do prezentu</dt><dd>{{ o.gift_fee | money: o.currency }}</dd></div>{% endif %}
@@ -24,9 +24,20 @@
 {% render 'shop-order-gift-card', order: o %}
 </dl>
 </div>
-{%- if o.address %}<h2 class="mt-8 sp-h3">Adres dostawy</h2><address class="mt-2 leading-relaxed">{{ o.address.name }}<br>{{ o.address.line1 }}{% if o.address.line2 %}<br>{{ o.address.line2 }}{% endif %}<br>{{ o.address.postal_code }} {{ o.address.city }}</address>{% endif %}
+{%- if o.pickup_point or o.address or o.tracking %}
+<section class="sp-order-delivery">
+{% if o.pickup_point %}
+<h2 class="sp-h3">Punkt odbioru</h2>
+<p><strong>{{ o.pickup_point.code }}</strong>{% if o.pickup_point.address != blank %} · {{ o.pickup_point.address }}{% endif %}</p>
+{% elsif o.address %}
+<h2 class="sp-h3">Adres dostawy</h2>
+<address>{{ o.address.name }}<br>{{ o.address.line1 }}{% if o.address.line2 %}<br>{{ o.address.line2 }}{% endif %}<br>{{ o.address.postal_code }} {{ o.address.city }}</address>
+{% endif %}
+{% if o.tracking %}<p>Numer przesyłki: <strong>{{ o.tracking }}</strong></p>{% endif %}
+</section>
+{%- endif %}
+<div class="sp-order-actions">
 {%- if o.can_return %}
-<section class="mt-8">
 <button type="button" class="sp-button sp-secondary" aria-haspopup="dialog" data-account-open="return">Zwrot lub reklamacja</button>
 <dialog class="sp-account-dialog sp-return" id="account-return" aria-labelledby="return-title">
 <form data-shop-form="return">
@@ -47,24 +58,29 @@
 {% if i.returnable == 0 %}<small class="sp-muted">(już zgłoszony)</small>{% endif %}
 </div>
 {% if i.returnable > 0 %}
-<select class="{{ field }} account-qty" data-return-item="{{ i.id }}" aria-label="Ile sztuk: {{ i.name }}{% if i.variant_title != blank %} · {{ i.variant_title }}{% endif %}">
-{% for n in i.choices %}<option value="{{ n }}">{{ n }} szt.</option>{% endfor %}
-</select>
+{% capture product_label %}{{ i.name }}{% if i.variant_title != blank %} · {{ i.variant_title }}{% endif %}{% endcapture %}
+<div class="sp-return-qty">
+<button type="button" data-return-less data-quantity-step="-1" disabled aria-label="Zmniejsz ilość: {{ product_label }}">−</button>
+<input type="number" inputmode="numeric" min="0" max="{{ i.returnable }}" value="0" data-return-item="{{ i.id }}" aria-label="Ile sztuk: {{ product_label }}">
+<button type="button" data-return-more data-quantity-step="1" aria-label="Zwiększ ilość: {{ product_label }}">+</button>
+</div>
 {% endif %}
 </div>
 {% endfor %}
 </fieldset>
 <label class="grid gap-2 text-sm"><span data-reason-optional>Powód zwrotu (opcjonalnie)</span><span data-reason-required>Opis wady (minimum 10 znaków)</span><textarea name="reason" maxlength="2000" rows="3" class="{{ field }}"></textarea></label>
+{% unless o.payment_method == 'ONLINE' %}
 <label class="grid gap-2 text-sm">Numer rachunku do zwrotu pieniędzy (opcjonalnie)<input name="refundAccount" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="26 cyfr" class="{{ field }}"><span class="text-xs sp-muted">Podaj, jeśli płaciłeś(-aś) przy odbiorze. Przy płatności online zwrócimy pieniądze tą samą metodą.</span></label>
+{% endunless %}
 <p class="checkout-error text-sm font-bold" role="alert" tabindex="-1" data-shop-error></p>
 </div>
 {% render 'account-dialog-actions', label: 'Wyślij zgłoszenie', danger: false %}
 </form>
 </dialog>
 <p class="mt-4" role="status" tabindex="-1" hidden data-shop-done>Dziękujemy — zgłoszenie nr <strong data-shop-done-number></strong> zostało wysłane. Potwierdzenie wysłaliśmy e-mailem. <a class="font-bold underline" href="/konto?zakladka=zwroty">Zobacz zgłoszenia</a></p>
-</section>
 {%- endif %}
-{%- if o.status_code == 'COMPLETED' %}<a href="/konto?zakladka=opinie" class="{{ gold }} mt-8 inline-block">Oceń produkty</a>{% endif %}
+{%- if o.status_code == 'COMPLETED' and o.reviews_enabled != false %}<a href="/konto?zakladka=opinie" class="{{ gold }}">Oceń produkty</a>{% endif %}
+</div>
 </div>
 </div>
 
