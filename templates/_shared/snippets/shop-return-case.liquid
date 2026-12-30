@@ -1,0 +1,32 @@
+<div class="sp-case-head">
+  <div>
+    <strong>{{ claim.kind }} nr {{ claim.number }}</strong>
+    <a href="{{ claim.order_url }}">Zamówienie nr {{ claim.order_name | default: claim.order_number }}</a>
+  </div>
+  <span class="account-badge">{{ claim.status }}</span>
+</div>
+<div class="sp-case-body">
+  <ul>
+    {% for item in claim.lines %}
+    <li class="sp-case-line">
+      <span>{{ item.name }}{% if item.variant_title != blank %}<small>{{ item.variant_title }}</small>{% endif %}</span>
+      <span>{{ item.quantity }} szt.</span>
+    </li>
+    {% else %}<li>{{ claim.items }}</li>{% endfor %}
+  </ul>
+  {% if claim.value != nil %}
+  <div class="sp-case-line"><span class="sp-acc-muted">Wartość produktów</span><strong>{{ claim.value | money: claim.currency }}</strong></div>
+  {% endif %}
+  {% if claim.merchant_note != blank %}
+  <div class="sp-case-reply"><strong>Odpowiedź sklepu</strong><p>{{ claim.merchant_note }}</p></div>
+  {% endif %}
+  <details>
+    <summary>Historia zgłoszenia<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    {% if claim.reason != blank %}<strong>Treść zgłoszenia</strong><p>{{ claim.reason }}</p>{% endif %}
+    <ol class="sp-case-history">
+      <li><span>Wysłano</span><span>{{ claim.date }}</span></li>
+      {% if claim.decision_date != blank %}<li><span>{% if claim.status_code == 'REJECTED' %}Odrzucone{% else %}Przyjęte{% endif %}</span><span>{{ claim.decision_date }}</span></li>{% endif %}
+      {% if claim.completion_date != blank %}<li><span>Zakończone</span><span>{{ claim.completion_date }}</span></li>{% endif %}
+    </ol>
+  </details>
+</div>

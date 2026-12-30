@@ -898,6 +898,32 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .sp-ord-lines li{padding:12px 0;border-bottom:1px solid var(--sp-line)}
 .shop-platform .sp-ord-lines li:last-child{border-bottom:0}
 .shop-platform .sp-acc-note{font-size:14px;margin:16px 0}
+.shop-platform .sp-case{min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+.shop-platform .sp-case-head,.shop-platform .sp-case-line,.shop-platform .sp-case-history li{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.shop-platform .sp-case-head{align-items:center;flex-wrap:wrap;background:var(--sp-surface);border-bottom:1px solid var(--sp-line);padding:16px 20px}
+.shop-platform .sp-case-head strong{display:block;font-size:17px}
+.shop-platform .sp-case-head a{font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.shop-platform .sp-case-head .account-badge{align-items:center;gap:7px}
+.shop-platform .sp-case-head .account-badge:before{content:"";width:6px;height:6px;background:var(--sp-accent);border-radius:50%}
+.shop-platform .sp-case-body{display:grid;gap:14px;padding:18px 20px}
+.shop-platform .sp-case-body ul,.shop-platform .sp-case-history{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.shop-platform .sp-case-line small{display:block;font-size:13px;color:var(--sp-muted)}
+.shop-platform .sp-case-line>:last-child{flex:none;font-variant-numeric:tabular-nums}
+.shop-platform .sp-case-reply{border-inline-start:3px solid var(--sp-accent);padding-inline-start:14px}
+.shop-platform .sp-case-body p{margin:4px 0 0;white-space:pre-line}
+.shop-platform .sp-case-body details{border-top:1px solid var(--sp-line)}
+.shop-platform .sp-case-body summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;min-height:44px;margin:4px 0 -10px;list-style:none}
+.shop-platform .sp-case-body summary::-webkit-details-marker{display:none}
+.shop-platform .sp-case-body summary svg{flex:none}
+.shop-platform .sp-case-body details[open] summary svg{transform:rotate(180deg)}
+.shop-platform .sp-case-body details[open] summary{margin-bottom:8px}
+.shop-platform .sp-case-history{margin-top:12px;color:var(--sp-muted);font-size:13px}
+.shop-platform .sp-case-history li{flex-wrap:wrap}
+@media(max-width:540px){
+  .shop-platform .sp-case-head,.shop-platform .sp-case-body{padding:14px}
+  .shop-platform .sp-case-head strong{font-size:15px}
+  .shop-platform .sp-case-line{flex-wrap:wrap}
+}
 .shop-platform .sp-acc-boxhead,.shop-platform .sp-acc-buttons,.shop-platform .sp-acc-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .shop-platform .sp-acc-boxtitle,.shop-platform .sp-acc-h2{margin:0 0 8px;font-weight:650}
 .shop-platform .sp-acc-form,.shop-platform .sp-auth-form{display:grid;gap:16px}

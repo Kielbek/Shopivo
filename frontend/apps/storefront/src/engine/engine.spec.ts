@@ -1420,6 +1420,25 @@ describe('variant links (product feeds)', () => {
 describe('platform account orders', () => {
   const img = '/api/v1/theme-assets/velmira/p-serum-w400.jpg';
   const tabs = [{ id: 'zamowienia', label: 'Zamówienia', url: '/konto', current: true }];
+  it('distinguishes rejection from completion and escapes both messages in the return history', async () => {
+    const claim = {
+      kind: 'Reklamacja', number: 12, order_number: 1042, order_url: '/konto/zamowienia/1042',
+      date: '12.12.2026', decision_date: '13.12.2026', status_code: 'REJECTED', status: 'Odrzucone',
+      reason: 'Wada <opis>', merchant_note: 'Decyzja <sklep>', value: 4900, currency: 'PLN',
+      lines: [{ name: 'Filtr', variant_title: 'XS', quantity: 1 }],
+    };
+    const account = { tab: 'zwroty', email: 'klient@example.com', first_name: 'Ala', tabs: [], returns: [claim] };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain('Wada &lt;opis&gt;');
+      expect(html, p.code).toContain('Decyzja &lt;sklep&gt;');
+      expect(html, p.code).toContain('<small>XS</small>');
+      expect(html, p.code).toContain('Odrzucone</span><span>13.12.2026');
+      expect(html, p.code).not.toContain('Przyjęte</span>');
+    }
+  });
+
   it('shows each order as a card with photos of its products, and photos on the order page', async () => {
     for (const p of packages.values()) {
     const r = new TemplateRenderer(p, '/_t/' + p.code.toLowerCase() + '/' + p.version);

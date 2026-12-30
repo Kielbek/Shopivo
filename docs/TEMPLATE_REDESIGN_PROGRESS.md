@@ -341,3 +341,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Lokalny renderer AutoMoto z danymi testowymi, 13 szerokości 320–1920 px, 24 pełne zrzuty przed i po oraz 4 widoki otwartego okna. Sprawdzono szerokość dokumentu i okna oraz limit sztuk.
 - [x] 140 testów Vitest, 4 Node, scenariusz Playwright z symulowanym API reklamacji, test backendu CustomerOrderTest, TypeScript storefront i template:check.
 - [ ] Pozostaje test całego zgłoszenia z uruchomionym backendem i obsługą zgłoszenia przez sprzedawcę.
+
+### AutoMoto — obsługa reklamacji po ce99c01
+- [x] Historia zgłoszeń we wspólnym widoku konta. Warianty, ilości, wartość produktów, ostatnia odpowiedź sklepu oraz rozwijane zgłoszenie z datami. Zachowano dotychczasowe pole items dla istniejących motywów.
+- [x] Zamknięto zadanie z poprzedniego etapu dotyczące obsługi przez sprzedawcę. Playwright z lokalnym backendem, panelem i Mailpit. Dwie sztuki w testowym zamówieniu. Sprzedawca przyjął pierwszą reklamację i oznaczył wymianę. Drugą odrzucił z uzasadnieniem po sprawdzeniu walidacji pustej odpowiedzi. Klient widział obie decyzje i właściwe wiadomości, a po pierwszej wymianie mógł zgłosić tylko jedną sztukę.
+- [x] Sprawdzono szerokość dokumentu w 13 rozdzielczościach 320–1920 px. 32 pełne zrzuty przed i po dla 320, 390, 820 i 1440 px. Vitest 141, Node 4, Playwright 1 scenariusz, TypeScript storefront i testu, template:check.
+- [ ] Wymiana była operacją na danych lokalnych. Rozliczenie pieniężne zwrotu u zewnętrznego operatora pozostaje do weryfikacji.

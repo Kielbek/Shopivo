@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { linkFromEmail, uniqueEmail } from './support/mailpit';
+import { emailTo, linkFromEmail, uniqueEmail } from './support/mailpit';
 import { PanelApi, PASSWORD, publishedStore } from './support/store-api';
 
 async function publishAutoMoto(page: Page) {
@@ -151,6 +151,122 @@ test('AutoMoto: skan karty z telefonu nalicza punkty przy kasie na konto klienta
     await shop.reload();
     await expect(balance).toHaveText('75 pkt');
     await expect(shop.locator('.shop-loyalty__history')).toContainText('Zakup stacjonarny');
+  } finally {
+    await shop.close();
+  }
+});
+
+test('AutoMoto: reklamacja jednej sztuki, przyjęcie i wymiana w panelu sprzedawcy', async ({ page, browser }) => {
+  const { tenant, origin } = await publishAutoMoto(page);
+  const api = new PanelApi(page.request);
+  const base = `/tenants/${tenant}`;
+  const email = uniqueEmail('reklamacja');
+  const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  const form = (name: string) => shop.locator(`[data-shop-form="${name}"]`);
+  try {
+    await shop.goto(origin + '/konto/rejestracja');
+    await form('register').locator('[name=firstName]').fill('Ola');
+    await form('register').locator('[name=lastName]').fill('Testowa');
+    await form('register').locator('[name=email]').fill(email);
+    await form('register').locator('[name=password]').fill(PASSWORD);
+    await form('register').locator('[name=termsAccepted]').check();
+    await form('register').locator('[type=submit]').click();
+    const link = new URL(await linkFromEmail(email, 'Potwierdź konto', '/konto/potwierdz'));
+    await shop.goto(origin + link.pathname + link.hash);
+    await form('verify').locator('[name=password]').fill(PASSWORD);
+    await form('verify').locator('[type=submit]').click();
+    await expect(shop).toHaveURL(origin + '/konto');
+
+    const product = await api.send<{ variants: { id: string }[] }>('POST', base + '/products', {
+      name: 'Filtr oleju 1.6 TDI', status: 'ACTIVE', version: 0,
+      variants: [{ optionValues: {}, priceMinor: 4900, trackInventory: false, allowBackorder: false, initialStock: 0 }],
+    }, 201);
+    const shipping = (await api.send<{ id: string }[]>('GET', base + '/shipping-methods'))[0];
+    const order = await api.send<{ id: string; number: number; version: number }>('POST', base + '/orders', {
+      lines: [{ variantId: product.variants[0].id, quantity: 2 }],
+      customer: { email, firstName: 'Ola', lastName: 'Testowa', paymentMethod: 'MANUAL', termsAccepted: false, marketingConsent: false,
+        shippingAddress: { name: 'Ola Testowa', line1: 'ul. Polna 2', postalCode: '00-001', city: 'Warszawa', countryCode: 'PL' },
+        shippingMethodId: shipping.id },
+    }, 201);
+    const path = base + '/orders/' + order.id;
+    await api.send('POST', path + '/paid', { version: order.version }, 200);
+    for (const status of ['SHIPPED', 'COMPLETED']) {
+      const { version } = await api.send<{ version: number }>('GET', path);
+      await api.send('POST', path + '/status', { status, version }, 200);
+    }
+    await shop.goto(origin + '/konto/zamowienia/' + order.number);
+    await shop.locator('[data-account-open=return]').click();
+    await form('return').locator('[value=COMPLAINT]').check();
+    await form('return').locator('[data-return-more]').click();
+    const reason = 'Uszczelka jednego z filtrów jest pęknięta. Proszę o wymianę.';
+    await form('return').locator('textarea').fill(reason);
+    await form('return').locator('[type=submit]').click();
+    const done = shop.locator('.sp-return + [data-shop-done]');
+    await expect(done).toBeVisible();
+    const number = await done.locator('[data-shop-done-number]').innerText();
+    await done.getByRole('link').click();
+    const entry = shop.locator('main').getByText('Reklamacja nr ' + number, { exact: true });
+    await expect(entry).toBeVisible();
+    const claim = shop.locator('.sp-case').filter({ has: shop.getByText('Reklamacja nr ' + number, { exact: true }) });
+    await expect(claim).toContainText('49,00 zł');
+    await expect(claim).toContainText('1 szt.');
+    await expect(claim.locator('.sp-case-reply')).toHaveCount(0);
+    expect((await emailTo(email, 'Przyjęliśmy zgłoszenie')).subject).toContain('Reklamacja nr ' + number);
+    await expect(shop.locator('main')).toContainText('Oczekuje');
+
+    await page.goto('/sklep/' + tenant + '/zwroty');
+    await page.getByRole('button', { name: 'Reklamacja nr ' + number, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(reason);
+    const accepted = 'Przyjęliśmy reklamację. Kurier odbierze uszkodzony filtr w dniu dostawy nowego.';
+    await dialog.locator('#ret-note').fill(accepted);
+    await dialog.getByRole('button', { name: 'Przyjmij', exact: true }).click();
+    await expect(dialog.getByRole('radio', { name: /Wymieniono produkt/ })).toBeVisible();
+    await shop.reload();
+    await expect(claim.locator('.sp-case-reply')).toContainText(accepted);
+    expect((await emailTo(email, 'Zgłoszenie zaakceptowane')).text).toContain('Przyjęliśmy reklamację.');
+    await dialog.getByRole('radio', { name: /Wymieniono produkt/ }).check();
+    await dialog.getByRole('radio', { name: /Przyjmij bez zmiany/ }).check();
+    const closed = 'Wymieniliśmy filtr na nowy. Dziękujemy za przekazanie uszkodzonej sztuki kurierowi.';
+    await dialog.locator('#ret-note').fill(closed);
+    await dialog.getByRole('button', { name: 'Zakończ zgłoszenie' }).click();
+    await expect(dialog).toBeHidden();
+    await shop.reload();
+    await expect(shop.locator('main')).toContainText('Zakończone');
+    await expect(claim.locator('.sp-case-reply')).toContainText(closed);
+    expect((await emailTo(email, 'Zgłoszenie zakończone')).text).toContain('Wymieniliśmy filtr na nowy.');
+    await claim.locator('summary').click();
+    await expect(claim.locator('details')).toContainText(reason);
+    await expect(claim.locator('ol li')).toHaveCount(3);
+    await claim.getByRole('link', { name: 'Zamówienie nr ' + order.number }).click();
+    await shop.locator('[data-account-open=return]').click();
+    await expect(form('return').locator('[data-return-item]')).toHaveAttribute('max', '1');
+
+    // The second unit has its own decision and correspondence.
+    await form('return').locator('[value=COMPLAINT]').check();
+    await form('return').locator('[data-return-more]').click();
+    await form('return').locator('textarea').fill('Drugi filtr ma inny odcień obudowy niż na zdjęciu.');
+    await form('return').locator('[type=submit]').click();
+    await expect(done).toBeVisible();
+    const next = await done.locator('[data-shop-done-number]').innerText();
+    expect(next).not.toBe(number);
+    await done.getByRole('link').click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Reklamacja nr ' + next, exact: true }).click();
+    await dialog.getByRole('button', { name: 'Odrzuć', exact: true }).click();
+    await expect(dialog).toContainText('Napisz klientowi, dlaczego odrzucasz zgłoszenie.');
+    const rejection = 'Odcień obudowy zależy od partii produkcyjnej. Sprawdziliśmy oznaczenia i potwierdziliśmy zgodność filtra z zamówieniem.';
+    await dialog.locator('#ret-note').fill(rejection);
+    await dialog.getByRole('button', { name: 'Odrzuć', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await shop.reload();
+    const rejected = shop.locator('.sp-case').filter({ has: shop.getByText('Reklamacja nr ' + next, { exact: true }) });
+    await expect(rejected.locator('.sp-case-reply')).toContainText(rejection);
+    await expect(claim.locator('.sp-case-reply')).toContainText(closed);
+    await rejected.locator('summary').click();
+    await expect(rejected.locator('ol li')).toHaveCount(2);
+    await expect(rejected.locator('ol')).toContainText('Odrzucone');
+    expect((await emailTo(email, 'Zgłoszenie odrzucone')).subject).toContain('Reklamacja nr ' + next);
   } finally {
     await shop.close();
   }

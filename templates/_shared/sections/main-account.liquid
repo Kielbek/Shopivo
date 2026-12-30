@@ -49,7 +49,9 @@
 {%- when 'zwroty' %}
 <p class="sp-acc-note sp-acc-note--top">Zwrot lub reklamację zgłosisz w <a href="/konto">szczegółach zamówienia</a>. Termin zwrotu to {{ shop.return_days | default: 14 }} dni od odbioru.</p>
 {%- if account.returns.size > 0 %}
-<ul class="sp-acc-list">{% for r in account.returns %}<li class="sp-acc-box"><div class="sp-acc-boxhead"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}">zamówienie nr {{ r.order_name | default: r.order_number }}</a><span class="sp-acc-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p>{{ r.items }}</p>{% if r.merchant_note != blank %}<p><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
+<ul class="sp-acc-list">
+{% for r in account.returns %}<li class="sp-ord sp-case">{% render 'shop-return-case', claim: r %}</li>{% endfor %}
+</ul>
 {%- else %}{% render 'platform-empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: 'Przejdź do zamówień', link: '/konto', icon: 'return' %}{% endif %}
 {%- when 'opinie' %}
 <p class="sp-acc-note sp-acc-note--top">Oceniać możesz produkty z Twoich zamówień, które zostały zrealizowane i opłacone. Opinie pojawiają się w sklepie po sprawdzeniu, z oznaczeniem „Zweryfikowany zakup”.</p>
