@@ -57,7 +57,26 @@
 </nav>
 <details class="am-shop-menu">
 <summary aria-label="Menu">{% render 'icon', name: 'menu', px: 24 %}</summary>
-<nav>{% if section.settings.menu_source == 'links' %}{% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}{% else %}{% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% else %}<a href="/produkty">Wszystkie produkty</a>{% endfor %}{% endif %}<a href="/kontakt">Kontakt</a>{% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}</nav>
+<nav aria-label="Menu mobilne">
+  <a class="am-catalog-all" href="/produkty">Wszystkie produkty {% render 'icon', name: 'arrow', px: 18 %}</a>
+  {% if section.settings.menu_source == 'links' or shop.menu_custom %}
+    {% if shop.categories.size > 0 %}
+      <details class="am-branch">
+        <summary>Kategorie</summary>
+        <div>{% for cat in shop.categories %}{% render 'am-category-branch', category: cat %}{% endfor %}</div>
+      </details>
+    {% endif %}
+    {% if section.settings.menu_source == 'links' %}
+      {% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}
+    {% else %}
+      {% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% endfor %}
+    {% endif %}
+  {% else %}
+    {% for cat in shop.categories %}{% render 'am-category-branch', category: cat %}{% endfor %}
+  {% endif %}
+  <a href="/kontakt">Kontakt</a>
+  {% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
+</nav>
 </details>
 </div>
 <nav class="am-shop-nav" aria-label="Menu główne">
@@ -67,12 +86,17 @@
   <summary>{% render 'icon', name: 'menu', px: 19 %}Kategorie</summary>
   <div class="am-catalog-panel">
     <a class="am-catalog-all" href="/produkty">Wszystkie produkty {% render 'icon', name: 'arrow', px: 18 %}</a>
+    <div class="am-catalog-grid">
     {% for cat in shop.categories %}
-      <a href="{{ cat.url }}">
-        {% if cat.image %}<img loading="lazy" src="{{ cat.image.w400 }}" alt="" width="50" height="50">{% endif %}
-        {{ cat.name }}
-      </a>
+      <div class="am-department">
+        <a href="{{ cat.url }}">
+          {% if cat.image %}<img loading="lazy" src="{{ cat.image.w400 }}" alt="" width="50" height="50">{% endif %}
+          {{ cat.name }}
+        </a>
+        {% for child in cat.children %}{% render 'am-category-branch', category: child %}{% endfor %}
+      </div>
     {% endfor %}
+    </div>
   </div>
 </details>
 {% endif %}

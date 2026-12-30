@@ -305,3 +305,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] 17 scenariuszy storefront-runtime w Chromium, uruchomionych partiami. Testy otwierają aktualne okna zmiany hasła i reklamacji. Sprawdzono walidację, potwierdzenie po zamknięciu okna oraz zmianę zaproszenia do opinii na inne zamówienie w tej samej karcie.
 - [x] 12 testów integracyjnych AccountsIT, GoogleSignInIT, NewsletterIT i ReviewsIT. Ze względu na brak miejsca na drugą parę kontenerów użyto tymczasowej konfiguracji z osobną bazą automoto_it7 i indeksem Redis 14. Przywrócono oryginalną klasę testową. Google używał lokalnego serwera testowego.
 - [ ] Pozostaje m.in. autoryzacja u zewnętrznego dostawcy Google, skanowanie QR urządzeniem sprzedawcy, płatności i wybór punktu odbioru z zewnętrznymi usługami.
+
+### AutoMoto 1.2.16 — podkategorie w nagłówku
+- [x] Poprzedni etap integracji konta i Studio w 84b3d16. Silnik łączy widoczne kategorie po identyfikatorze rodzica i zachowuje płaską listę do filtrowania.
+- [x] AutoMoto zachowuje nagłówek i własne linki z panelu. Na komputerze podkategorie są w kolumnach, na telefonie w rozwijanych grupach. Escape zamyka kolejny poziom i przywraca fokus.
+- [x] Chromium z testowym katalogiem. Trzy poziomy, ukrycie pustej kategorii, klawiatura i szerokość strony na 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Kliknięcie poza menu i przejście do kategorii 5W-30 na 390 i 1440 px. Zrzuty przy 320, 390, 820 i 1440 px.
+- [x] 140 testów silnika Vitest, 4 testy Node oraz template:check. Nowy test sprawdza również dziecko dostarczone przed rodzicem.

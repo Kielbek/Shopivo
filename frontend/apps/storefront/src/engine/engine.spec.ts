@@ -557,8 +557,18 @@ describe('header menu', () => {
       expect(noBlog, p.code).not.toContain('>Porady<');
       const fallback = await html({ ...base, store: { ...store, categories: cats, menu: [] } });
       expect(fallback, p.code).toContain('href="/kategoria/kubki"');
-      // No template has a "Kategorie" drop-down any more: only top categories, no subcategories
-      expect(fallback, p.code).not.toContain('href="/kategoria/duze"');
+      if (p.code === 'AUTOMOTO') {
+        // Both the mobile disclosure and the desktop catalogue include nested links.
+        expect(fallback.match(/href="\/kategoria\/duze"/g)).toHaveLength(2);
+        const nested = await html({ ...base, store: { ...store, menu: [], categories: [
+          { ...cats[1], id: 'c3', parentId: 'c2', slug: 'ceramika', depth: 2 },
+          { ...cats[1], id: 'c4', slug: 'ukryte', hasProducts: false }, ...cats,
+        ] } });
+        expect(nested.match(/href="\/kategoria\/ceramika"/g)).toHaveLength(2);
+        expect(nested).not.toContain('/kategoria/ukryte');
+      } else {
+        expect(fallback, p.code).not.toContain('href="/kategoria/duze"');
+      }
       expect(fallback, p.code).not.toContain('studio-mega');
       const empty = { ...cats[0], id: 'empty', name: 'Pusta', slug: 'pusta', hasProducts: false };
       const categories = [...cats, empty];

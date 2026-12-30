@@ -1,0 +1,13 @@
+{% if category.children.size > 0 %}
+  <details class="am-branch">
+    <summary>{{ category.name }}</summary>
+    <div>
+      <a href="{{ category.url }}" aria-label="Zobacz wszystko — {{ category.name }}">Zobacz wszystko {% render 'icon', name: 'arrow', px: 16 %}</a>
+      {% for child in category.children %}
+        {% render 'am-category-branch', category: child %}
+      {% endfor %}
+    </div>
+  </details>
+{% else %}
+  <a href="{{ category.url }}">{{ category.name }}</a>
+{% endif %}

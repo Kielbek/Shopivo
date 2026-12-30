@@ -105,11 +105,6 @@
     controls.hidden = false;
   }
 
-  document.addEventListener('click', e => {
-    document.querySelectorAll('.am-shop-menu[open]').forEach(menu => {
-      if (!menu.contains(e.target) || e.target.closest('a')) menu.open = false;
-    });
-  });
   function init(root) {
     root.querySelectorAll('[data-hero-slider]').forEach(setupHero);
     root.querySelectorAll('[data-product-tabs]').forEach(setupTabs);
@@ -228,12 +223,21 @@
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls')); if(form){closeSearch(button,form);button.focus();}});
-    document.querySelectorAll('.am-shop-menu[open],.am-catalog-menu[open],.studio-mega[open]').forEach(el => {el.open=false;el.querySelector('summary')?.focus();});
+    const branch = document.activeElement?.closest('.am-branch[open]');
+    if (branch) {
+      branch.open = false;
+      branch.querySelector('summary').focus();
+      return;
+    }
+    document.querySelectorAll('.am-shop-menu[open],.am-catalog-menu[open],.studio-mega[open]').forEach(el => {
+      el.open = false;
+      if (el.getClientRects().length) el.querySelector('summary')?.focus();
+    });
 
   });
   document.addEventListener('click', e => {
     if (!(e.target instanceof Element)) return;
-    document.querySelectorAll('.am-shop-menu[open],.am-catalog-menu[open],.studio-mega[open]').forEach(el => {if(!el.contains(e.target))el.open=false;});
+    document.querySelectorAll('.am-shop-menu[open],.am-catalog-menu[open],.studio-mega[open]').forEach(el => {if (!el.contains(e.target) || e.target.closest('a')) el.open = false;});
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls'));if(form&&!form.contains(e.target)&&!button.contains(e.target))closeSearch(button,form);});
   });
   const header = document.querySelector('.studio-header-wrap');

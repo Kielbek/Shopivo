@@ -352,6 +352,14 @@ export class TemplateRenderer {
     const s = ctx.store;
     const prefs = prefsOf(s);
     const categories = s.categories.filter((c) => c.hasProducts !== false).map(toCategory);
+    // Keep the flat list for filters. Link visible nodes in catalogue order, even if a child comes first.
+    type Branch = ReturnType<typeof toCategory> & { children: Branch[] };
+    const branches: Branch[] = categories.map(category => ({ ...category, children: [] }));
+    const byId = new Map(branches.map(branch => [branch.id, branch]));
+    for (const branch of branches) {
+      const parent = branch.parent_id && byId.get(branch.parent_id);
+      if (parent && parent.depth + 1 === branch.depth) parent.children.push(branch);
+    }
     return {
       shop: {
         name: s.name, currency: s.currency, hostname: s.hostname, captcha_site_key: s.captchaSiteKey ?? null,
@@ -360,7 +368,7 @@ export class TemplateRenderer {
         // The customer's language and this page in each of the store's languages (shop-language-switcher)
         language: ctx.language ?? 'pl',
         languages: ctx.languages ?? [],
-        categories: categories.filter((c) => c.depth === 0),
+        categories: branches.filter((c) => c.depth === 0),
         all_categories: categories,
         menu: storeMenu(s),
         // true when the header menu is the merchant's own (Menu sklepu), false when it falls back to the categories
