@@ -2058,9 +2058,11 @@
   function watchReviewPhoto(photo) {
     const remove = () => photo.remove();
     photo.addEventListener('error', remove, { once: true });
-    if (photo.complete && !photo.naturalWidth) remove();
   }
-  document.querySelectorAll('img.shop-review-photo').forEach(watchReviewPhoto);
+  document.querySelectorAll('img.shop-review-photo').forEach((photo) => {
+    watchReviewPhoto(photo);
+    if (photo.complete && !photo.naturalWidth) photo.remove();
+  });
 
   let reviewToken = null;
   document.querySelectorAll('[data-shop-review-invite]').forEach((box) => {
@@ -2083,7 +2085,7 @@
         const list = box.querySelector('[data-shop-review-items]');
         const tpl = box.querySelector('template[data-shop-review-item]');
         for (const item of inv.items) {
-          const node = tpl.content.firstElementChild.cloneNode(true);
+          const node = document.importNode(tpl.content.firstElementChild, true);
           node.querySelectorAll('[data-shop-review-name]').forEach((el) => {
             el.textContent = item.name;
             if (!item.imageUrl) return;
@@ -2093,9 +2095,10 @@
             photo.alt = '';
             photo.loading = 'lazy';
             photo.decoding = 'async';
-            photo.src = item.imageUrl;
-            el.prepend(photo);
+            // A cached image can report complete with zero width before the template is attached.
             watchReviewPhoto(photo);
+            el.prepend(photo);
+            photo.src = item.imageUrl;
           });
           node.querySelectorAll('input[name="productId"]').forEach((el) => { el.value = item.productId; });
           node.querySelectorAll('input[name="rating"]').forEach((el) => { el.name = 'rating'; el.id = `r-${item.productId}-${el.value}`; });

@@ -302,11 +302,6 @@ html{scroll-padding-top:95px}body{min-width:0}img{max-width:100%}a,button,input,
 @media(min-width:768px){.account-addresses,.account-settings{grid-template-columns:1fr 1fr}}
 .account-address-form{display:grid;gap:14px}
 .account-address-form[hidden]{display:none}
-.account-stars{display:flex;gap:4px}
-.account-stars input{position:absolute;opacity:0;width:1px;height:1px}
-.account-stars span{cursor:pointer;font-size:28px;line-height:1;color:var(--c-line-8,#cbd4c4)}
-.account-stars label:has(~ label input:checked) span,.account-stars label:has(input:checked) span{color:var(--c-accent,#68765d)}
-.account-stars label:has(input:focus-visible) span{outline:2px solid var(--c-primary_hover,#46553d);outline-offset:2px;border-radius:4px}
 .account-qty{width:6.5rem}
 .account-danger{border-radius:99px;background:var(--c-sale,#9b3d2a);padding:12px 20px;font-size:12px;font-weight:600;color:var(--c-page,#ffffff)}
 .pull-up{margin-top:-8px}
@@ -424,7 +419,7 @@ body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-seri
 @media(max-width:380px){.studio-header-wrap .site-header{padding-inline:8px}.studio-header-wrap .site-header .logo{letter-spacing:.02em}.studio-header-wrap .site-header .logo--long{font-size:14px}.studio-cart-summary{padding:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;animation-iteration-count:1!important}}
 
-.studio-tab-empty{padding:24px;color:var(--c-muted,#6d7268);min-width:100%;text-align:center}.account-stars label{position:relative;display:grid;place-items:center;min-width:44px;min-height:44px}.account-stars label span{font-size:30px}.account-stars label:not(:has(input:checked)) span{color:var(--c-muted,#6d7268)}.account-stars label:has(~ label input:checked) span,.account-stars label:has(input:checked) span{color:var(--c-primary,#28372b)}
+.studio-tab-empty{padding:24px;color:var(--c-muted,#6d7268);min-width:100%;text-align:center}
 /* Velmira 3.1 (wygląd Studio 7.0): pasek korzyści, siatka produktów, małe kafelki kategorii, panele, wpisy z bloga */
 .benefits--row{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:22px 0 8px;text-align:left;border-bottom:1px solid var(--line)}
 .benefits--row div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding:12px clamp(10px,2vw,26px);border-top:0}

@@ -359,4 +359,11 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Wspólna lista „Produkty do oceny”, okno oceny i strona z linku w e-mailu korzystają z miniatury produktu dostępnej w zamówieniu. Brak pliku lub błąd wczytania pozostawia tekst bez pustej ramki.
 - [x] Test renderowania z produktem ze zdjęciem i bez zdjęcia dla 13 motywów. 141 testów Vitest, 4 testy runtime, kontrola kontraktów i TypeScript przeszły.
 - [x] AutoMoto w Chromium, zakup przez sklep, e-mail, ocena, moderacja i odpowiedź. Trzy widoki bez przewijania poziomego na 13 szerokościach 320–1920 px. Pełne zrzuty 320, 390, 820 i 1440 px w /workspace/AutoMotoXVI.zip.
-- [ ] Pozostałe motywy wymagają osobnej kontroli wizualnej tej zmiany.
+- [x] Pozostałe motywy sprawdzone w kolejnym etapie.
+
+### Opinie we wszystkich 13 motywach po 45279dd
+
+- [x] Poprawiono znikanie miniatury w zaproszeniu po załadowaniu zdjęcia z pamięci przeglądarki. Wspólny wybór oceny na koncie i w zaproszeniu ma obrys pustych gwiazdek, widoczny fokus, kolor motywu oraz wyższy kontrast w Bawiloo.
+- [x] Chromium z silnikiem sklepu i testowym API. Lista, okno na koncie i zaproszenie w 13 motywach na 13 szerokościach 320–1920 px. Sprawdzono szerokość dokumentu, wczytanie miniatur, wybór myszą i klawiaturą oraz wypełnienie czterech gwiazdek. Galeria /workspace/Oceny.html i /workspace/Oceny.zip zawierają 117 zrzutów dla 390, 820 i 1440 px.
+- [x] AutoMoto z lokalnym backendem i skrzynką testową. Ponowne otwarcie zaproszenia gościa, wybór oceny, wysyłka z konta, moderacja i odpowiedź. Przeszły Playwright, 141 testów Vitest, 4 testy runtime, TypeScript scenariusza i template:check.
+- [ ] Osobno pozostaje wysłanie opinii jako gość z linku i weryfikacja ponownej próby po publikacji.

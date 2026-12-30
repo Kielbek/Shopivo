@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { emailTo, linkFromEmail, uniqueEmail } from './support/mailpit';
 import { PanelApi, PASSWORD, publishedStore } from './support/store-api';
 
@@ -307,6 +307,16 @@ test('AutoMoto: reklamacja jednej sztuki, przyjęcie i wymiana w panelu sprzedaw
   }
 });
 
+async function selectFourStars(form: Locator) {
+  const fills = () => form.locator('.account-stars svg').evaluateAll(stars =>
+    stars.map(star => getComputedStyle(star).fill !== 'none'));
+  await expect(form.locator('input[name="rating"]:checked')).toHaveCount(0);
+  await form.locator('.account-stars label').nth(2).click();
+  await form.page().keyboard.press('ArrowRight');
+  await expect(form.locator('input[name="rating"][value="4"]')).toBeChecked();
+  expect(await fills()).toEqual([true, true, true, true, false]);
+}
+
 test('AutoMoto: ocena po zakupie, moderacja i odpowiedź sklepu', async ({ page, browser }) => {
   const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
   try {
@@ -322,10 +332,15 @@ test('AutoMoto: ocena po zakupie, moderacja i odpowiedź sklepu', async ({ page,
     const invite = new URL(await linkFromEmail(email, 'Jak oceniasz zakupy', '/opinia'));
     const guest = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
     try {
+      // Reopen the invitation with the product image already in the browser cache.
+      await guest.goto(origin + invite.pathname + invite.hash);
+      await guest.locator('[data-shop-review-name] img').evaluate((img: HTMLImageElement) => img.decode());
+      await guest.goto('about:blank');
       await guest.goto(origin + invite.pathname + invite.hash);
       const invitedPhoto = guest.locator('[data-shop-review-name] img');
       await expect(invitedPhoto).toHaveAttribute('src', src!);
       await expect.poll(() => invitedPhoto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      await selectFourStars(guest.locator('[data-shop-form="invite-review"]'));
     } finally {
       await guest.close();
     }
@@ -335,12 +350,7 @@ test('AutoMoto: ocena po zakupie, moderacja i odpowiedź sklepu', async ({ page,
     await expect(dialog).toContainText('Filtr oleju 1.6 TDI');
     await expect(dialog.locator('img.shop-review-photo')).toHaveAttribute('src', src!);
     const body = 'Uszczelka pasuje do obudowy, a po wymianie filtr pozostaje suchy.';
-    await dialog.locator('.account-stars label').nth(2).click();
-    await shop.keyboard.press('ArrowRight');
-    await expect(dialog.locator('input[value="4"]')).toBeChecked();
-    const filled = await dialog.locator('.account-stars svg').evaluateAll(stars =>
-      stars.map(star => getComputedStyle(star).fill !== 'none'));
-    expect(filled).toEqual([true, true, true, true, false]);
+    await selectFourStars(dialog);
     await dialog.locator('textarea').fill(body);
     await dialog.getByRole('button', { name: 'Wyślij opinię' }).click();
     const confirmation = shop.locator('[data-shop-done]').first();

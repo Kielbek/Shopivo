@@ -292,11 +292,6 @@
 @media(min-width:768px){.account-addresses,.account-settings{grid-template-columns:1fr 1fr}}
 .account-address-form{display:grid;gap:14px}
 .account-address-form[hidden]{display:none}
-.account-stars{display:flex;gap:4px}
-.account-stars input{position:absolute;opacity:0;width:1px;height:1px}
-.account-stars span{cursor:pointer;font-size:28px;line-height:1;color:var(--c-line,#dedcd4)}
-.account-stars label:has(~ label input:checked) span,.account-stars label:has(input:checked) span{color:var(--c-accent,#a7683d)}
-.account-stars label:has(input:focus-visible) span{outline:2px solid var(--c-accent2,#85664e);outline-offset:2px;border-radius:4px}
 .account-qty{width:6.5rem}
 .account-danger{border-radius:99px;background:var(--c-sale,#a8442a);padding:12px 20px;font-size:12px;font-weight:600;color:#fff}
 .pull-up{margin-top:-8px}

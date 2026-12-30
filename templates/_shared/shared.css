@@ -944,13 +944,17 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .sp-auth-reveal{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;border-radius:8px;background:var(--sp-surface);color:var(--sp-ink);font-size:13px;font-weight:600;padding:8px 10px}
 .shop-platform .account-danger{min-height:44px;background:var(--sp-danger);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:650}
 .shop-platform .sp-rating-field{border:0;min-width:0;padding:0;margin:0}
-.shop-platform .account-stars{display:flex;gap:4px;max-width:100%}
-.shop-platform .account-stars label{position:relative;display:grid;place-items:center;min-width:0;min-height:44px;flex:0 1 44px;color:var(--sp-muted)}
-.shop-platform .account-stars input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
-.shop-platform .account-stars label:has(input:focus-visible){outline:2px solid var(--sp-accent);outline-offset:-2px}
-.shop-platform .account-stars label:is(:has(input:checked),:has(~ label input:checked)) svg{fill:var(--sp-accent);color:var(--sp-accent)}
+[data-shop-review-invite] .account-stars{
+  --sp-muted:var(--c-muted,var(--shop-muted,#666));
+  --sp-accent:var(--shop-accent,var(--c-primary,currentColor));
+}
+:is(.shop-platform,[data-shop-review-invite]) .account-stars{display:flex;gap:4px;max-width:100%}
+:is(.shop-platform,[data-shop-review-invite]) .account-stars label{position:relative;display:grid;place-items:center;min-width:0;min-height:44px;flex:0 1 44px;color:var(--sp-muted)}
+:is(.shop-platform,[data-shop-review-invite]) .account-stars input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+:is(.shop-platform,[data-shop-review-invite]) .account-stars label:has(input:focus-visible){outline:2px solid var(--sp-accent);outline-offset:-2px}
+:is(.shop-platform,[data-shop-review-invite]) .account-stars label:is(:has(input:checked),:has(~ label input:checked)) svg{fill:var(--sp-accent);color:var(--sp-accent)}
 @media(hover:hover){
-  .shop-platform .account-stars:not(:has(input:checked)) label:is(:hover,:has(~ label:hover)) svg{fill:var(--sp-accent);color:var(--sp-accent)}
+  :is(.shop-platform,[data-shop-review-invite]) .account-stars:not(:has(input:checked)) label:is(:hover,:has(~ label:hover)) svg{fill:var(--sp-accent);color:var(--sp-accent)}
 }
 .shop-platform .sp-rating-dialog .sp-acc-textarea{font-size:16px;font-weight:400;line-height:1.55;resize:vertical}
 .shop-platform .sp-account-task a{text-decoration:underline;text-underline-offset:3px}

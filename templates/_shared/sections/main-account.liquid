@@ -72,14 +72,7 @@
   <input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
   <fieldset class="sp-rating-field">
     <legend class="sp-auth-label">Ocena</legend>
-    <div class="account-stars">
-      {% for n in (1..5) %}
-      <label>
-        <input type="radio" name="rating" required value="{{ n }}" aria-label="Ocena {{ n }} na 5">
-        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1z"/></svg>
-      </label>
-      {% endfor %}
-    </div>
+    {% render 'shop-review-stars' %}
   </fieldset>
   <label class="sp-auth-label">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="4" class="sp-field sp-acc-textarea" placeholder="Co sprawdziło się w tym produkcie?"></textarea></label>
   <p class="checkout-error sp-auth-error" role="alert" tabindex="-1" data-shop-error></p>
