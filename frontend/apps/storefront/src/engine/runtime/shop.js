@@ -185,6 +185,7 @@
     if (!res.ok) {
       const error = new Error(tr((data && data.detail) || 'Coś poszło nie tak. Spróbuj ponownie.'));
       error.status = res.status;
+      error.code = data?.code;
       throw error;
     }
     return data;
@@ -1865,7 +1866,9 @@
     dialog?.querySelectorAll('[data-account-close]').forEach(control => control.disabled = true);
     try {
       const result = await api(req.method, req.path, req.body, null, extra);
-      if (req.then === 'done') {
+      if (name === 'invite-review') {
+        finishInvitationItem(form, true);
+      } else if (req.then === 'done') {
         // Next to the form, or anywhere in its section (templates may wrap the form in their own boxes)
         const done = (dialog || form).parentElement.querySelector('[data-shop-done]')
           || form.closest('[id^="shop-section-"]')?.querySelector('[data-shop-done]');
@@ -1917,8 +1920,11 @@
       }
     } catch (e) {
       resetCaptcha(form);
-      say(e.message);
-      if (dialog) error?.focus();
+      if (name === 'invite-review' && e.code === 'ALREADY_REVIEWED') finishInvitationItem(form, false);
+      else {
+        say(e.message);
+        if (dialog) error?.focus();
+      }
     }
     form.removeAttribute('aria-busy');
     dialog?.querySelectorAll('[data-account-close]').forEach(control => control.disabled = false);
@@ -2064,6 +2070,26 @@
     if (photo.complete && !photo.naturalWidth) photo.remove();
   });
 
+  function finishInvitationItem(form, sent, initial = false) {
+    const done = form.parentElement.querySelector('[data-shop-done]');
+    const box = form.closest('[data-shop-review-invite]');
+    form.hidden = true;
+    done.hidden = false;
+    done.querySelector('[data-review-sent]').hidden = !sent;
+    done.querySelector('[data-review-existing]').hidden = sent;
+    if (sent) done.querySelector('[data-review-score]').textContent = form.querySelector('input[name="rating"]:checked').getAttribute('aria-label');
+    if (!initial) {
+      updateInvitation(box);
+      done.focus();
+    }
+  }
+
+  function updateInvitation(box) {
+    const complete = !box.querySelector('[data-shop-form="invite-review"]:not([hidden])');
+    box.querySelector('[data-shop-review-author]').closest('label').hidden = complete;
+    box.querySelector('[data-review-return]').hidden = !complete;
+  }
+
   let reviewToken = null;
   document.querySelectorAll('[data-shop-review-invite]').forEach((box) => {
     const show = (state) => box.querySelectorAll('[data-state]').forEach((el) => { el.hidden = el.dataset.state !== state; });
@@ -2102,12 +2128,10 @@
           });
           node.querySelectorAll('input[name="productId"]').forEach((el) => { el.value = item.productId; });
           node.querySelectorAll('input[name="rating"]').forEach((el) => { el.name = 'rating'; el.id = `r-${item.productId}-${el.value}`; });
-          if (item.reviewed) {
-            node.querySelector('form')?.setAttribute('hidden', '');
-            node.querySelector('[data-shop-done]')?.removeAttribute('hidden');
-          }
           list.append(node);
+          if (item.reviewed) finishInvitationItem(node.querySelector('form'), false, true);
         }
+        updateInvitation(box);
         show('ready');
       })
       .catch(() => show('invalid'));

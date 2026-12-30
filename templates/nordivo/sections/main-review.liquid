@@ -11,13 +11,14 @@
 <p class="nd-muted">Zamówienie nr <span data-shop-review-order></span>. Opinie publikujemy po sprawdzeniu przez sklep, z oznaczeniem „Zweryfikowany zakup”.</p>
 <label class="mt-6 grid narrow-sm gap-2">Podpis pod opinią<input maxlength="60" class="{{ field }}" data-shop-review-author><span class="text-xs nd-muted">Nie publikujemy Twojego adresu e-mail ani pełnego nazwiska, chyba że je tu wpiszesz.</span></label>
 <ul class="mt-8 grid stack-6" data-shop-review-items></ul>
+<a href="/" class="shop-review-return" data-review-return hidden>Wróć do sklepu</a>
 <template data-shop-review-item><li class="{{ card }}"><h2 class="nd-h3" data-shop-review-name></h2>
 <form class="mt-4 grid gap-4" data-shop-form="invite-review"><input type="hidden" name="productId">
 <fieldset><legend class="mb-2 text-sm font-bold">Ocena</legend>{% render 'shop-review-stars' %}</fieldset>
 <label class="grid gap-2 text-sm">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="4" class="{{ field }}"></textarea></label>
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button type="submit" class="{{ gold }} self-start-x" data-busy-label="Wysyłanie…">Wyślij opinię</button></form>
-<p class="mt-3 font-bold nd-accent" role="status" hidden data-shop-done>Dziękujemy — opinia została przesłana.</p></li></template>
+{% render 'shop-invite-result' %}</li></template>
 </div>
 </div>
 

@@ -944,6 +944,9 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .sp-auth-reveal{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;border-radius:8px;background:var(--sp-surface);color:var(--sp-ink);font-size:13px;font-weight:600;padding:8px 10px}
 .shop-platform .account-danger{min-height:44px;background:var(--sp-danger);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:650}
 .shop-platform .sp-rating-field{border:0;min-width:0;padding:0;margin:0}
+[data-shop-review-invite] [data-shop-done]:not([hidden]){display:grid;gap:4px;margin-top:16px;line-height:1.5}
+[data-shop-review-invite] [data-review-score]:empty{display:none}
+[data-shop-review-invite] .shop-review-return:not([hidden]){display:inline-flex;align-items:center;min-height:44px;margin-top:16px;text-decoration:underline;text-underline-offset:4px}
 [data-shop-review-invite] .account-stars{
   --sp-muted:var(--c-muted,var(--shop-muted,#666));
   --sp-accent:var(--shop-accent,var(--c-primary,currentColor));

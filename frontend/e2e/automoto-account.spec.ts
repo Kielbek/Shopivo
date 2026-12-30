@@ -157,24 +157,27 @@ test('AutoMoto: skan karty z telefonu nalicza punkty przy kasie na konto klienta
   }
 });
 
-async function completedPurchase(page: Page, shop: Page, forReview = false) {
+async function completedPurchase(page: Page, shop: Page, forReview: boolean | 'guest' = false) {
   const { tenant, origin } = await publishAutoMoto(page);
   const api = new PanelApi(page.request);
   const base = `/tenants/${tenant}`;
   const email = uniqueEmail('zakup');
-  const form = (name: string) => shop.locator(`[data-shop-form="${name}"]`);
-  await shop.goto(origin + '/konto/rejestracja');
-  await form('register').locator('[name=firstName]').fill('Ola');
-  await form('register').locator('[name=lastName]').fill('Testowa');
-  await form('register').locator('[name=email]').fill(email);
-  await form('register').locator('[name=password]').fill(PASSWORD);
-  await form('register').locator('[name=termsAccepted]').check();
-  await form('register').locator('[type=submit]').click();
-  const link = new URL(await linkFromEmail(email, 'Potwierdź konto', '/konto/potwierdz'));
-  await shop.goto(origin + link.pathname + link.hash);
-  await form('verify').locator('[name=password]').fill(PASSWORD);
-  await form('verify').locator('[type=submit]').click();
-  await expect(shop).toHaveURL(origin + '/konto');
+  if (forReview === 'guest') await shop.goto(origin);
+  else {
+    const form = (name: string) => shop.locator(`[data-shop-form="${name}"]`);
+    await shop.goto(origin + '/konto/rejestracja');
+    await form('register').locator('[name=firstName]').fill('Ola');
+    await form('register').locator('[name=lastName]').fill('Testowa');
+    await form('register').locator('[name=email]').fill(email);
+    await form('register').locator('[name=password]').fill(PASSWORD);
+    await form('register').locator('[name=termsAccepted]').check();
+    await form('register').locator('[type=submit]').click();
+    const link = new URL(await linkFromEmail(email, 'Potwierdź konto', '/konto/potwierdz'));
+    await shop.goto(origin + link.pathname + link.hash);
+    await form('verify').locator('[name=password]').fill(PASSWORD);
+    await form('verify').locator('[type=submit]').click();
+    await expect(shop).toHaveURL(origin + '/konto');
+  }
 
   const product = await api.send<{ id: string; variants: { id: string }[] }>('POST', base + '/products', {
     name: 'Filtr oleju 1.6 TDI', status: 'ACTIVE', version: 0,
@@ -381,5 +384,43 @@ test('AutoMoto: ocena po zakupie, moderacja i odpowiedź sklepu', async ({ page,
     await expect(shop.locator('#opinie .shop-review__verified')).toBeVisible();
   } finally {
     await shop.close();
+  }
+});
+
+test('AutoMoto: opinia gościa z zaproszenia i ponowne otwarcie po publikacji', async ({ browser, page }) => {
+  const guest = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  try {
+    const { tenant, origin, email } = await completedPurchase(page, guest, 'guest');
+    const invite = new URL(await linkFromEmail(email, 'Jak oceniasz zakupy', '/opinia'));
+    const url = origin + invite.pathname + invite.hash;
+    await guest.goto(url);
+    const form = guest.locator('[data-shop-form="invite-review"]');
+    const author = guest.locator('[data-shop-review-author]');
+    const done = guest.locator('[data-shop-review-items] [data-shop-done]');
+    const body = 'Filtr pasuje do obudowy, uszczelka była w zestawie.';
+    await author.fill('Ola');
+    await selectFourStars(form);
+    await form.locator('textarea').fill(body);
+    await form.getByRole('button', { name: 'Wyślij opinię' }).click();
+    await expect(done).toBeFocused();
+    await expect(done).toContainText('Ocena 4 na 5');
+    await expect(author).toBeHidden();
+    await expect(form).toBeHidden();
+    await page.goto('/sklep/' + tenant + '/opinie');
+    await expect(page.getByText(body, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Opublikuj' }).click();
+    await expect(page.getByRole('button', { name: 'Opublikuj' })).toHaveCount(0);
+    await guest.locator('[data-review-return]').click();
+    await guest.goto(url);
+    await expect(done.locator('[data-review-existing]')).toBeVisible();
+    await expect(done.locator('[data-review-sent]')).toBeHidden();
+    await expect(author).toBeHidden();
+    await expect(form).toBeHidden();
+    await guest.goto(origin + '/produkty');
+    await guest.locator('a[href*="/produkt/"]').filter({ hasText: 'Filtr oleju 1.6 TDI' }).first().click();
+    await guest.locator('#opinie summary').click();
+    await expect(guest.locator('#opinie .shop-review__body')).toHaveText(body);
+  } finally {
+    await guest.close();
   }
 });
