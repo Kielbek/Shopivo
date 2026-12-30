@@ -1188,6 +1188,17 @@
 
   // Parcel lockers: search by postal code / city, or type the code
   const pickupRequests = new WeakMap();
+  function clearPickupError(form) {
+    const error = form.querySelector('[data-shop-error]');
+    const message = tr('Wybierz paczkomat.');
+    if (error?.textContent === message) error.textContent = '';
+    for (const query of form.querySelectorAll('[data-shop-pickup-query][aria-invalid="true"]')) {
+      query.removeAttribute('aria-invalid');
+      const status = query.closest('[data-shop-pickup]').querySelector('[data-shop-pickup-status]');
+      if (status?.textContent === message) status.textContent = '';
+    }
+  }
+
   function invalidatePickup(box) {
     const sequence = (pickupRequests.get(box) || 0) + 1;
     pickupRequests.set(box, sequence);
@@ -1316,7 +1327,14 @@
     const st = checkoutState(form);
     if (shipping && !st.ship) return form.querySelector('input[name="shippingMethodId"]:not(:disabled)')
       ? 'Wybierz sposób dostawy.' : 'Sklep nie wysyła do wybranego kraju.';
-    if (pickupCode(form) === '') return 'Wybierz paczkomat.';
+    if (pickupCode(form) === '') {
+      const box = form.querySelector('[data-shop-pickup]:not([hidden])');
+      const query = box?.querySelector('[data-shop-pickup-query]');
+      query?.setAttribute('aria-invalid', 'true');
+      const status = box?.querySelector('[data-shop-pickup-status]');
+      if (status) status.textContent = tr('Wybierz paczkomat.');
+      return 'Wybierz paczkomat.';
+    }
     if (!st.pay) return 'Wybierz metodę płatności.';
     return null;
   }
@@ -1520,6 +1538,7 @@
     applyCountry(form);
     updateCheckout(form);
     form.addEventListener('change', (e) => {
+      if (['shippingMethodId', 'countryCode'].includes(e.target?.name)) clearPickupError(form);
       if (e.target?.name === 'countryCode') applyCountry(form);
       updateCheckout(form);
     });
@@ -1562,6 +1581,7 @@
     form.addEventListener('input', (e) => {
       if (e.target.matches?.('[data-shop-pickup-code]')) {
         const box = e.target.closest('[data-shop-pickup]');
+        clearPickupError(form);
         const current = e.target.value.trim().toUpperCase();
         box.querySelectorAll('[data-shop-pickup-results] button').forEach(button => {
           button.setAttribute('aria-pressed', String(button.dataset.code === current));
@@ -1571,6 +1591,9 @@
       if (e.target.matches?.('[data-shop-pickup-query]')) {
         const box = e.target.closest('[data-shop-pickup]');
         invalidatePickup(box);
+        // A new search must not submit an old manually entered or restored locker code.
+        const code = box.querySelector('[data-shop-pickup-code]');
+        if (code) code.value = '';
         box.querySelector('[data-shop-pickup-results]')?.replaceChildren();
         const status = box.querySelector('[data-shop-pickup-status]');
         if (status) status.textContent = '';
@@ -1581,6 +1604,18 @@
       const t = e.target instanceof Element ? e.target : null;
       const search = t && t.closest('[data-shop-pickup-search]');
       if (search) void searchPickup(search.closest('[data-shop-pickup]'));
+      const change = t?.closest('[data-shop-pickup-change]');
+      if (change) {
+        const box = change.closest('[data-shop-pickup]');
+        const code = box.querySelector('[data-shop-pickup-code]');
+        code.value = '';
+        code.dispatchEvent(new Event('input', { bubbles: true }));
+        change.hidden = true;
+        box.querySelector('[data-shop-pickup-editor]').hidden = false;
+        const query = box.querySelector('[data-shop-pickup-query]');
+        query.focus();
+        query.select();
+      }
       const choice = t && t.closest('[data-shop-pickup-results] button');
       if (choice) {
         const box = choice.closest('[data-shop-pickup]');
@@ -1588,6 +1623,14 @@
         input.value = choice.dataset.code;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         box.querySelector('[data-shop-pickup-status]').textContent = tr('Wybrano: ' + choice.dataset.code + ' · ' + choice.querySelector('[data-shop-pickup-result-address]').textContent);
+        const editor = box.querySelector('[data-shop-pickup-editor]');
+        const button = box.querySelector('[data-shop-pickup-change]');
+        if (editor && button) {
+          editor.hidden = true;
+          button.hidden = false;
+          button.focus({ preventScroll: true });
+          button.scrollIntoView({ block: 'nearest' });
+        }
       }
     });
     form.addEventListener('keydown', (e) => {

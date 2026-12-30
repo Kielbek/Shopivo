@@ -316,3 +316,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Test Playwright na lokalnym panelu i sklepie z backendem. Skaner odczytał rzeczywisty obraz powiększonego kodu QR z widoku 390 px, otworzył właściwe konto i naliczył 75 pkt za paragon na 75 zł. Po odświeżeniu klient widział 75 pkt i wpis o zakupie stacjonarnym.
 - [x] Osobny scenariusz loyalty.spec.ts dla zamówienia online, wymiany punktów i korekty w panelu.
 - [ ] Obraz z kamery zastąpił strumień z canvas. Pozostaje próba na fizycznym telefonie w warunkach sklepowych.
+
+### AutoMoto — paczkomaty po af7cd48
+- [x] Wspólny formularz dostawy pokazuje wybrany punkt i przycisk zmiany. Nowe wyszukiwanie usuwa poprzedni kod, a wybór usuwa błąd i przenosi fokus. Dodano tłumaczenia dla pięciu języków.
+- [x] Playwright z lokalnym backendem i testowym przewoźnikiem. Ręczny kod WAW01M, wyszukanie w Krakowie, zmiana KRA02M na KRA01M, walidacja braku punktu, zamówienie i potwierdzenie na 73,89 zł. Sprawdzono szerokość strony na 13 rozdzielczościach od 320 do 1920 px. 18 pełnych zrzutów przed zmianą i po niej.
+- [x] 140 testów silnika, 7 scenariuszy Playwright dla wyszukiwania punktów i zakupów w sześciu motywach oraz template:check.
+- [ ] Pozostaje weryfikacja z rzeczywistym InPost. Test wybrał przelew tradycyjny bez przesyłania pieniędzy.
