@@ -795,8 +795,18 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .sp-muted,.shop-platform .sp-acc-muted,.shop-platform .sp-acc-note{color:var(--sp-muted)}
 .shop-platform .sp-accent,.shop-platform .sp-strong{font-weight:700;color:var(--sp-ink)}
 .shop-platform .sp-h3{margin:0 0 12px;font-size:20px;font-weight:650}
-.shop-platform .order-transfer{grid-template-columns:auto minmax(0,1fr)}
-.shop-platform .order-transfer dd{overflow-wrap:anywhere;margin:0}
+.shop-platform .order-transfer>div{display:grid;grid-template-columns:28% minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--sp-line);overflow-wrap:anywhere}
+.shop-platform .order-transfer dd{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.shop-platform .order-transfer span{user-select:all}
+.shop-platform [data-shop-transfer-copy]:not([hidden]){display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-8px -6px -8px 0;background:none;color:inherit;border:0;cursor:pointer}
+.shop-platform [data-shop-transfer-copy]:hover{color:var(--sp-accent);background:var(--sp-page)}
+.shop-platform [data-shop-transfer-status]:not(:empty){margin-top:12px;font-weight:600}
+@media(max-width:640px){
+  .shop-platform .order-transfer>div{grid-template-columns:minmax(0,1fr);gap:4px;position:relative}
+  .shop-platform .order-transfer dt{font-size:12px;padding-right:40px}
+  .shop-platform .order-transfer dd:has(button:not([hidden])){padding-right:42px}
+  .shop-platform [data-shop-transfer-copy]:not([hidden]){position:absolute;right:-6px;top:50%;transform:translateY(-50%);margin:0}
+}
 .shop-platform address{font-style:normal}
 .shop-platform .sp-wide.sp-acc{display:grid;grid-template-columns:clamp(210px,21vw,264px) minmax(0,1fr);align-items:start;gap:clamp(28px,5vw,76px);max-width:1160px}
 .shop-platform .sp-account-rail,.shop-platform .sp-account-content,.shop-platform .sp-acc-form{min-width:0}
@@ -919,7 +929,7 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .rule-y{border-block:1px solid var(--sp-line)}.shop-platform .py-pad-4{padding-block:16px}.shop-platform .sp-rule{border-top:1px solid var(--sp-line)}
 .shop-platform .mb-2{margin-bottom:8px}.shop-platform .mt-2{margin-top:8px}.shop-platform .mt-4{margin-top:16px}.shop-platform .mt-6{margin-top:24px}.shop-platform .mt-8{margin-top:32px}.shop-platform .mt-10{margin-top:40px}
 @media(max-width:900px){.shop-platform .sp-checkout{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:540px){.shop-platform{padding-inline:14px}.shop-platform .checkout-grid,.shop-platform .sp-acc-grid{grid-template-columns:minmax(0,1fr)}.shop-platform .sp-co-summary{padding:16px}.shop-platform .checkout-choice{gap:8px;padding:10px}.shop-platform .checkout-choice .shop-brand{width:42px;height:30px}.shop-platform .checkout-pickup-search .sp-button{padding-inline:12px}.shop-platform .sp-co-line,.shop-platform .sp-ord-lines li{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.shop-platform .sp-co-thumb,.shop-platform .sp-ord-thumb{width:48px;height:48px}.shop-platform .sp-ord-tags{margin-left:0}.shop-platform .sp-ord-body{padding:14px}.shop-platform .sp-ord-link{width:100%}.shop-platform .order-transfer{grid-template-columns:1fr}.shop-platform .order-transfer dd{margin-bottom:8px}}
+@media(max-width:540px){.shop-platform{padding-inline:14px}.shop-platform .checkout-grid,.shop-platform .sp-acc-grid{grid-template-columns:minmax(0,1fr)}.shop-platform .sp-co-summary{padding:16px}.shop-platform .checkout-choice{gap:8px;padding:10px}.shop-platform .checkout-choice .shop-brand{width:42px;height:30px}.shop-platform .checkout-pickup-search .sp-button{padding-inline:12px}.shop-platform .sp-co-line,.shop-platform .sp-ord-lines li{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.shop-platform .sp-co-thumb,.shop-platform .sp-ord-thumb{width:48px;height:48px}.shop-platform .sp-ord-tags{margin-left:0}.shop-platform .sp-ord-body{padding:14px}.shop-platform .sp-ord-link{width:100%}}
 @media(prefers-reduced-motion:reduce){.shop-platform *{scroll-behavior:auto!important;transition:none!important}}
 
 /* Explicit account and checkout states used by the platform section contract. */

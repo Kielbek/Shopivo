@@ -322,3 +322,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Playwright z lokalnym backendem i testowym przewoźnikiem. Ręczny kod WAW01M, wyszukanie w Krakowie, zmiana KRA02M na KRA01M, walidacja braku punktu, zamówienie i potwierdzenie na 73,89 zł. Sprawdzono szerokość strony na 13 rozdzielczościach od 320 do 1920 px. 18 pełnych zrzutów przed zmianą i po niej.
 - [x] 140 testów silnika, 7 scenariuszy Playwright dla wyszukiwania punktów i zakupów w sześciu motywach oraz template:check.
 - [ ] Pozostaje weryfikacja z rzeczywistym InPost. Test wybrał przelew tradycyjny bez przesyłania pieniędzy.
+
+### AutoMoto — potwierdzenie przelewu po d4e37f4
+- [x] Wspólna sekcja potwierdzenia zamówienia. Kopiowanie numeru rachunku bez odstępów, tytułu i kwoty bez waluty. Po odmowie dostępu do schowka klient może ręcznie skopiować zaznaczoną wartość. Etykiety w sześciu językach.
+- [x] AutoMoto w Chromium z lokalnym backendem i testowym przewoźnikiem. Zamówienie z przelewem tradycyjnym, sprawdzenie schowka i zaznaczenia tekstu, kontrola szerokości przy 13 rozmiarach ekranu. Osiem pełnych zrzutów przed i po przy 320, 390, 820 i 1440 px.
+- [x] Vitest 140 testów, w tym kwota po użyciu karty podarunkowej we wszystkich motywach. Node 4 testy, TypeScript scenariusza oraz template:check.
+- [ ] Do sprawdzenia na urządzeniach fizycznych. Nie wykonano przelewu bankowego.

@@ -2306,6 +2306,33 @@
     });
   }
 
+  // Copy from the displayed transfer details, including any gift card deduction.
+  const transferStatus = document.querySelector('[data-shop-transfer-status]');
+  if (transferStatus) {
+    const group = moneyFormat.formatToParts(10000).find(part => part.type === 'group')?.value || ' ';
+    let clearStatus;
+    document.querySelectorAll('[data-shop-transfer-copy]').forEach((button) => {
+      const field = button.dataset.shopTransferCopy;
+      const source = button.previousElementSibling;
+      button.hidden = false;
+      button.addEventListener('click', async () => {
+        const text = source.textContent.trim();
+        const value = field === 'account' ? text.replace(/\s/g, '')
+          : field === 'amount' ? text.split(group).join('').replace(/[^0-9.,]/g, '') : text;
+        clearTimeout(clearStatus);
+        transferStatus.textContent = '';
+        try {
+          await navigator.clipboard.writeText(value);
+          transferStatus.textContent = transferStatus.dataset.done + ' · ' + button.closest('div').querySelector('dt').textContent;
+          clearStatus = setTimeout(() => { transferStatus.textContent = ''; }, 3000);
+        } catch {
+          window.getSelection().selectAllChildren(source);
+          transferStatus.textContent = transferStatus.dataset.label;
+        }
+      });
+    });
+  }
+
   // ------------------------------------------------------------------------------------------- „Udostępnij” (product page)
   // „Kopiuj link”: the product's address to the clipboard; the other buttons are plain links to the services.
   document.addEventListener('click', async (e) => {

@@ -69,6 +69,19 @@ test('AutoMoto wybiera paczkomat i potwierdza jego kod po zamówieniu', async ({
     await expect(s.locator('main')).toContainText('73,89');
     await expect(s.locator('main')).toContainText(/PL\s?61\s?1090/);
     expect((await emailTo(shopper, 'Potwierdzenie zamówienia')).subject).toContain('1001');
+    await s.context().grantPermissions(['clipboard-write', 'clipboard-read'], { origin: shopUrl });
+    const copy = s.locator('[data-shop-transfer-copy]');
+    await copy.first().click();
+    await expect(s.locator('[data-shop-transfer-status]')).toContainText('Skopiowano');
+    await expect.poll(() => s.evaluate(() => navigator.clipboard.readText())).toBe('PL61109010140000071219812874');
+    await copy.nth(1).click();
+    await expect.poll(() => s.evaluate(() => navigator.clipboard.readText())).toBe('Zamówienie 1001');
+    await copy.last().click();
+    await expect.poll(() => s.evaluate(() => navigator.clipboard.readText())).toBe('73,89');
+    await s.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await copy.nth(1).click();
+    await expect(s.locator('[data-shop-transfer-status]')).toContainText('Skopiuj go ręcznie');
+    expect(await s.evaluate(() => window.getSelection()?.toString())).toBe('Zamówienie 1001');
   } finally {
     await s.close();
   }

@@ -373,7 +373,7 @@ describe('gift cards at checkout and on the order', () => {
       const page = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'order', page: { order }, cart: toCart(null), head: '', footer: '' });
       expect(page, p.code).toMatch(/Karta podarunkowa<\/dt><dd>−50,00\s?zł/);
       expect(page, p.code).toMatch(/Do zapłaty<\/dt><dd>95,00\s?zł/);
-      expect(page, p.code).toMatch(/Kwota<\/dt><dd[^>]*>95,00\s?zł/);
+      expect(page, p.code).toMatch(/Kwota<\/dt><dd[^>]*><span>95,00\s?zł<\/span><button[^>]*data-shop-transfer-copy="amount"/);
     }
   });
 });
