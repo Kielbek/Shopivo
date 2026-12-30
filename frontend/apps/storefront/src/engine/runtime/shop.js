@@ -2085,7 +2085,14 @@
   }
 
   function updateInvitation(box) {
-    const complete = !box.querySelector('[data-shop-form="invite-review"]:not([hidden])');
+    const forms = box.querySelectorAll('[data-shop-form="invite-review"]');
+    const submitted = Array.from(forms).filter(form => form.hidden).length;
+    const complete = submitted === forms.length;
+    const progress = box.querySelector('.shop-review-progress');
+    if (progress) {
+      progress.querySelector('progress').value = submitted;
+      progress.querySelector('strong').textContent = submitted + ' / ' + forms.length;
+    }
     box.querySelector('[data-shop-review-author]').closest('label').hidden = complete;
     box.querySelector('[data-review-return]').hidden = !complete;
   }
@@ -2110,7 +2117,17 @@
         if (author && !author.value) author.value = inv.suggestedAuthor || '';
         const list = box.querySelector('[data-shop-review-items]');
         const tpl = box.querySelector('template[data-shop-review-item]');
-        for (const item of inv.items) {
+        if (inv.items.length > 1) {
+          const progress = document.createElement('label');
+          progress.className = 'shop-review-progress';
+          progress.innerHTML = '<span></span><strong aria-live="polite" aria-atomic="true"></strong><progress></progress>';
+          progress.querySelector('span').textContent = tr('Ocenione produkty');
+          progress.querySelector('progress').max = inv.items.length;
+          author.closest('label').before(progress);
+        }
+        // On return, show outstanding products first. Keep forms in place while the customer is typing.
+        const items = inv.items.slice().sort((a, b) => Number(a.reviewed) - Number(b.reviewed));
+        for (const item of items) {
           const node = document.importNode(tpl.content.firstElementChild, true);
           node.querySelectorAll('[data-shop-review-name]').forEach((el) => {
             el.textContent = item.name;

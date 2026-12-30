@@ -367,3 +367,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium z silnikiem sklepu i testowym API. Lista, okno na koncie i zaproszenie w 13 motywach na 13 szerokościach 320–1920 px. Sprawdzono szerokość dokumentu, wczytanie miniatur, wybór myszą i klawiaturą oraz wypełnienie czterech gwiazdek. Galeria /workspace/Oceny.html i /workspace/Oceny.zip zawierają 117 zrzutów dla 390, 820 i 1440 px.
 - [x] AutoMoto z lokalnym backendem i skrzynką testową. Ponowne otwarcie zaproszenia gościa, wybór oceny, wysyłka z konta, moderacja i odpowiedź. Przeszły Playwright, 141 testów Vitest, 4 testy runtime, TypeScript scenariusza i template:check.
 - [x] Po be233e5 sprawdzono zakup bez konta, wystawienie opinii z e-maila, publikację w panelu, ponowne otwarcie zaproszenia i treść na stronie produktu w AutoMoto. Wspólne potwierdzenie w 13 motywach pokazuje przesłaną ocenę. Po ocenie wszystkich produktów znika pole podpisu i pojawia się powrót do sklepu. Zrzuty 390 px w /workspace/wyslano.jpg i /workspace/oceniono.jpg.
+
+### Opinie o kilku produktach po 2d61a77
+
+- [x] Wspólny formularz zaproszenia pokazuje postęp przy co najmniej dwóch produktach. Po ponownym otwarciu linku produkty bez oceny są pierwsze. W trakcie wpisywania kolejność pozostaje stała.
+- [x] AutoMoto, lokalny backend i Playwright. Dwa różne produkty, zachowanie tekstu w drugim formularzu przy wysłaniu pierwszego, powrót z e-maila, wysłanie drugiej oceny, ukrycie podpisu i powrót do sklepu. Bez poziomego przewijania na 13 szerokościach 320–1920 px. Zrzuty 390, 820 i 1440 px w /workspace/Opinie-zamowienie.zip.
+- [x] Cztery testy runtime, TypeScript scenariusza i kontrola kontraktów szablonów.

@@ -157,12 +157,12 @@ test('AutoMoto: skan karty z telefonu nalicza punkty przy kasie na konto klienta
   }
 });
 
-async function completedPurchase(page: Page, shop: Page, forReview: boolean | 'guest' = false) {
+async function completedPurchase(page: Page, shop: Page, forReview: boolean | 'guest' | 'multiple' = false) {
   const { tenant, origin } = await publishAutoMoto(page);
   const api = new PanelApi(page.request);
   const base = `/tenants/${tenant}`;
   const email = uniqueEmail('zakup');
-  if (forReview === 'guest') await shop.goto(origin);
+  if (typeof forReview === 'string') await shop.goto(origin);
   else {
     const form = (name: string) => shop.locator(`[data-shop-form="${name}"]`);
     await shop.goto(origin + '/konto/rejestracja');
@@ -179,39 +179,45 @@ async function completedPurchase(page: Page, shop: Page, forReview: boolean | 'g
     await expect(shop).toHaveURL(origin + '/konto');
   }
 
-  const product = await api.send<{ id: string; variants: { id: string }[] }>('POST', base + '/products', {
-    name: 'Filtr oleju 1.6 TDI', status: 'ACTIVE', version: 0,
-    variants: [{ optionValues: {}, priceMinor: 4900, trackInventory: false, allowBackorder: false, initialStock: 0 }],
-  }, 201);
-  if (forReview) {
-    const { token } = await (await page.request.get('/api/v1/auth/csrf')).json();
-    const upload = await page.request.post(`/api/v1${base}/products/${product.id}/images`, {
-      headers: { 'X-XSRF-TOKEN': token },
-      multipart: { file: { name: 'filtr.jpg', mimeType: 'image/jpeg',
-        buffer: readFileSync('../backend/src/main/resources/themes/automoto/p-2-w1200.jpg') } },
-    });
-    expect(upload.status()).toBe(201);
+  async function addProduct(name: string, photo: number) {
+    const product = await api.send<{ id: string; variants: { id: string }[] }>('POST', base + '/products', {
+      name, status: 'ACTIVE', version: 0,
+      variants: [{ optionValues: {}, priceMinor: 4900, trackInventory: false, allowBackorder: false, initialStock: 0 }],
+    }, 201);
+    if (forReview) {
+      const { token } = await (await page.request.get('/api/v1/auth/csrf')).json();
+      const upload = await page.request.post(`/api/v1${base}/products/${product.id}/images`, {
+        headers: { 'X-XSRF-TOKEN': token },
+        multipart: { file: { name: 'produkt.jpg', mimeType: 'image/jpeg',
+          buffer: readFileSync(`../backend/src/main/resources/themes/automoto/p-${photo}-w1200.jpg`) } },
+      });
+      expect(upload.status()).toBe(201);
+    }
+    return product.variants[0].id;
   }
+  const variantId = await addProduct('Filtr oleju 1.6 TDI', 2);
   const shipping = (await api.send<{ id: string }[]>('GET', base + '/shipping-methods'))[0];
   const customer = { email, firstName: 'Ola', lastName: 'Testowa', marketingConsent: false,
     shippingAddress: { name: 'Ola Testowa', line1: 'ul. Polna 2', postalCode: '00-001', city: 'Warszawa', countryCode: 'PL' },
     shippingMethodId: shipping.id };
-  const line = { variantId: product.variants[0].id, quantity: 2 };
+  const line = { variantId, quantity: 2 };
   type Order = { id: string; number: number; version: number };
   let order: Order;
   if (forReview) {
     // Only storefront orders receive review invitations.
-    await shop.evaluate(async ({ line, customer }) => {
+    const lines = [line];
+    if (forReview === 'multiple') lines.push({ variantId: await addProduct('Olej silnikowy 5W-30', 1), quantity: 1 });
+    await shop.evaluate(async ({ lines, customer }) => {
       const sf = '/api/v1/storefront';
       const { token } = await (await fetch(sf + '/cart', { method: 'POST' })).json();
       const headers = { 'X-Cart-Token': token, 'Content-Type': 'application/json' };
-      for (const [path, data] of Object.entries({
-        '/cart/items': line, '/checkout': { ...customer, paymentMethod: 'COD', termsAccepted: true },
-      })) {
+      async function post(path: string, data: object) {
         const response = await fetch(sf + path, { method: 'POST', headers, body: JSON.stringify(data) });
         if (!response.ok) throw new Error(path + ' ' + await response.text());
       }
-    }, { line, customer });
+      for (const item of lines) await post('/cart/items', item);
+      await post('/checkout', { ...customer, paymentMethod: 'COD', termsAccepted: true });
+    }, { lines, customer });
     order = (await api.send<{ items: Order[] }>('GET', base + '/orders?q=' + encodeURIComponent(email))).items[0];
   } else {
     order = await api.send<Order>('POST', base + '/orders', {
@@ -420,6 +426,46 @@ test('AutoMoto: opinia gościa z zaproszenia i ponowne otwarcie po publikacji', 
     await guest.locator('a[href*="/produkt/"]').filter({ hasText: 'Filtr oleju 1.6 TDI' }).first().click();
     await guest.locator('#opinie summary').click();
     await expect(guest.locator('#opinie .shop-review__body')).toHaveText(body);
+  } finally {
+    await guest.close();
+  }
+});
+
+test('AutoMoto: dwie opinie z jednego zaproszenia', async ({ browser, page }) => {
+  const guest = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  try {
+    const { email, origin } = await completedPurchase(page, guest, 'multiple');
+    const invite = new URL(await linkFromEmail(email, 'Jak oceniasz zakupy', '/opinia'));
+    const url = origin + invite.pathname + invite.hash;
+    await guest.goto(url);
+    const items = guest.locator('[data-shop-review-items] > li');
+    const progress = guest.locator('.shop-review-progress strong');
+    const author = guest.locator('[data-shop-review-author]');
+    const back = guest.locator('[data-review-return]');
+    await expect(progress).toHaveText('0 / 2');
+    await author.fill('Ola');
+    const first = items.first();
+    const second = items.last();
+    const nextName = await second.locator('h2').innerText();
+    await second.locator('textarea').fill('Pasuje do mojego auta.');
+    await selectFourStars(first);
+    await first.getByRole('button', { name: 'Wyślij opinię' }).click();
+    await expect(progress).toHaveText('1 / 2');
+    await expect(second.locator('textarea')).toHaveValue('Pasuje do mojego auta.');
+    await expect(author).toBeVisible();
+    await expect(back).toBeHidden();
+    await guest.goto('about:blank');
+    await guest.goto(url);
+    await expect(progress).toHaveText('1 / 2');
+    await expect(first.locator('h2')).toHaveText(nextName);
+    await expect(second.locator('[data-review-existing]')).toBeVisible();
+    await author.fill('Ola');
+    await first.locator('.account-stars label').last().click();
+    await first.getByRole('button', { name: 'Wyślij opinię' }).click();
+    await expect(progress).toHaveText('2 / 2');
+    await expect(author).toBeHidden();
+    await expect(back).toBeVisible();
+    await expect(items.locator('form:visible')).toHaveCount(0);
   } finally {
     await guest.close();
   }
