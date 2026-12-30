@@ -107,7 +107,7 @@ public class Reviews {
         return preferences.current().aftersale().inviteDays();
     }
 
-    public record InvitationItem(UUID productId, String name, boolean reviewed) {
+    public record InvitationItem(UUID productId, String name, boolean reviewed, String imageUrl) {
     }
 
     public record Invitation(long orderNumber, String suggestedAuthor, List<InvitationItem> items) {
@@ -119,7 +119,7 @@ public class Reviews {
         Set<UUID> reviewed = reviewedProducts(order.id());
         Map<UUID, InvitationItem> items = new java.util.LinkedHashMap<>();
         order.items().stream().filter(i -> i.productId() != null).forEach(i ->
-                items.putIfAbsent(i.productId(), new InvitationItem(i.productId(), i.name(), reviewed.contains(i.productId()))));
+                items.putIfAbsent(i.productId(), new InvitationItem(i.productId(), i.name(), reviewed.contains(i.productId()), i.imageUrl())));
         return new Invitation(order.number(), suggestedAuthor(order.firstName(), order.lastName()), List.copyOf(items.values()));
     }
 
@@ -140,7 +140,7 @@ public class Reviews {
         store(order, in);
     }
 
-    public record Reviewable(long orderNumber, UUID productId, String name, Instant completedAt) {
+    public record Reviewable(long orderNumber, UUID productId, String name, Instant completedAt, String imageUrl) {
     }
 
     /** Products from verified purchases among these orders that the customer has not reviewed yet. */
@@ -152,7 +152,7 @@ public class Reviews {
             Set<UUID> done = reviewedProducts(o.id());
             Set<UUID> seen = new java.util.HashSet<>();
             o.items().stream().filter(i -> i.productId() != null && !done.contains(i.productId()) && seen.add(i.productId()))
-                    .forEach(i -> result.add(new Reviewable(o.number(), i.productId(), i.name(), o.completedAt())));
+                    .forEach(i -> result.add(new Reviewable(o.number(), i.productId(), i.name(), o.completedAt(), i.imageUrl())));
         }
         return result;
     }

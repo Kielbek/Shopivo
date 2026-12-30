@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { emailTo, linkFromEmail, uniqueEmail } from './support/mailpit';
 import { PanelApi, PASSWORD, publishedStore } from './support/store-api';
@@ -156,7 +157,7 @@ test('AutoMoto: skan karty z telefonu nalicza punkty przy kasie na konto klienta
   }
 });
 
-async function completedPurchase(page: Page, shop: Page) {
+async function completedPurchase(page: Page, shop: Page, forReview = false) {
   const { tenant, origin } = await publishAutoMoto(page);
   const api = new PanelApi(page.request);
   const base = `/tenants/${tenant}`;
@@ -175,19 +176,47 @@ async function completedPurchase(page: Page, shop: Page) {
   await form('verify').locator('[type=submit]').click();
   await expect(shop).toHaveURL(origin + '/konto');
 
-  const product = await api.send<{ variants: { id: string }[] }>('POST', base + '/products', {
+  const product = await api.send<{ id: string; variants: { id: string }[] }>('POST', base + '/products', {
     name: 'Filtr oleju 1.6 TDI', status: 'ACTIVE', version: 0,
     variants: [{ optionValues: {}, priceMinor: 4900, trackInventory: false, allowBackorder: false, initialStock: 0 }],
   }, 201);
+  if (forReview) {
+    const { token } = await (await page.request.get('/api/v1/auth/csrf')).json();
+    const upload = await page.request.post(`/api/v1${base}/products/${product.id}/images`, {
+      headers: { 'X-XSRF-TOKEN': token },
+      multipart: { file: { name: 'filtr.jpg', mimeType: 'image/jpeg',
+        buffer: readFileSync('../backend/src/main/resources/themes/automoto/p-2-w1200.jpg') } },
+    });
+    expect(upload.status()).toBe(201);
+  }
   const shipping = (await api.send<{ id: string }[]>('GET', base + '/shipping-methods'))[0];
-  const order = await api.send<{ id: string; number: number; version: number }>('POST', base + '/orders', {
-    lines: [{ variantId: product.variants[0].id, quantity: 2 }],
-    customer: { email, firstName: 'Ola', lastName: 'Testowa', paymentMethod: 'MANUAL', termsAccepted: false, marketingConsent: false,
-      shippingAddress: { name: 'Ola Testowa', line1: 'ul. Polna 2', postalCode: '00-001', city: 'Warszawa', countryCode: 'PL' },
-      shippingMethodId: shipping.id },
-  }, 201);
+  const customer = { email, firstName: 'Ola', lastName: 'Testowa', marketingConsent: false,
+    shippingAddress: { name: 'Ola Testowa', line1: 'ul. Polna 2', postalCode: '00-001', city: 'Warszawa', countryCode: 'PL' },
+    shippingMethodId: shipping.id };
+  const line = { variantId: product.variants[0].id, quantity: 2 };
+  type Order = { id: string; number: number; version: number };
+  let order: Order;
+  if (forReview) {
+    // Only storefront orders receive review invitations.
+    await shop.evaluate(async ({ line, customer }) => {
+      const sf = '/api/v1/storefront';
+      const { token } = await (await fetch(sf + '/cart', { method: 'POST' })).json();
+      const headers = { 'X-Cart-Token': token, 'Content-Type': 'application/json' };
+      for (const [path, data] of Object.entries({
+        '/cart/items': line, '/checkout': { ...customer, paymentMethod: 'COD', termsAccepted: true },
+      })) {
+        const response = await fetch(sf + path, { method: 'POST', headers, body: JSON.stringify(data) });
+        if (!response.ok) throw new Error(path + ' ' + await response.text());
+      }
+    }, { line, customer });
+    order = (await api.send<{ items: Order[] }>('GET', base + '/orders?q=' + encodeURIComponent(email))).items[0];
+  } else {
+    order = await api.send<Order>('POST', base + '/orders', {
+      lines: [line], customer: { ...customer, paymentMethod: 'MANUAL', termsAccepted: false },
+    }, 201);
+    await api.send('POST', base + '/orders/' + order.id + '/paid', { version: order.version }, 200);
+  }
   const path = base + '/orders/' + order.id;
-  await api.send('POST', path + '/paid', { version: order.version }, 200);
   for (const status of ['SHIPPED', 'COMPLETED']) {
     const { version } = await api.send<{ version: number }>('GET', path);
     await api.send('POST', path + '/status', { status, version }, 200);
@@ -281,16 +310,30 @@ test('AutoMoto: reklamacja jednej sztuki, przyjęcie i wymiana w panelu sprzedaw
 test('AutoMoto: ocena po zakupie, moderacja i odpowiedź sklepu', async ({ page, browser }) => {
   const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
   try {
-    const { tenant, origin, order } = await completedPurchase(page, shop);
+    const { tenant, origin, order, email } = await completedPurchase(page, shop, true);
     await shop.goto(origin + '/konto/zamowienia/' + order.number);
     await shop.getByRole('link', { name: 'Oceń produkty' }).click();
     const open = shop.getByRole('button', { name: 'Oceń produkt' });
     const counters = shop.locator('[data-review-count]');
     await expect(counters).toHaveText(['(1)', '(1)']);
+    const photo = shop.locator('.sp-account-task img.shop-review-photo');
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    const src = await photo.getAttribute('src');
+    const invite = new URL(await linkFromEmail(email, 'Jak oceniasz zakupy', '/opinia'));
+    const guest = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+    try {
+      await guest.goto(origin + invite.pathname + invite.hash);
+      const invitedPhoto = guest.locator('[data-shop-review-name] img');
+      await expect(invitedPhoto).toHaveAttribute('src', src!);
+      await expect.poll(() => invitedPhoto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    } finally {
+      await guest.close();
+    }
     await expect(open).toBeVisible();
     await open.click();
     const dialog = shop.getByRole('dialog');
     await expect(dialog).toContainText('Filtr oleju 1.6 TDI');
+    await expect(dialog.locator('img.shop-review-photo')).toHaveAttribute('src', src!);
     const body = 'Uszczelka pasuje do obudowy, a po wymianie filtr pozostaje suchy.';
     await dialog.locator('.account-stars label').nth(2).click();
     await shop.keyboard.press('ArrowRight');

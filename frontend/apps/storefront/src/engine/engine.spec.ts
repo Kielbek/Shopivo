@@ -1478,9 +1478,12 @@ describe('platform account orders', () => {
     expect(complaint).toContain('id="account-return" aria-labelledby="return-title"');
     expect(complaint).toContain('name="kind" value="COMPLAINT" checked');
     expect(complaint).not.toContain('name="kind" value="WITHDRAWAL"');
-    const reviews = [1, 2].map((id) => ({ product_id: String(id), order_number: 1042, name: 'Produkt ' + id }));
+    const reviews = [1, 2].map((id) => ({ product_id: String(id), order_number: 1042, name: 'Produkt ' + id, image: id === 1 ? lineImage(img, 'Produkt 1') : null }));
     const pending = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account',
       page: { account: { ...account, tab: 'opinie', reviews } }, cart: toCart(null), head: '', footer: '' });
+    // One product has a photo in both the list and the dialog. The other has no placeholder.
+    expect(pending.split('class="shop-review-photo"').length - 1, p.code).toBe(2);
+    expect(pending.split('class="shop-review-photo" src="' + img + '"').length - 1, p.code).toBe(2);
     for (const id of [1, 2]) {
       expect(pending).toContain(`data-account-open="review-${id}"`);
       expect(pending).toContain(`id="account-review-${id}" aria-labelledby="review-${id}-title"`);

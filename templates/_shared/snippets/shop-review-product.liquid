@@ -1,0 +1,10 @@
+<div class="shop-review-product">
+  {% if review.image %}
+  <img class="shop-review-photo" src="{{ review.image | image_url: 'w400' }}" width="72" height="72" alt="" loading="lazy" decoding="async">
+  {% endif %}
+  <div>
+    <strong>{{ review.name }}</strong>
+    {% if link_order %}<a class="sp-acc-muted" href="/konto/zamowienia/{{ review.order_number }}">Zamówienie nr {{ review.order_name | default: review.order_number }}</a>
+    {% else %}<p class="sp-acc-muted">Zamówienie nr {{ review.order_name | default: review.order_number }}</p>{% endif %}
+  </div>
+</div>

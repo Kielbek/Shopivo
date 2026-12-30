@@ -353,3 +353,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Playwright na lokalnym backendzie i panelu. Aktywacja konta przez Mailpit, zamówienie testowe, ocena 4/5, kontrola widocznych gwiazdek, zniknięcie produktu z listy, brak opinii przed publikacją, odpowiedź sprzedawcy i publikacja z oznaczeniem zakupu. Ponownie sprawdzono obsługę dwóch reklamacji.
 - [x] 141 testów Vitest, 4 Node, 2 Playwright, TypeScript scenariuszy i template:check. Kontrola szerokości dokumentu dla 13 rozdzielczości, 40 zrzutów przed i po dla 320, 390, 820 i 1440 px. Do zdjęć po zmianie dodano zdjęcie filtra z zasobów AutoMoto do produktu testowego.
 - [ ] Pozostaje osobna ścieżka opinii z zaproszenia e-mail bez logowania.
+
+### AutoMoto — zdjęcia przy wystawianiu opinii po 1ae370f
+
+- [x] Wspólna lista „Produkty do oceny”, okno oceny i strona z linku w e-mailu korzystają z miniatury produktu dostępnej w zamówieniu. Brak pliku lub błąd wczytania pozostawia tekst bez pustej ramki.
+- [x] Test renderowania z produktem ze zdjęciem i bez zdjęcia dla 13 motywów. 141 testów Vitest, 4 testy runtime, kontrola kontraktów i TypeScript przeszły.
+- [x] AutoMoto w Chromium, zakup przez sklep, e-mail, ocena, moderacja i odpowiedź. Trzy widoki bez przewijania poziomego na 13 szerokościach 320–1920 px. Pełne zrzuty 320, 390, 820 i 1440 px w /workspace/AutoMotoXVI.zip.
+- [ ] Pozostałe motywy wymagają osobnej kontroli wizualnej tej zmiany.

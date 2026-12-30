@@ -61,14 +61,14 @@
 {% assign review_id = 'review-' | append: forloop.index %}
 <li class="sp-acc-box">
   <div class="sp-account-task">
-    <div><p class="sp-acc-boxtitle">{{ r.name }}</p><a class="sp-acc-muted" href="/konto/zamowienia/{{ r.order_number }}">Zamówienie nr {{ r.order_name | default: r.order_number }}</a></div>
+    {% render 'shop-review-product', review: r, link_order: true %}
     <button class="sp-button sp-secondary" type="button" aria-haspopup="dialog" data-account-open="{{ review_id }}">Oceń produkt</button>
   </div>
   <dialog class="sp-account-dialog sp-rating-dialog" id="account-{{ review_id }}" aria-labelledby="{{ review_id }}-title">
   <form data-shop-form="review">
   {% render 'account-dialog-head', id: review_id, title: 'Oceń produkt' %}
   <div class="sp-dialog-content">
-  <div><strong>{{ r.name }}</strong><p class="sp-acc-muted">Zamówienie nr {{ r.order_name | default: r.order_number }}</p></div>
+  {% render 'shop-review-product', review: r %}
   <input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
   <fieldset class="sp-rating-field">
     <legend class="sp-auth-label">Ocena</legend>

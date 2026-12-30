@@ -309,7 +309,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     return {
       account: { id: 'przyklad', email: 'klient@example.com', firstName: 'Klient', lastName: 'Przykładowy', phone: null, emailVerified: true } as ApiAccountFull,
       orders,
-      reviews: cards[0].id !== 'przyklad' ? [{ orderNumber: 1001, productId: cards[0].id, name: cards[0].name }] : [],
+      reviews: cards[0].id !== 'przyklad' ? [{ orderNumber: 1001, productId: cards[0].id, name: cards[0].name, imageUrl: cards[0].imageUrl }] : [],
       returns: [{ number: 1, orderNumber: 1001, kind: 'WITHDRAWAL', status: 'REQUESTED', merchantNote: null, createdAt: at(5),
         items: [{ name: cards[0].name, quantity: 1 }] }] as ApiReturn[],
       addresses: [{ id: 'przyklad', company: null, phone: null, isDefault: true, ...address }] as ApiSavedAddress[],
@@ -317,7 +317,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     };
   }
 
-  function accountPage(account: ApiAccountFull, tab: string, orders: ApiCustomerOrder[], reviews: { orderNumber: number; productId: string; name: string }[],
+  type PendingReview = { orderNumber: number; productId: string; name: string; imageUrl?: string | null };
+
+  function accountPage(account: ApiAccountFull, tab: string, orders: ApiCustomerOrder[], reviews: PendingReview[],
     returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true, loyalty: ApiLoyalty | null = null, currency = 'PLN'): PageResult {
     if (!reviewsOn) reviews = [];
     const points = loyalty?.enabled ? loyalty : null;
@@ -334,7 +336,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
             item_count: o.items.reduce((n, i) => n + i.quantity, 0), more: Math.max(0, o.items.length - 4),
             items: o.items.slice(0, 4).map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, image: lineImage(i.imageUrl, i.name) })) })),
-          reviews: reviews.map((r) => ({ order_number: r.orderNumber, order_name: prefix + r.orderNumber, product_id: r.productId, name: r.name })),
+          reviews: reviews.map((r) => ({ order_number: r.orderNumber, order_name: prefix + r.orderNumber, product_id: r.productId, name: r.name, image: lineImage(r.imageUrl, r.name) })),
           returns: returns.map((r) => ({ number: r.number, kind: r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja', order_number: r.orderNumber, order_name: prefix + r.orderNumber,
             order_url: `/konto/zamowienia/${r.orderNumber}`, date: date(r.createdAt), status: RETURN_STATUS[r.status] ?? r.status, status_code: r.status,
             reason: r.reason, value: r.valueMinor, currency: r.currency ?? currency,
@@ -409,7 +411,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         if (!account) return toLogin(t);
         const [orders, reviews, returns, addresses, loyalty] = await Promise.all([
           tab === 'zamowienia' ? api.get<ApiCustomerOrder[]>('/account/orders') : Promise.resolve([]),
-          api.get<{ orderNumber: number; productId: string; name: string }[]>('/account/reviews/pending'),
+          api.get<PendingReview[]>('/account/reviews/pending'),
           tab === 'zwroty' ? api.get<ApiReturn[]>('/account/returns') : Promise.resolve([]),
           tab === 'adresy' ? api.get<ApiSavedAddress[]>('/account/addresses') : Promise.resolve([]),
           api.optional<ApiLoyalty | null>('/account/loyalty', null),

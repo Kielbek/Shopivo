@@ -2055,6 +2055,13 @@
   });
 
   // Review invitation (/opinia#t=…): the order's products, one form each (cloned from the template's <template>)
+  function watchReviewPhoto(photo) {
+    const remove = () => photo.remove();
+    photo.addEventListener('error', remove, { once: true });
+    if (photo.complete && !photo.naturalWidth) remove();
+  }
+  document.querySelectorAll('img.shop-review-photo').forEach(watchReviewPhoto);
+
   let reviewToken = null;
   document.querySelectorAll('[data-shop-review-invite]').forEach((box) => {
     const show = (state) => box.querySelectorAll('[data-state]').forEach((el) => { el.hidden = el.dataset.state !== state; });
@@ -2077,7 +2084,19 @@
         const tpl = box.querySelector('template[data-shop-review-item]');
         for (const item of inv.items) {
           const node = tpl.content.firstElementChild.cloneNode(true);
-          node.querySelectorAll('[data-shop-review-name]').forEach((el) => { el.textContent = item.name; });
+          node.querySelectorAll('[data-shop-review-name]').forEach((el) => {
+            el.textContent = item.name;
+            if (!item.imageUrl) return;
+            const photo = document.createElement('img');
+            photo.className = 'shop-review-photo';
+            photo.width = photo.height = 72;
+            photo.alt = '';
+            photo.loading = 'lazy';
+            photo.decoding = 'async';
+            photo.src = item.imageUrl;
+            el.prepend(photo);
+            watchReviewPhoto(photo);
+          });
           node.querySelectorAll('input[name="productId"]').forEach((el) => { el.value = item.productId; });
           node.querySelectorAll('input[name="rating"]').forEach((el) => { el.name = 'rating'; el.id = `r-${item.productId}-${el.value}`; });
           if (item.reviewed) {
