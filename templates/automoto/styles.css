@@ -306,36 +306,84 @@ html{scroll-padding-top:95px}body{min-width:0}img{max-width:100%}a,button,input,
 .account-stars label:has(input:focus-visible) span{outline:2px solid var(--c-primary_hover,#46553d);outline-offset:2px;border-radius:4px}
 .account-qty{width:6.5rem}
 .account-danger{border-radius:99px;background:var(--c-sale,#9b3d2a);padding:12px 20px;font-size:12px;font-weight:600;color:var(--c-page,#ffffff)}
+/* Konto klienta */
+:is(.district-view-account,.district-view-account_order) .shop-platform.sp-screen{padding-block:0}
+.shop-platform .sp-wide.sp-acc{max-width:none;gap:clamp(28px,4vw,60px)}
+.shop-platform.sp-screen .sp-account-links a[aria-current]{background:var(--c-text);color:var(--c-page);border-radius:var(--am-radius)}
+.shop-platform.sp-screen .sp-account-links a[aria-current] svg{color:inherit}
+.shop-platform.sp-screen .sp-identity{padding:18px 20px 8px;background:var(--c-surface);border:0;border-top:3px solid var(--c-primary)}
+.shop-platform.sp-screen .sp-account-heading{font-size:clamp(26px,3vw,40px);line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
+.shop-platform .sp-account-content .sp-ord-head{background:var(--c-surface)}
+.shop-platform .sp-account-content .sp-ord-link{min-height:44px}
+.shop-platform.sp-screen :is(.sp-acc,.sp-account-order) .sp-secondary:hover{background:var(--c-text);color:var(--c-page)}
+.shop-platform .sp-account-content .sp-acc-address.is-default{border-color:var(--c-line);box-shadow:inset 0 3px var(--c-primary)}
+.shop-platform .sp-acc-address .sp-acc-default{border-radius:var(--am-radius);background:var(--c-surface);color:var(--c-text);font-weight:700}
+.shop-platform .sp-acc-addresses .sp-acc-add{background:var(--c-surface);border:1px solid var(--c-line);font-weight:650}
+.shop-platform .sp-acc-addresses .sp-acc-add:hover{border-color:var(--c-primary)}
+.shop-platform .sp-acc-addresses .sp-acc-add span{color:var(--c-primary)}
+.shop-platform .sp-account-content .sp-acc-boxhead a{text-decoration:underline;text-underline-offset:3px}
+.shop-platform.sp-screen .sp-account-dialog{border-radius:var(--am-radius)}
+.shop-platform .sp-account-dialog .sp-dialog-head{background:var(--c-surface)}
+.shop-platform .sp-account-dialog .sp-field{font-size:16px;scroll-margin-block:18px}
+.shop-platform .sp-account-dialog .sp-dialog-actions{background:var(--c-page)}
+.shop-platform .sp-account-dialog.sp-qr-dialog .sp-dialog-head{background:var(--c-text);color:var(--c-page)}
+.shop-platform .sp-qr-dialog .sp-dialog-head :is(h2,h3,button){color:inherit}
+.shop-platform .sp-qr-dialog .sp-dialog-content{background:#fff;color:#16191d}
+.shop-platform .sp-qr-dialog .sp-dialog-content code{letter-spacing:.04em}
+@media(max-width:860px){
+ .shop-platform.sp-screen .sp-identity{padding:12px 16px;margin:0;border-radius:var(--am-radius) var(--am-radius) 0 0}
+ .shop-platform.sp-screen .sp-mobile-account{border-radius:0 0 var(--am-radius) var(--am-radius)}
+ .shop-platform.sp-screen .sp-mobile-account summary{padding-inline:16px}
+ .shop-platform .sp-account-rail .sp-account-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shop-platform .sp-account-rail .sp-account-links a{padding:10px;gap:8px;overflow-wrap:anywhere}
+}
+@media(max-width:540px){
+ .shop-platform.sp-screen .sp-account-dialog:not(.sp-confirm,.sp-qr-dialog){border-radius:0}
+ .shop-platform .sp-acc-addresses .sp-acc-add:not(:has(svg)){display:flex;align-items:center;min-height:52px;padding:8px}
+ .shop-platform .sp-account-content .sp-acc-box,.shop-platform .sp-account-content .sp-acc-address{padding:16px}
+ .shop-platform .sp-account-content :is(.sp-settings-list,.sp-acc-box) .sp-secondary,.shop-platform .sp-account-order>[data-account-open]{width:100%}
+}
+@media(max-width:374px){
+ .shop-platform .sp-account-rail .sp-account-links{grid-template-columns:minmax(0,1fr)}
+}
+
 /* Karta klienta i historia punktów */
 [data-shop-loyalty].shop-loyalty{
   width:100%;max-width:none;min-width:0;grid-template-columns:minmax(0,1fr);
   color:var(--c-text);gap:20px;container-type:inline-size
 }
 .shop-loyalty .shop-points-card{
-  background:var(--c-surface);color:var(--c-text);box-shadow:none;
-  border-radius:var(--am-radius);padding:0;gap:0;align-items:stretch
-}
-.shop-loyalty .shop-points-card>div:first-child{
-  padding:clamp(20px,4cqi,48px);display:flex;flex-direction:column;justify-content:center
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ background:var(--c-text);color:var(--c-page);box-shadow:none;
+ border-radius:var(--am-radius);padding:clamp(18px,4cqi,38px);gap:24px;
 }
 .shop-loyalty .shop-points-card h3{
-  font-size:13px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;
-  border-inline-start:4px solid var(--c-primary);padding-inline-start:10px;margin-bottom:24px
+ font-size:13px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;
+ border-inline-start:4px solid var(--c-primary);padding-inline-start:10px;margin-bottom:24px
 }
-.shop-loyalty .shop-loyalty__summary{gap:16px 48px;align-items:center}
-.shop-loyalty .shop-loyalty__balance{font-size:clamp(32px,5cqi,56px);letter-spacing:-.045em;line-height:1.2}
+.shop-loyalty .shop-loyalty__summary{gap:16px 36px;align-items:baseline}
+.shop-loyalty .shop-loyalty__balance{font-size:clamp(32px,6cqi,56px);letter-spacing:-.045em;line-height:1.2}
 .shop-loyalty .shop-loyalty__pending{font-size:24px;opacity:1}
-.shop-loyalty .shop-points-card progress{background:var(--c-line);height:6px;border-radius:0;margin:24px 0 16px}
+.shop-loyalty .shop-points-card progress{background:color-mix(in srgb,currentColor 22%,transparent);color:inherit;height:5px;border-radius:0;margin:20px 0 16px}
 .shop-loyalty .shop-points-card progress::-webkit-progress-value{background:var(--c-primary)}
 .shop-loyalty .shop-points-card progress::-moz-progress-bar{background:var(--c-primary)}
-.shop-loyalty .shop-points-qr{
-  flex:0 1 300px;min-width:0;margin:0;padding:16px;align-content:center;
-  background:var(--c-page);border:1px solid var(--c-line);border-radius:var(--am-radius);gap:4px
-}
-.shop-loyalty .shop-points-qr svg{width:198px;height:auto;border-radius:0;background:white}
+.shop-loyalty .shop-points-card>div>strong{display:block;margin-top:6px}
+.shop-loyalty .shop-points-qr{width:218px;min-width:0;margin:0;gap:5px}
+.shop-loyalty .shop-points-qr svg{width:158px;height:auto;border-radius:var(--am-radius);background:white}
 .shop-loyalty .shop-points-qr code{font:700 14px/1.6 monospace;letter-spacing:.04em}
-.shop-loyalty .shop-points-qr span,.shop-loyalty .shop-loyalty__rules,.shop-loyalty .shop-loyalty__muted{
-  opacity:1;color:var(--c-muted);line-height:1.65
+.shop-loyalty .shop-points-qr .sp-acc-link{color:inherit;font-weight:650;min-height:44px}
+.shop-loyalty .shop-points-qr span{opacity:.82}
+.shop-loyalty .shop-loyalty__rules,.shop-loyalty .shop-loyalty__muted{opacity:1;color:var(--c-muted);line-height:1.6}
+.shop-loyalty .am-copy{font-weight:650;min-height:44px;color:var(--c-primary);text-decoration:underline;text-underline-offset:4px}
+.shop-loyalty .shop-loyalty__codes li{align-items:center}
+@container(max-width:620px){
+ .shop-loyalty .shop-points-card{grid-template-columns:minmax(0,1fr);gap:18px}
+ .shop-loyalty .shop-points-qr{display:grid;width:100%;grid-template-columns:100px minmax(0,1fr);gap:3px 14px;justify-items:start;text-align:left;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:16px}
+ .shop-loyalty .shop-points-qr svg{width:100%;grid-row:1/4;align-self:center}
+ .shop-loyalty .shop-points-qr code{font-size:13px;letter-spacing:0}
+ .shop-loyalty .shop-points-card h3{margin-bottom:14px}
+ .shop-loyalty .shop-loyalty__row{flex-direction:column}
+ .shop-loyalty .shop-loyalty__summary{gap:12px 24px}
 }
 .shop-loyalty .shop-loyalty__rules{max-width:85ch}
 .shop-loyalty .shop-loyalty__redeem{border-radius:0;border:0;border-block:1px solid var(--c-line);padding:24px 0}
@@ -348,12 +396,6 @@ html{scroll-padding-top:95px}body{min-width:0}img{max-width:100%}a,button,input,
 .shop-loyalty .shop-loyalty__codes li,.shop-loyalty .shop-loyalty__history li{padding-block:16px;border-color:var(--c-line)}
 .shop-loyalty .shop-loyalty__codes code{background:var(--c-surface);color:var(--c-text);padding:6px 10px}
 .shop-loyalty .shop-loyalty__points{font-size:17px}
-@container(max-width:620px){
-  .shop-loyalty .shop-points-qr{order:-1}
-  .shop-loyalty .shop-points-card>div:first-child,.shop-loyalty .shop-points-qr{flex-basis:100%}
-  .shop-loyalty .shop-loyalty__row{flex-direction:column}
-  .shop-loyalty .shop-loyalty__summary{gap:12px 24px}
-}
 .pull-up{margin-top:-8px}
 .self-start-x{justify-self:start}
 address{font-style:normal}
@@ -641,7 +683,7 @@ button:disabled,[aria-disabled=true]{opacity:.56;cursor:not-allowed}
   .am-shop-header .am-shop-menu nav{max-height:clamp(120px,calc(100dvh - var(--studio-header-height) - 74px),55dvh);overflow-y:auto;overscroll-behavior:contain}
   .am-shop-mobile a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;min-height:44px}
   body:not(.district-view-auth):not(:has(.shop-points-qr)){padding-bottom:calc(65px + env(safe-area-inset-bottom))}
-  body:has(.shop-points-qr,.sp-return[open],.studio-buy-mobile:not([hidden]),input:focus,textarea:focus,form:focus-within,form:active) .am-shop-mobile,.district-view-cart .am-shop-mobile{display:none}
+  body:has(.shop-points-qr,.sp-return[open],.studio-buy-mobile:not([hidden]),input:focus,textarea:focus,form:focus-within,form:active) .am-shop-mobile,:is(.district-view-cart,.district-view-account,.district-view-account_order) .am-shop-mobile{display:none}
   .product-grid,.district-favorites-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .studio-filter-button{display:inline-flex;margin-bottom:14px;width:100%}
   #studio-main :is(.field,select,textarea){font-size:16px}

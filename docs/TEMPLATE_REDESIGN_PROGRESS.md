@@ -276,3 +276,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium z testowym API. Pusty i pełny koszyk, checkout i potwierdzenie przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Zrzuty przy 320, 390, 820 i 1440 px, panel boczny przy 390 i 1440 px.
 - [x] 390 px, testowe API. Usunięcie i ponowne dodanie karty oraz kodu, zmiana ilości, walidacja, przełączenie faktury, zmiana dostawy, przelew tradycyjny i potwierdzenie z kwotą 83,19 zł.
 - [ ] Pozostają prawdziwe integracje płatności i punktów odbioru, testy backendu, publikacja w Studio oraz dalszy przegląd konta i pozostałych stron AutoMoto.
+
+### AutoMoto 1.2.13 — konto klienta
+- [x] Poprzedni etap koszyka i zamówienia w 9f63bd0. Konto obejmuje nawigację, zamówienia, szczegóły, adresy, punkty i QR, zwroty, opinie oraz ustawienia.
+- [x] Chromium z testowym API. Siedem widoków sprawdzono pod kątem przewijania poziomego w 13 szerokościach 320–1920 px. Zrzuty przed i po przy 320, 390, 820 i 1440 px. Dziewięć okien przy 320, 390 i 1440 px. Sprawdzono kopiowanie kodu.
+- [x] Wspólna poprawka identyfikatora adresu. Test Playwright sprawdził POST po anulowaniu edycji i otwarciu nowego formularza. Kontrola kontraktu szablonów zakończona pomyślnie.
+- [ ] Pozostają testy z rzeczywistym backendem, skanowanie QR urządzeniem sprzedawcy, publikacja w Studio i pozostałe widoki AutoMoto.

@@ -1921,6 +1921,8 @@
     if (kind === 'return') updateReturnReason(form);
     if (kind === 'address') {
       const data = JSON.parse(trigger.dataset.shopAddressEdit || '{}');
+      // Hidden inputs keep their updated value across form.reset(). Never reuse an edit ID for a new address.
+      form.elements.namedItem('id').value = '';
       for (const [k, v] of Object.entries(data)) {
         const input = form.elements.namedItem(k);
         if (!input) continue;

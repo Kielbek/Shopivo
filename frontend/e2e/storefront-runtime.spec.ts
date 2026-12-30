@@ -345,3 +345,31 @@ test('return form distinguishes variants and checks complaint details before pos
   await expect(page.locator('[data-shop-done-number]')).toHaveText('201');
   expect(requests).toEqual([{ kind: 'COMPLAINT', items: [{ orderItemId: 'B', quantity: 1 }], reason: 'Uszkodzona obudowa', refundAccount: null }]);
 });
+
+test('adding an address after cancelling an edit creates a new entry', async ({ page }) => {
+  const account = { tab: 'adresy', tabs: [], addresses: [
+    { id: uuid, name: 'Jan Testowy', line1: 'Testowa 1', postal_code: '00-001', city: 'Warszawa', is_default: true },
+  ] };
+  const markup = await platformLiquid.parseAndRender(platformSource('main-account'), { account, shop: platformShop });
+  await page.route(origin + '/account', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', markup + '</body>') }));
+  await page.route('**/account/addresses**', route => route.fulfill({ json: {} }));
+  await page.goto(origin + '/account');
+  await page.addScriptTag({ content: runtime });
+  const form = page.locator('#account-address');
+  await page.locator('.sp-acc-address [data-shop-address-edit]').click();
+  await expect(form.locator('[name=id]')).toHaveValue(uuid);
+  await page.keyboard.press('Escape');
+  await page.locator('.sp-acc-add').click();
+  await expect(form.locator('[name=id]')).toHaveValue('');
+  await expect(form.locator('[name=isDefault]')).toBeEnabled();
+  await expect(form.locator('[name=isDefault]')).not.toBeChecked();
+  for (const [field, value] of Object.entries({ name: 'Jan Testowy', line1: 'Nowa 2', postalCode: '00-002', city: 'Warszawa' })) {
+    await form.locator('[name=' + field + ']').fill(value);
+  }
+  const sent = page.waitForRequest('**/account/addresses**');
+  await form.locator('[type=submit]').click();
+  const request = await sent;
+  expect(request.method()).toBe('POST');
+  expect(new URL(request.url()).pathname).toBe('/api/v1/storefront/account/addresses');
+  expect(request.postDataJSON().line1).toBe('Nowa 2');
+});
