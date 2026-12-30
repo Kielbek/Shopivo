@@ -271,7 +271,7 @@ export interface ApiReturn {
   number: number; orderNumber: number; kind: 'WITHDRAWAL' | 'COMPLAINT'; status: string; merchantNote: string | null; createdAt: string;
   reason?: string | null; valueMinor?: number; currency?: string;
   decidedAt?: string | null; completedAt?: string | null;
-  items: { name: string; variantTitle?: string | null; quantity: number; lineValueMinor?: number }[];
+  items: { name: string; variantTitle?: string | null; quantity: number; lineValueMinor?: number; imageUrl?: string | null }[];
 }
 export interface ApiAddress { line1: string; line2: string | null; postalCode: string; city: string; isDefault: boolean; }
 export interface ApiCheckoutOptions {

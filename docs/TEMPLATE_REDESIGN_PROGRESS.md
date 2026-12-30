@@ -379,3 +379,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Wspólny formularz zwrotów i reklamacji pokazuje liczbę wybranych sztuk i pozwala zaznaczyć wszystkie dostępne sztuki. Przy jednej pozostałej sztuce nie pokazuje dodatkowej kontrolki. Historia wielu produktów wyświetla wartości pozycji przekazane przez API.
 - [x] Playwright z lokalnym backendem w AutoMoto. Zwrot dwóch z trzech sztuk, przyjęcie przez sprzedawcę, weryfikacja odpowiedzi sklepu, historii, sumy oraz ograniczenia kolejnego zwrotu do jednej sztuki. Nie wykonywano operacji finansowej.
 - [x] Trzy stany sprawdzone pod kątem szerokości dokumentu w 13 rozdzielczościach 320–1920 px. Zrzuty 390, 820 i 1440 px w /workspace/Zwrot-czesciowy.zip. 141 testów Vitest i 4 testy runtime.
+
+### AutoMoto — zdjęcia w historii zwrotów i reklamacji po ac0b80c
+
+- [x] Historia zgłoszeń korzysta z aktualnych zdjęć dostępnych na pozycjach zamówienia. Zdjęcia są dopasowane po ID pozycji. Brak zdjęcia lub błąd pobrania nie pozostawia pustego pola.
+- [x] Test renderowania dla 13 motywów ze zdjęciem i bez zdjęcia, 141 testów Vitest, 4 testy runtime, kontrola kontraktów i TypeScript.
+- [x] AutoMoto w Chromium z lokalnym backendem. Zgłoszenie częściowego zwrotu, dwa różne załadowane zdjęcia, wartości, przyjęcie przez sprzedawcę i kontrola pozostałych sztuk. Historia bez przewijania poziomego na 13 szerokościach 320–1920 px. Pełne zrzuty /workspace/zwrot-foto-historia-{390,820,1440}.jpg.

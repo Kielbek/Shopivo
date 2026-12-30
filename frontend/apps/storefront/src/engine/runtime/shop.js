@@ -2086,12 +2086,12 @@
   });
 
   // Review invitation (/opinia#t=…): the order's products, one form each (cloned from the template's <template>)
-  function watchReviewPhoto(photo) {
+  function watchProductPhoto(photo) {
     const remove = () => photo.remove();
     photo.addEventListener('error', remove, { once: true });
   }
-  document.querySelectorAll('img.shop-review-photo').forEach((photo) => {
-    watchReviewPhoto(photo);
+  document.querySelectorAll('img.shop-review-photo, img.sp-case-photo').forEach((photo) => {
+    watchProductPhoto(photo);
     if (photo.complete && !photo.naturalWidth) photo.remove();
   });
 
@@ -2164,7 +2164,7 @@
             photo.loading = 'lazy';
             photo.decoding = 'async';
             // A cached image can report complete with zero width before the template is attached.
-            watchReviewPhoto(photo);
+            watchProductPhoto(photo);
             el.prepend(photo);
             photo.src = item.imageUrl;
           });

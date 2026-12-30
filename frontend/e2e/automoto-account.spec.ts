@@ -502,6 +502,10 @@ test('AutoMoto: częściowy zwrot dwóch produktów i pozostałe sztuki', async 
     await expect(entry.locator('li').filter({ hasText: 'Filtr oleju' })).toContainText('49,00 zł');
     await expect(entry.locator('li').filter({ hasText: 'Olej silnikowy' })).toContainText('129,00 zł');
     await expect(entry).toContainText('178,00 zł');
+    const photos = entry.locator('.sp-case-photo');
+    await expect(photos).toHaveCount(2);
+    await photos.evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())));
+    expect(await photos.nth(0).getAttribute('src')).not.toBe(await photos.nth(1).getAttribute('src'));
     await page.goto('/sklep/' + tenant + '/zwroty');
     await page.getByRole('button', { name: 'Zwrot nr ' + number, exact: true }).click();
     const dialog = page.getByRole('dialog');

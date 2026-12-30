@@ -1425,12 +1425,15 @@ describe('platform account orders', () => {
       kind: 'Reklamacja', number: 12, order_number: 1042, order_url: '/konto/zamowienia/1042',
       date: '12.12.2026', decision_date: '13.12.2026', status_code: 'REJECTED', status: 'Odrzucone',
       reason: 'Wada <opis>', merchant_note: 'Decyzja <sklep>', value: 4900, currency: 'PLN',
-      lines: [{ name: 'Filtr', variant_title: 'XS', quantity: 1 }],
+      lines: [{ name: 'Filtr', variant_title: 'XS', quantity: 1, image: lineImage(img, 'Filtr') },
+        { name: 'Wkład', quantity: 1, image: null }],
     };
     const account = { tab: 'zwroty', email: 'klient@example.com', first_name: 'Ala', tabs: [], returns: [claim] };
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
+      expect(html.match(/class="sp-case-photo"/g), p.code).toHaveLength(1);
+      expect(html, p.code).toContain(`class="sp-case-photo" src="${img}"`);
       expect(html, p.code).toContain('Wada &lt;opis&gt;');
       expect(html, p.code).toContain('Decyzja &lt;sklep&gt;');
       expect(html, p.code).toContain('<small>XS</small>');

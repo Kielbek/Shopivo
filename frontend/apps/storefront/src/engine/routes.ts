@@ -311,7 +311,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
       orders,
       reviews: cards[0].id !== 'przyklad' ? [{ orderNumber: 1001, productId: cards[0].id, name: cards[0].name, imageUrl: cards[0].imageUrl }] : [],
       returns: [{ number: 1, orderNumber: 1001, kind: 'WITHDRAWAL', status: 'REQUESTED', merchantNote: null, createdAt: at(5),
-        items: [{ name: cards[0].name, quantity: 1 }] }] as ApiReturn[],
+        items: [{ name: cards[0].name, quantity: 1, imageUrl: cards[0].imageUrl }] }] as ApiReturn[],
       addresses: [{ id: 'przyklad', company: null, phone: null, isDefault: true, ...address }] as ApiSavedAddress[],
       returnOptions: { kinds: ['WITHDRAWAL', 'COMPLAINT'], returnable: Object.fromEntries(orders[0].items.map((i) => [i.id, i.quantity])) },
     };
@@ -341,7 +341,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             order_url: `/konto/zamowienia/${r.orderNumber}`, date: date(r.createdAt), status: RETURN_STATUS[r.status] ?? r.status, status_code: r.status,
             reason: r.reason, value: r.valueMinor, currency: r.currency ?? currency,
             decision_date: date(r.decidedAt ?? null), completion_date: date(r.completedAt ?? null),
-            lines: r.items.map(i => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, value: i.lineValueMinor })),
+            lines: r.items.map(i => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, value: i.lineValueMinor, image: lineImage(i.imageUrl, i.name) })),
             merchant_note: r.merchantNote, items: r.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') })),
           addresses: addresses.map((a) => ({ id: a.id, name: a.name, company: a.company, line1: a.line1, line2: a.line2, postal_code: a.postalCode,
             city: a.city, phone: a.phone, is_default: a.isDefault })),

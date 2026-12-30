@@ -385,7 +385,7 @@ public class CustomerAccounts {
 
     @Transactional(readOnly = true)
     public List<pl.shopivo.orders.Returns.ReturnView> returns(UUID accountId) {
-        return returns.forOrders(orders(accountId).stream().map(OrderView::id).toList());
+        return returns.forCustomerOrders(orders(accountId));
     }
 
     // ------------------------------------------------------------------------------------------------ favourites
