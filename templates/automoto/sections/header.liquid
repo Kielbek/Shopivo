@@ -1,10 +1,12 @@
 {%- assign logo_name = section.settings.logo_text | default: shop.name -%}
 <header class="am-shop-header">
+{% unless page_type == 'auth' %}
 <div class="am-shop-top">
 <div>{{ section.settings.tagline }}</div>
 <div>{% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}<a href="/kontakt">Kontakt</a>
 </div>
 </div>
+{% endunless %}
 <div class="am-shop-main">
 <a class="am-shop-logo{% if logo_name.size > 24 %} am-shop-logo-long{% endif %}" href="/"{{ section | edit: 'logo_text' }}>{% if section.settings.logo %}
 <img src="{{ section.settings.logo | image_url: 'w400' }}" alt="{{ logo_name }}"{{ section | edit: 'logo' }}>
@@ -15,6 +17,10 @@
 </svg>
 <span>{{ logo_name | upcase }}</span>
 {% endif %}</a>
+{% if page_type == 'auth' %}
+<a class="am-back" href="/">Wróć do sklepu</a>
+</div>
+{% else %}
 <form action="/szukaj" method="get" class="am-shop-search" role="search">
 <label class="am-search-field">{% render 'icon', name: 'search', px: 20 %}<input name="q" type="search" maxlength="100" autocomplete="off" aria-controls="am-results-{{ section.id }}" aria-expanded="false" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" placeholder="Szukaj produktów" aria-label="Szukaj produktów" required>
 </label>
@@ -76,6 +82,7 @@
 <a href="/produkty">{% render 'icon', name: 'menu', px: 20 %}Sklep</a>
 <a href="/ulubione">{% render 'icon', name: 'heart', px: 20 %}Ulubione<b data-shop-fav-count data-count="0">0</b></a>
 <a href="/koszyk">{% render 'icon', name: 'bag', px: 20 %}Koszyk<b data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</b></a>{% if shop.accounts_enabled %}<a href="/konto">{% render 'icon', name: 'user', px: 20 %}Konto</a>{% endif %}</nav>
+{% endif %}
 </header>
 <template data-am-preview>
   <dialog class="am-preview" aria-label="Szczegóły produktu">

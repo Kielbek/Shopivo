@@ -289,3 +289,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium z testowym API. Siedem widoków bez poziomego przewijania przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Pełne zrzuty przed i po przy 320, 390, 820 i 1440 px.
 - [x] 390 i 1440 px. Wyszukiwanie i filtrowanie FAQ, brak wyników, reset, rozwijanie, odnośnik do pytania, walidacja kontaktu i symulowana odpowiedź po wysyłce, przejście blog → artykuł → blog oraz wyszukiwanie z 404.
 - [ ] Dalsza kontrola AutoMoto obejmuje m.in. uwierzytelnianie, ulubione, formularz oceny, potwierdzenie newslettera i testy integracji z backendem oraz Studio.
+
+### AutoMoto 1.2.15 — dostęp do konta, ulubione, opinie i newsletter
+- [x] Poprzedni etap pomocy i poradników w 436b5c0. Uproszczony nagłówek z logo, wspólne pole hasła, rejestracja i potwierdzanie konta, odzyskiwanie hasła, brak tokenu.
+- [x] Ulubione z kartą katalogową i szybkim podglądem, pusty stan, formularz oceny z gwiazdkami, potwierdzenie i rezygnacja z newslettera oraz błędny link.
+- [x] Chromium z testowym API. 12 widoków bez poziomego przewijania przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Pełne zrzuty przed i po przy 320, 390, 820 i 1440 px oraz 4 dodatkowe zrzuty interakcji.
+- [x] Przy 390 i 1440 px sprawdzono pokazanie i ukrycie hasła, rejestrację, żądanie resetu, otwarcie nowej strony z tokenem i zmianę hasła, wysyłkę 4/5, szybki podgląd, Escape i usunięcie z ulubionych. 172 testy storefrontu oraz template:check przeszły.
+- [ ] Sprawdzić integrację z backendem, Google, pocztą i publikacją w Studio. Silnik pobiera token przy ładowaniu dokumentu. Dopisanie samego fragmentu #t po otwarciu niepełnego adresu resetu nie odświeża formularza.

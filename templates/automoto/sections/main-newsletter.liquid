@@ -1,9 +1,9 @@
 <div class="vm-narrow" data-shop-newsletter-link="{{ newsletter.action }}">
 <div data-state="working"><p class="tiny" role="status">Przetwarzanie…</p></div>
-<div data-state="confirmed" hidden>{% render 'page-title', text: 'Zapis potwierdzony' %}<p class="vm-muted">Dziękujemy! Będziesz otrzymywać nowości i inspiracje. Wypisać się możesz w każdej chwili linkiem z wiadomości.</p></div>
-<div data-state="unsubscribed" hidden>{% render 'page-title', text: 'Wypisano z newslettera' %}<p class="vm-muted">Nie będziemy już wysyłać Ci informacji handlowych. Jeśli to pomyłka, możesz zapisać się ponownie na dole strony.</p></div>
-<div data-state="invalid" hidden>{% render 'page-title', text: 'Link nie działa' %}<p class="vm-muted">Link wygasł albo został już użyty. Zapisz się ponownie — wyślemy nową wiadomość.</p></div>
-<a href="/" class="pill mt-6">Przejdź do sklepu ↗</a>
+<div data-state="confirmed" hidden>{% render 'icon', name: 'check', px: 48 %}{% render 'page-title', text: 'Zapis potwierdzony' %}<p class="vm-muted">Dziękujemy za zapis. W każdej wiadomości znajdziesz link do rezygnacji.</p></div>
+<div data-state="unsubscribed" hidden>{% render 'icon', name: 'check', px: 48 %}{% render 'page-title', text: 'Wypisano z newslettera' %}<p class="vm-muted">Twój adres został usunięty z listy odbiorców.</p></div>
+<div data-state="invalid" hidden>{% render 'icon', name: 'return', px: 44 %}{% render 'page-title', text: 'Link nie działa' %}<p class="vm-muted">Link wygasł lub został już użyty. Sprawdź najnowszą wiadomość od sklepu.</p></div>
+<a href="/" class="pill mt-6">Przejdź do sklepu {% render 'icon', name: 'arrow', px: 18 %}</a>
 </div>
 
 {% schema %}
