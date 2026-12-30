@@ -2,6 +2,10 @@
  "language": "en",
  "name": "English",
  "texts": {
+  "Liczba opinii po zakupie: {}": "Verified purchase reviews: {0}",
+  "Do oceny": "To review",
+  "Po sprawdzeniu przez sklep Twoja opinia pojawi się na stronie produktu.": "Your review will appear on the product page once the store has checked it.",
+  "Co sprawdziło się w tym produkcie?": "What worked well for you?",
   "Oceń produkt": "Review product",
   "Powód zwrotu (opcjonalnie)": "Reason for return (optional)",
   "Opis wady (minimum 10 znaków)": "Describe the fault (at least 10 characters)",

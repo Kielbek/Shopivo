@@ -156,44 +156,50 @@ test('AutoMoto: skan karty z telefonu nalicza punkty przy kasie na konto klienta
   }
 });
 
-test('AutoMoto: reklamacja jednej sztuki, przyjęcie i wymiana w panelu sprzedawcy', async ({ page, browser }) => {
+async function completedPurchase(page: Page, shop: Page) {
   const { tenant, origin } = await publishAutoMoto(page);
   const api = new PanelApi(page.request);
   const base = `/tenants/${tenant}`;
-  const email = uniqueEmail('reklamacja');
+  const email = uniqueEmail('zakup');
+  const form = (name: string) => shop.locator(`[data-shop-form="${name}"]`);
+  await shop.goto(origin + '/konto/rejestracja');
+  await form('register').locator('[name=firstName]').fill('Ola');
+  await form('register').locator('[name=lastName]').fill('Testowa');
+  await form('register').locator('[name=email]').fill(email);
+  await form('register').locator('[name=password]').fill(PASSWORD);
+  await form('register').locator('[name=termsAccepted]').check();
+  await form('register').locator('[type=submit]').click();
+  const link = new URL(await linkFromEmail(email, 'Potwierdź konto', '/konto/potwierdz'));
+  await shop.goto(origin + link.pathname + link.hash);
+  await form('verify').locator('[name=password]').fill(PASSWORD);
+  await form('verify').locator('[type=submit]').click();
+  await expect(shop).toHaveURL(origin + '/konto');
+
+  const product = await api.send<{ variants: { id: string }[] }>('POST', base + '/products', {
+    name: 'Filtr oleju 1.6 TDI', status: 'ACTIVE', version: 0,
+    variants: [{ optionValues: {}, priceMinor: 4900, trackInventory: false, allowBackorder: false, initialStock: 0 }],
+  }, 201);
+  const shipping = (await api.send<{ id: string }[]>('GET', base + '/shipping-methods'))[0];
+  const order = await api.send<{ id: string; number: number; version: number }>('POST', base + '/orders', {
+    lines: [{ variantId: product.variants[0].id, quantity: 2 }],
+    customer: { email, firstName: 'Ola', lastName: 'Testowa', paymentMethod: 'MANUAL', termsAccepted: false, marketingConsent: false,
+      shippingAddress: { name: 'Ola Testowa', line1: 'ul. Polna 2', postalCode: '00-001', city: 'Warszawa', countryCode: 'PL' },
+      shippingMethodId: shipping.id },
+  }, 201);
+  const path = base + '/orders/' + order.id;
+  await api.send('POST', path + '/paid', { version: order.version }, 200);
+  for (const status of ['SHIPPED', 'COMPLETED']) {
+    const { version } = await api.send<{ version: number }>('GET', path);
+    await api.send('POST', path + '/status', { status, version }, 200);
+  }
+  return { origin, tenant, email, order };
+}
+
+test('AutoMoto: reklamacja jednej sztuki, przyjęcie i wymiana w panelu sprzedawcy', async ({ page, browser }) => {
   const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
   const form = (name: string) => shop.locator(`[data-shop-form="${name}"]`);
   try {
-    await shop.goto(origin + '/konto/rejestracja');
-    await form('register').locator('[name=firstName]').fill('Ola');
-    await form('register').locator('[name=lastName]').fill('Testowa');
-    await form('register').locator('[name=email]').fill(email);
-    await form('register').locator('[name=password]').fill(PASSWORD);
-    await form('register').locator('[name=termsAccepted]').check();
-    await form('register').locator('[type=submit]').click();
-    const link = new URL(await linkFromEmail(email, 'Potwierdź konto', '/konto/potwierdz'));
-    await shop.goto(origin + link.pathname + link.hash);
-    await form('verify').locator('[name=password]').fill(PASSWORD);
-    await form('verify').locator('[type=submit]').click();
-    await expect(shop).toHaveURL(origin + '/konto');
-
-    const product = await api.send<{ variants: { id: string }[] }>('POST', base + '/products', {
-      name: 'Filtr oleju 1.6 TDI', status: 'ACTIVE', version: 0,
-      variants: [{ optionValues: {}, priceMinor: 4900, trackInventory: false, allowBackorder: false, initialStock: 0 }],
-    }, 201);
-    const shipping = (await api.send<{ id: string }[]>('GET', base + '/shipping-methods'))[0];
-    const order = await api.send<{ id: string; number: number; version: number }>('POST', base + '/orders', {
-      lines: [{ variantId: product.variants[0].id, quantity: 2 }],
-      customer: { email, firstName: 'Ola', lastName: 'Testowa', paymentMethod: 'MANUAL', termsAccepted: false, marketingConsent: false,
-        shippingAddress: { name: 'Ola Testowa', line1: 'ul. Polna 2', postalCode: '00-001', city: 'Warszawa', countryCode: 'PL' },
-        shippingMethodId: shipping.id },
-    }, 201);
-    const path = base + '/orders/' + order.id;
-    await api.send('POST', path + '/paid', { version: order.version }, 200);
-    for (const status of ['SHIPPED', 'COMPLETED']) {
-      const { version } = await api.send<{ version: number }>('GET', path);
-      await api.send('POST', path + '/status', { status, version }, 200);
-    }
+    const { origin, tenant, email, order } = await completedPurchase(page, shop);
     await shop.goto(origin + '/konto/zamowienia/' + order.number);
     await shop.locator('[data-account-open=return]').click();
     await form('return').locator('[value=COMPLAINT]').check();
@@ -267,6 +273,59 @@ test('AutoMoto: reklamacja jednej sztuki, przyjęcie i wymiana w panelu sprzedaw
     await expect(rejected.locator('ol li')).toHaveCount(2);
     await expect(rejected.locator('ol')).toContainText('Odrzucone');
     expect((await emailTo(email, 'Zgłoszenie odrzucone')).subject).toContain('Reklamacja nr ' + next);
+  } finally {
+    await shop.close();
+  }
+});
+
+test('AutoMoto: ocena po zakupie, moderacja i odpowiedź sklepu', async ({ page, browser }) => {
+  const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  try {
+    const { tenant, origin, order } = await completedPurchase(page, shop);
+    await shop.goto(origin + '/konto/zamowienia/' + order.number);
+    await shop.getByRole('link', { name: 'Oceń produkty' }).click();
+    const open = shop.getByRole('button', { name: 'Oceń produkt' });
+    const counters = shop.locator('[data-review-count]');
+    await expect(counters).toHaveText(['(1)', '(1)']);
+    await expect(open).toBeVisible();
+    await open.click();
+    const dialog = shop.getByRole('dialog');
+    await expect(dialog).toContainText('Filtr oleju 1.6 TDI');
+    const body = 'Uszczelka pasuje do obudowy, a po wymianie filtr pozostaje suchy.';
+    await dialog.locator('.account-stars label').nth(2).click();
+    await shop.keyboard.press('ArrowRight');
+    await expect(dialog.locator('input[value="4"]')).toBeChecked();
+    const filled = await dialog.locator('.account-stars svg').evaluateAll(stars =>
+      stars.map(star => getComputedStyle(star).fill !== 'none'));
+    expect(filled).toEqual([true, true, true, true, false]);
+    await dialog.locator('textarea').fill(body);
+    await dialog.getByRole('button', { name: 'Wyślij opinię' }).click();
+    const confirmation = shop.locator('[data-shop-done]').first();
+    await expect(confirmation).toBeFocused();
+    await expect(confirmation).toContainText('Ocena 4 na 5');
+    await expect(open).toBeHidden();
+    await expect(shop.locator('[data-review-count]:not([hidden])')).toHaveCount(0);
+    await shop.reload();
+    await expect(shop.locator('main')).toContainText('Nie masz produktów do oceny');
+    await shop.goto(origin + '/produkty');
+    await shop.locator('a[href*="/produkt/"]').filter({ hasText: 'Filtr oleju 1.6 TDI' }).first().click();
+    await expect(shop.locator('#opinie')).toHaveCount(1);
+    await expect(shop.locator('#opinie')).not.toContainText(body);
+
+    await page.goto('/sklep/' + tenant + '/opinie');
+    await expect(page.getByText(body, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Odpowiedz publicznie' }).click();
+    const reply = 'Dziękujemy za informację o dopasowaniu uszczelki.';
+    await page.locator('textarea[name=reply]').fill(reply);
+    await page.getByRole('button', { name: 'Zapisz odpowiedź' }).click();
+    await expect(page.getByText(reply, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Opublikuj' }).click();
+    await expect(page.getByRole('button', { name: 'Opublikuj' })).toHaveCount(0);
+    await shop.reload();
+    await shop.locator('#opinie summary').click();
+    await expect(shop.locator('#opinie .shop-review__body')).toHaveText(body);
+    await expect(shop.locator('#opinie .shop-review__reply')).toContainText(reply);
+    await expect(shop.locator('#opinie .shop-review__verified')).toBeVisible();
   } finally {
     await shop.close();
   }

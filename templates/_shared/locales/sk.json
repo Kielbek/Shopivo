@@ -2,6 +2,10 @@
  "language": "sk",
  "name": "Slovenčina",
  "texts": {
+  "Liczba opinii po zakupie: {}": "Recenzie po nákupe: {0}",
+  "Do oceny": "Na hodnotenie",
+  "Po sprawdzeniu przez sklep Twoja opinia pojawi się na stronie produktu.": "Po kontrole obchodom sa vaša recenzia zobrazí na stránke produktu.",
+  "Co sprawdziło się w tym produkcie?": "Čo sa vám na produkte osvedčilo?",
   "Oceń produkt": "Ohodnotiť produkt",
   "Powód zwrotu (opcjonalnie)": "Dôvod vrátenia (voliteľné)",
   "Opis wady (minimum 10 znaków)": "Popis vady (aspoň 10 znakov)",

@@ -2,6 +2,10 @@
  "language": "de",
  "name": "Deutsch",
  "texts": {
+  "Liczba opinii po zakupie: {}": "Bewertungen nach dem Kauf: {0}",
+  "Do oceny": "Bewerten",
+  "Po sprawdzeniu przez sklep Twoja opinia pojawi się na stronie produktu.": "Nach der Prüfung durch den Shop erscheint deine Bewertung auf der Produktseite.",
+  "Co sprawdziło się w tym produkcie?": "Was hat dir an diesem Produkt gefallen?",
   "Oceń produkt": "Produkt bewerten",
   "Powód zwrotu (opcjonalnie)": "Rückgabegrund (optional)",
   "Opis wady (minimum 10 znaków)": "Fehlerbeschreibung (mindestens 10 Zeichen)",

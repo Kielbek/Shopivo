@@ -15,7 +15,7 @@
 <li><span>{{ d.stars }} ★</span><span class="shop-reviews__bar"><i style="width:{{ d.percent }}%"></i></span><span>{{ d.count }}</span></li>
 {%- endfor -%}
 </ul>
-<p class="shop-reviews__based">Na podstawie {{ r.count }} {% if r.count == 1 %}opinii{% else %}opinii{% endif %} klientów, którzy kupili ten produkt</p>
+<p class="shop-reviews__based">Liczba opinii po zakupie: {{ r.count }}</p>
 </div>
 <div class="shop-reviews__list">
 {%- for item in r.items -%}

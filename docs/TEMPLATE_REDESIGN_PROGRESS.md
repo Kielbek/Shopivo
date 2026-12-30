@@ -347,3 +347,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Zamknięto zadanie z poprzedniego etapu dotyczące obsługi przez sprzedawcę. Playwright z lokalnym backendem, panelem i Mailpit. Dwie sztuki w testowym zamówieniu. Sprzedawca przyjął pierwszą reklamację i oznaczył wymianę. Drugą odrzucił z uzasadnieniem po sprawdzeniu walidacji pustej odpowiedzi. Klient widział obie decyzje i właściwe wiadomości, a po pierwszej wymianie mógł zgłosić tylko jedną sztukę.
 - [x] Sprawdzono szerokość dokumentu w 13 rozdzielczościach 320–1920 px. 32 pełne zrzuty przed i po dla 320, 390, 820 i 1440 px. Vitest 141, Node 4, Playwright 1 scenariusz, TypeScript storefront i testu, template:check.
 - [ ] Wymiana była operacją na danych lokalnych. Rozliczenie pieniężne zwrotu u zewnętrznego operatora pozostaje do weryfikacji.
+
+### AutoMoto — ocena po zakupie po b86f05c
+- [x] Wspólny formularz ocen z konta. Na telefonie okno dopasowane do treści przy dolnej krawędzi. Numer zamówienia, gwiazdki SVG, obsługa klawiatury, potwierdzenie z oceną oraz aktualizacja licznika w obu nawigacjach po wysłaniu.
+- [x] Playwright na lokalnym backendzie i panelu. Aktywacja konta przez Mailpit, zamówienie testowe, ocena 4/5, kontrola widocznych gwiazdek, zniknięcie produktu z listy, brak opinii przed publikacją, odpowiedź sprzedawcy i publikacja z oznaczeniem zakupu. Ponownie sprawdzono obsługę dwóch reklamacji.
+- [x] 141 testów Vitest, 4 Node, 2 Playwright, TypeScript scenariuszy i template:check. Kontrola szerokości dokumentu dla 13 rozdzielczości, 40 zrzutów przed i po dla 320, 390, 820 i 1440 px. Do zdjęć po zmianie dodano zdjęcie filtra z zasobów AutoMoto do produktu testowego.
+- [ ] Pozostaje osobna ścieżka opinii z zaproszenia e-mail bez logowania.

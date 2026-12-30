@@ -1875,6 +1875,18 @@
             const opener = dialog.parentElement.querySelector('[data-account-open]');
             if (opener) opener.hidden = true;
           }
+          if (name === 'review') {
+            const list = form.closest('[data-review-list]');
+            const score = done.querySelector('[data-review-score]');
+            if (score) score.textContent = form.querySelector('input[name="rating"]:checked').getAttribute('aria-label');
+            if (list) {
+              const remaining = list.querySelectorAll('[data-account-open]:not([hidden])').length;
+              document.querySelectorAll('[data-review-count]').forEach((counter) => {
+                counter.hidden = remaining === 0;
+                counter.textContent = ' (' + remaining + ')';
+              });
+            }
+          }
           done.hidden = false;
           const n = done.querySelector('[data-shop-done-number]');
           if (n && result && result.number) n.textContent = String(result.number);
