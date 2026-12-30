@@ -10,7 +10,7 @@
     {% for item in claim.lines %}
     <li class="sp-case-line">
       <span>{{ item.name }}{% if item.variant_title != blank %}<small>{{ item.variant_title }}</small>{% endif %}</span>
-      <span>{{ item.quantity }} szt.</span>
+      <span class="sp-case-amount">{{ item.quantity }} szt.{% if claim.lines.size > 1 and item.value != nil %}<strong>{{ item.value | money: claim.currency }}</strong>{% endif %}</span>
     </li>
     {% else %}<li>{{ claim.items }}</li>{% endfor %}
   </ul>

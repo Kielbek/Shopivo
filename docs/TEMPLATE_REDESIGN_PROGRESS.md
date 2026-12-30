@@ -373,3 +373,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Wspólny formularz zaproszenia pokazuje postęp przy co najmniej dwóch produktach. Po ponownym otwarciu linku produkty bez oceny są pierwsze. W trakcie wpisywania kolejność pozostaje stała.
 - [x] AutoMoto, lokalny backend i Playwright. Dwa różne produkty, zachowanie tekstu w drugim formularzu przy wysłaniu pierwszego, powrót z e-maila, wysłanie drugiej oceny, ukrycie podpisu i powrót do sklepu. Bez poziomego przewijania na 13 szerokościach 320–1920 px. Zrzuty 390, 820 i 1440 px w /workspace/Opinie-zamowienie.zip.
 - [x] Cztery testy runtime, TypeScript scenariusza i kontrola kontraktów szablonów.
+
+### AutoMoto — zwrot części zamówienia po 087d8cb
+
+- [x] Wspólny formularz zwrotów i reklamacji pokazuje liczbę wybranych sztuk i pozwala zaznaczyć wszystkie dostępne sztuki. Przy jednej pozostałej sztuce nie pokazuje dodatkowej kontrolki. Historia wielu produktów wyświetla wartości pozycji przekazane przez API.
+- [x] Playwright z lokalnym backendem w AutoMoto. Zwrot dwóch z trzech sztuk, przyjęcie przez sprzedawcę, weryfikacja odpowiedzi sklepu, historii, sumy oraz ograniczenia kolejnego zwrotu do jednej sztuki. Nie wykonywano operacji finansowej.
+- [x] Trzy stany sprawdzone pod kątem szerokości dokumentu w 13 rozdzielczościach 320–1920 px. Zrzuty 390, 820 i 1440 px w /workspace/Zwrot-czesciowy.zip. 141 testów Vitest i 4 testy runtime.

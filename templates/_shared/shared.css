@@ -981,7 +981,13 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .sp-dialog-content fieldset{margin:0;padding:0;border:0;min-width:0}
 .shop-platform .sp-dialog-content textarea{resize:vertical;min-height:100px;font-size:16px}
 .shop-platform .sp-dialog-content .checkout-choice:has(input:checked){border-color:var(--sp-accent)}
+.shop-platform .sp-case-amount{display:grid;gap:3px;text-align:end}
 .shop-platform .sp-return-products{min-width:0}
+.shop-platform .sp-return-selection:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;padding-block:4px 8px;border-bottom:1px solid var(--sp-line);font-size:14px}
+.shop-platform .sp-return-selection label{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;font-weight:600}
+.shop-platform .sp-return-selection input{width:19px;height:19px;accent-color:var(--sp-accent);margin:0}
+.shop-platform .sp-return-selection output{font-size:13px;font-variant-numeric:tabular-nums;color:var(--sp-muted)}
+.shop-platform .sp-return-selection strong{color:var(--sp-ink)}
 .shop-platform .sp-return-line{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--sp-line);padding-block:14px}
 .shop-platform .sp-return-name{display:grid;min-width:0;gap:4px;flex:1;overflow-wrap:anywhere}
 .shop-platform .sp-return-qty{display:inline-flex;align-items:center;border:1px solid var(--sp-line);border-radius:var(--sp-radius);color:var(--sp-ink);background:var(--sp-page)}

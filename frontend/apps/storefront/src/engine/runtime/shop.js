@@ -1959,8 +1959,32 @@
     input.form.querySelector('[data-shop-error]').textContent = '';
   }
 
+  function updateReturnSelection(form) {
+    const selection = form.querySelector('[data-return-selection]');
+    if (!selection) return;
+    let selected = 0, available = 0;
+    for (const input of form.querySelectorAll('[data-return-item]')) {
+      available += Number(input.max);
+      if (input.validity.valid) selected += Number(input.value);
+    }
+    selection.hidden = available < 2;
+    const all = selection.querySelector('[data-return-all]');
+    all.checked = selected === available && available > 0;
+    all.indeterminate = selected > 0 && selected < available;
+    selection.querySelector('[data-return-count]').textContent = selected + ' / ' + available;
+  }
+
   document.addEventListener('input', (event) => {
-    if (event.target.matches('#account-return [data-return-item]')) updateReturnQuantity(event.target);
+    const input = event.target;
+    if (input.matches('#account-return [data-return-all]')) {
+      input.form.querySelectorAll('[data-return-item]').forEach(field => {
+        field.value = input.checked ? field.max : '0';
+        updateReturnQuantity(field);
+      });
+    } else if (input.matches('#account-return [data-return-item]')) {
+      updateReturnQuantity(input);
+    } else return;
+    updateReturnSelection(input.form);
   });
 
   function updateReturnReason(form) {
@@ -2018,6 +2042,7 @@
     if (kind === 'return') {
       updateReturnReason(form);
       form.querySelectorAll('[data-return-item]').forEach(updateReturnQuantity);
+      updateReturnSelection(form);
     }
     if (kind === 'address') {
       const data = JSON.parse(trigger.dataset.shopAddressEdit || '{}');

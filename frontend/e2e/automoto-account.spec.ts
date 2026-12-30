@@ -157,12 +157,12 @@ test('AutoMoto: skan karty z telefonu nalicza punkty przy kasie na konto klienta
   }
 });
 
-async function completedPurchase(page: Page, shop: Page, forReview: boolean | 'guest' | 'multiple' = false) {
+async function completedPurchase(page: Page, shop: Page, scenario: 'manual' | 'review' | 'guest' | 'multiple' | 'withdrawal' = 'manual') {
   const { tenant, origin } = await publishAutoMoto(page);
   const api = new PanelApi(page.request);
   const base = `/tenants/${tenant}`;
   const email = uniqueEmail('zakup');
-  if (typeof forReview === 'string') await shop.goto(origin);
+  if (scenario === 'guest' || scenario === 'multiple') await shop.goto(origin);
   else {
     const form = (name: string) => shop.locator(`[data-shop-form="${name}"]`);
     await shop.goto(origin + '/konto/rejestracja');
@@ -182,9 +182,9 @@ async function completedPurchase(page: Page, shop: Page, forReview: boolean | 'g
   async function addProduct(name: string, photo: number) {
     const product = await api.send<{ id: string; variants: { id: string }[] }>('POST', base + '/products', {
       name, status: 'ACTIVE', version: 0,
-      variants: [{ optionValues: {}, priceMinor: 4900, trackInventory: false, allowBackorder: false, initialStock: 0 }],
+      variants: [{ optionValues: {}, priceMinor: photo === 2 ? 4900 : 12900, trackInventory: false, allowBackorder: false, initialStock: 0 }],
     }, 201);
-    if (forReview) {
+    if (scenario !== 'manual') {
       const { token } = await (await page.request.get('/api/v1/auth/csrf')).json();
       const upload = await page.request.post(`/api/v1${base}/products/${product.id}/images`, {
         headers: { 'X-XSRF-TOKEN': token },
@@ -203,10 +203,10 @@ async function completedPurchase(page: Page, shop: Page, forReview: boolean | 'g
   const line = { variantId, quantity: 2 };
   type Order = { id: string; number: number; version: number };
   let order: Order;
-  if (forReview) {
+  if (scenario !== 'manual') {
     // Only storefront orders receive review invitations.
     const lines = [line];
-    if (forReview === 'multiple') lines.push({ variantId: await addProduct('Olej silnikowy 5W-30', 1), quantity: 1 });
+    if (scenario === 'multiple' || scenario === 'withdrawal') lines.push({ variantId: await addProduct('Olej silnikowy 5W-30', 1), quantity: 1 });
     await shop.evaluate(async ({ lines, customer }) => {
       const sf = '/api/v1/storefront';
       const { token } = await (await fetch(sf + '/cart', { method: 'POST' })).json();
@@ -329,7 +329,7 @@ async function selectFourStars(form: Locator) {
 test('AutoMoto: ocena po zakupie, moderacja i odpowiedź sklepu', async ({ page, browser }) => {
   const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
   try {
-    const { tenant, origin, order, email } = await completedPurchase(page, shop, true);
+    const { tenant, origin, order, email } = await completedPurchase(page, shop, 'review');
     await shop.goto(origin + '/konto/zamowienia/' + order.number);
     await shop.getByRole('link', { name: 'Oceń produkty' }).click();
     const open = shop.getByRole('button', { name: 'Oceń produkt' });
@@ -468,5 +468,57 @@ test('AutoMoto: dwie opinie z jednego zaproszenia', async ({ browser, page }) =>
     await expect(items.locator('form:visible')).toHaveCount(0);
   } finally {
     await guest.close();
+  }
+});
+
+test('AutoMoto: częściowy zwrot dwóch produktów i pozostałe sztuki', async ({ browser, page }) => {
+  const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  try {
+    const { origin, tenant, order } = await completedPurchase(page, shop, 'withdrawal');
+    const url = origin + '/konto/zamowienia/' + order.number;
+    await shop.goto(url);
+    const open = shop.locator('[data-account-open=return]');
+    await open.click();
+    const form = shop.locator('[data-shop-form="return"]');
+    await form.locator('[value=WITHDRAWAL]').check();
+    const all = form.locator('[data-return-all]');
+    const count = form.locator('[data-return-count]');
+    await expect(count).toHaveText('0 / 3');
+    await all.check();
+    await expect(count).toHaveText('3 / 3');
+    await all.uncheck();
+    await expect(count).toHaveText('0 / 3');
+    await all.check();
+    const filter = form.locator('.sp-return-line').filter({ hasText: 'Filtr oleju' });
+    await filter.locator('[data-return-less]').click();
+    await expect(all).toHaveJSProperty('indeterminate', true);
+    await expect(count).toHaveText('2 / 3');
+    await form.locator('[type=submit]').click();
+    const done = shop.locator('.sp-return + [data-shop-done]');
+    await expect(done).toBeVisible();
+    const number = await done.locator('[data-shop-done-number]').innerText();
+    await done.getByRole('link').click();
+    const entry = shop.locator('.sp-case').filter({ hasText: 'Zwrot nr ' + number });
+    await expect(entry.locator('li').filter({ hasText: 'Filtr oleju' })).toContainText('49,00 zł');
+    await expect(entry.locator('li').filter({ hasText: 'Olej silnikowy' })).toContainText('129,00 zł');
+    await expect(entry).toContainText('178,00 zł');
+    await page.goto('/sklep/' + tenant + '/zwroty');
+    await page.getByRole('button', { name: 'Zwrot nr ' + number, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    const note = 'Przyjęliśmy zwrot. Zapakuj oba produkty w jedną paczkę.';
+    await dialog.locator('#ret-note').fill(note);
+    await dialog.getByRole('button', { name: 'Przyjmij', exact: true }).click();
+    await expect(dialog.getByRole('button', { name: 'Przyjmij', exact: true })).toHaveCount(0);
+    await shop.reload();
+    await expect(entry.locator('.sp-case-reply')).toContainText(note);
+    await entry.locator('summary').click();
+    await expect(entry.locator('ol li')).toHaveCount(2);
+    await shop.goto(url);
+    await open.click();
+    await expect(all).toBeHidden();
+    await expect(form.locator('[data-return-item]')).toHaveCount(1);
+    await expect(filter.locator('[data-return-item]')).toHaveAttribute('max', '1');
+  } finally {
+    await shop.close();
   }
 });

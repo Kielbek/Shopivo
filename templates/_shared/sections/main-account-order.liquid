@@ -49,6 +49,10 @@
 <fieldset class="grid gap-2"><legend class="mb-2 text-sm font-bold">Czego dotyczy zgłoszenie?</legend>{% for k in o.return_kinds %}<label class="checkout-choice"><input type="radio" name="kind" value="{{ k }}"{% if forloop.first %} checked{% endif %}><span class="checkout-choice-text"><strong>{% if k == 'WITHDRAWAL' %}Zwrot (odstąpienie od umowy){% else %}Reklamacja{% endif %}</strong><span class="checkout-muted">{% if k == 'WITHDRAWAL' %}Bez podania przyczyny, w ciągu {{ shop.return_days | default: 14 }} dni od otrzymania.{% else %}Produkt jest wadliwy lub niezgodny z opisem.{% endif %}</span></span></label>{% endfor %}</fieldset>
 <fieldset class="sp-return-products">
 <legend class="text-sm font-bold">Produkty</legend>
+<div class="sp-return-selection" data-return-selection hidden>
+  <label><input type="checkbox" data-return-all> Zaznacz wszystkie</label>
+  <output aria-live="polite">Wybrano <strong data-return-count></strong> szt.</output>
+</div>
 {% for i in o.items %}
 <div class="sp-return-line">
 {% if i.image %}<span class="sp-ord-thumb"><img src="{{ i.image | image_url: 'w400' }}" alt="" loading="lazy" decoding="async"></span>{% endif %}
