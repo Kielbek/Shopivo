@@ -296,3 +296,12 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium z testowym API. 12 widoków bez poziomego przewijania przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Pełne zrzuty przed i po przy 320, 390, 820 i 1440 px oraz 4 dodatkowe zrzuty interakcji.
 - [x] Przy 390 i 1440 px sprawdzono pokazanie i ukrycie hasła, rejestrację, żądanie resetu, otwarcie nowej strony z tokenem i zmianę hasła, wysyłkę 4/5, szybki podgląd, Escape i usunięcie z ulubionych. 172 testy storefrontu oraz template:check przeszły.
 - [ ] Sprawdzić integrację z backendem, Google, pocztą i publikacją w Studio. Silnik pobiera token przy ładowaniu dokumentu. Dopisanie samego fragmentu #t po otwarciu niepełnego adresu resetu nie odświeża formularza.
+
+### AutoMoto — linki z e-maila i publikacja po 8c07cf3
+- [x] Wspólny silnik rozpoznaje zmianę fragmentu z parametrem t na stronach potwierdzania konta, resetu, opinii i newslettera. Ponowne otwarcie linku w tej samej karcie wczytuje nowy dokument, aby poprzedni formularz nie zachował starego tokenu.
+- [x] Nowe testy Playwright w automoto-account.spec.ts na lokalnym sklepie z backendem, PostgreSQL, Redis i Mailpit. Rejestracja i aktywacja, żądanie resetu, otwarcie pełnego linku po niepełnym, zmiana hasła, logowanie nowym hasłem, zapis i rezygnacja z newslettera.
+- [x] Studio AutoMoto. Poprawiona nazwa sekcji „Baner główny” w teście. Szkic tytułu pozostaje niewidoczny dla klienta aż do publikacji, po niej storefront pokazuje nowy tytuł.
+- [x] 28 pełnych zrzutów na danych lokalnych, siedem widoków przy 320, 390, 820 i 1440 px, bez poziomego przewijania. 12 testów backendu dla motywów i szablonów e-mail oraz 4 testy skryptu sklepu w Node.
+- [x] 17 scenariuszy storefront-runtime w Chromium, uruchomionych partiami. Testy otwierają aktualne okna zmiany hasła i reklamacji. Sprawdzono walidację, potwierdzenie po zamknięciu okna oraz zmianę zaproszenia do opinii na inne zamówienie w tej samej karcie.
+- [x] 12 testów integracyjnych AccountsIT, GoogleSignInIT, NewsletterIT i ReviewsIT. Ze względu na brak miejsca na drugą parę kontenerów użyto tymczasowej konfiguracji z osobną bazą automoto_it7 i indeksem Redis 14. Przywrócono oryginalną klasę testową. Google używał lokalnego serwera testowego.
+- [ ] Pozostaje m.in. autoryzacja u zewnętrznego dostawcy Google, skanowanie QR urządzeniem sprzedawcy, płatności i wybór punktu odbioru z zewnętrznymi usługami.

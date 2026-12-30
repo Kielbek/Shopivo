@@ -220,6 +220,7 @@ test('platform account password control works without any theme script', async (
   await page.route(origin + '/account', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', markup + '</body>') }));
   await page.goto(origin + '/account');
   await page.addScriptTag({ content: runtime });
+  await page.locator('[data-account-open=password]').click();
   const control = page.locator('[data-shop-password-reveal]').first();
   const input = page.locator('input[name="currentPassword"]');
   await expect(input).toHaveAttribute('type', 'password');
@@ -324,16 +325,17 @@ test('return form distinguishes variants and checks complaint details before pos
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto(origin);
   await page.addScriptTag({ content: runtime });
-  await page.locator('.sp-return summary').click();
+  await page.locator('[data-account-open=return]').click();
   const form = page.locator('[data-shop-form="return"]');
   const submit = form.getByRole('button', { name: 'Wyślij zgłoszenie' });
-  await form.locator('[value="COMPLAINT"]').check();
   await submit.click();
   await expect(form.getByRole('alert')).toContainText('Wybierz co najmniej');
   await form.getByLabel('Ile sztuk: Filtr · B').selectOption('1');
+  await form.locator('[value="COMPLAINT"]').check();
   await form.locator('textarea').fill('Wada');
   await submit.click();
-  await expect(form.getByRole('alert')).toContainText('10 znaków');
+  await expect(form.locator('textarea')).toHaveAttribute('minlength', '10');
+  await expect(form.locator('textarea:invalid')).toBeFocused();
   await form.locator('textarea').fill('Uszkodzona obudowa');
   await form.locator('[name=refundAccount]').fill('123');
   await submit.click();
@@ -341,7 +343,7 @@ test('return form distinguishes variants and checks complaint details before pos
   expect(requests).toHaveLength(0);
   await form.locator('[name=refundAccount]').fill('');
   await submit.click();
-  await expect(page.locator('.sp-return [data-shop-done]')).toBeFocused();
+  await expect(page.locator('.sp-return + [data-shop-done]')).toBeFocused();
   await expect(page.locator('[data-shop-done-number]')).toHaveText('201');
   expect(requests).toEqual([{ kind: 'COMPLAINT', items: [{ orderItemId: 'B', quantity: 1 }], reason: 'Uszkodzona obudowa', refundAccount: null }]);
 });
@@ -372,4 +374,26 @@ test('adding an address after cancelling an edit creates a new entry', async ({ 
   expect(request.method()).toBe('POST');
   expect(new URL(request.url()).pathname).toBe('/api/v1/storefront/account/addresses');
   expect(request.postDataJSON().line1).toBe('Nowa 2');
+});
+
+test('nowe zaproszenie do oceny w tej samej karcie zastępuje poprzednie zamówienie', async ({ page }) => {
+  const tokens = ['first-review-token-123456', 'second-review-token-12345'];
+  const markup = `<div data-shop-review-invite>
+    <div data-state="ready" hidden><span data-shop-review-order></span></div>
+  </div><script src="/runtime.js"></script>`;
+  await page.route(origin + '/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/opinia') return route.fulfill({ contentType: 'text/html', body: html.replace('</body>', markup + '</body>') });
+    if (path === '/runtime.js') return route.fulfill({ contentType: 'text/javascript', body: runtime });
+    if (path === '/api/v1/storefront/review-invitation') {
+      const index = tokens.indexOf(route.request().headers()['x-review-token']);
+      return route.fulfill({ json: { orderNumber: index + 1, items: [] } });
+    }
+    return route.fulfill({ status: 404 });
+  });
+  for (const [index, token] of tokens.entries()) {
+    await page.goto(origin + '/opinia#t=' + token);
+    await expect(page.locator('[data-shop-review-order]')).toHaveText(String(index + 1));
+    await expect(page).toHaveURL(origin + '/opinia');
+  }
 });

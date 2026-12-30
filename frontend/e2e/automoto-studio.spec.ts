@@ -3,7 +3,7 @@ import { PanelApi, publishedStore } from './support/store-api';
 
 const campaigns = [
   { code: 'AUTOMOTO', name: 'AutoMoto', product: 'Filtr oleju z uszczelką', heading: '.am-intro h1',
-    section: 'AutoMoto', label: 'Tytuł banera', title: 'Wszystko do serwisu auta' },
+    section: 'Baner główny', label: 'Tytuł banera', title: 'Wszystko do serwisu auta' },
   { code: 'DISTRICTSTUDIO', name: 'District', product: 'Kurtka z denimu', heading: '.district-cover p',
     section: 'DISTRICT — katalog startowy', label: 'Hasło kampanii', title: 'Wiosenna kolekcja' },
   { code: 'VELMIRA', name: 'Velmira', product: 'Serum nawilżające', heading: '.hero-copy:not([hidden]) .kicker',
@@ -30,7 +30,7 @@ for (const campaign of campaigns) test(`${campaign.name} publikuje hasło ze Stu
     const heading = shop.locator(campaign.heading);
     await shop.goto(url);
     await expect(heading).toBeVisible();
-    const original = await heading.textContent();
+    const original = await heading.innerText();
 
     await page.goto(`/sklep/${store.tenant}/edytor-wygladu`);
     await page.locator('.te-row button').filter({ hasText: campaign.section }).first().click();

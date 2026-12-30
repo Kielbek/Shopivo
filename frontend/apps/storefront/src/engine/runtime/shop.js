@@ -1675,6 +1675,13 @@
     }
     return token && /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : null;
   }
+  // Opening a second e-mail link in this tab may change only the fragment.
+  // Start with a fresh document so no form, result or request uses the previous token.
+  if (document.querySelector('[data-shop-needs-link-token], [data-shop-review-invite], [data-shop-newsletter-link]')) {
+    window.addEventListener('hashchange', () => {
+      if (new URLSearchParams(location.hash.slice(1)).has('t')) location.reload();
+    });
+  }
   const linkToken = document.querySelector('[data-shop-needs-link-token]') ? takeLinkToken() : null;
   document.querySelectorAll('[data-shop-needs-link-token]').forEach((el) => {
     const missing = el.querySelector('[data-shop-link-missing]');

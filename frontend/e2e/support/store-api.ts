@@ -18,7 +18,7 @@ export class PanelApi {
   }
 
   async send<T = Record<string, unknown>>(method: 'POST' | 'PUT' | 'GET', path: string, data?: unknown, expected?: number): Promise<T> {
-    const headers = method === 'GET' ? {} : { 'X-XSRF-TOKEN': await this.token() };
+    const headers: Record<string, string> = method === 'GET' ? {} : { 'X-XSRF-TOKEN': await this.token() };
     let res = await this.request.fetch('/api/v1' + path, { method, data, headers });
     // The backend allows 5 registrations per IP and minute; a full run registers more merchants than that, so a
     // registration waits for the time the limit names and tries once more (the limit itself stays as in production).
