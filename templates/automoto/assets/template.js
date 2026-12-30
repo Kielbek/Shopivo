@@ -242,12 +242,81 @@
 })();
 
 
-/* FAQ — delegated events work after SPA navigation and section reloads. */
-(()=>{'use strict';const sel='[data-district-faq]';const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
-function refresh(root){const category=root.querySelector('[data-faq-category][aria-pressed=true]')?.dataset.faqCategory||'all';const q=norm(root.querySelector('[data-faq-search]').value.trim());let count=0;root.querySelectorAll('[data-faq-group]').forEach(g=>{let n=0;g.querySelectorAll('.dh-question').forEach(d=>{const show=(category==='all'||category===g.dataset.faqGroup)&&(!q||norm(d.textContent).includes(q));d.hidden=!show;if(show)n++;});g.hidden=!n;count+=n;});root.querySelector('[data-faq-count]').textContent=count===1?'1 pytanie':count+' pytań';root.querySelector('[data-faq-empty]').hidden=!!count;root.querySelector('[data-faq-clear]').hidden=!q;root.querySelector('[data-faq-expand]').disabled=!count;sync(root);}
-function sync(root){const ds=[...root.querySelectorAll('.dh-question:not([hidden])')];const all=ds.length>0&&ds.every(d=>d.open);const b=root.querySelector('[data-faq-expand]');b.textContent=all?'Zwiń wszystkie −':'Rozwiń wszystkie +';b.setAttribute('aria-expanded',String(all));}
-function init(){document.querySelectorAll(sel+':not([data-faq-ready])').forEach(root=>{root.dataset.faqReady='true';root.querySelectorAll('[data-faq-controls]').forEach(x=>x.hidden=false);refresh(root);});}
-document.addEventListener('input',e=>{if(e.target.matches('[data-faq-search]'))refresh(e.target.closest(sel));});document.addEventListener('click',e=>{const b=e.target.closest('button');const root=b?.closest(sel);if(!root)return;if(b.hasAttribute('data-faq-category')){root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));refresh(root);}else if(b.hasAttribute('data-faq-clear')||b.hasAttribute('data-faq-reset')){const i=root.querySelector('[data-faq-search]');i.value='';if(b.hasAttribute('data-faq-reset'))root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.faqCategory==='all')));refresh(root);i.focus();}else if(b.hasAttribute('data-faq-expand')){const open=b.getAttribute('aria-expanded')!=='true';root.querySelectorAll('.dh-question:not([hidden])').forEach(d=>d.open=open);sync(root);}});document.addEventListener('toggle',e=>{if(e.target.matches?.('.dh-question')){const root=e.target.closest(sel);if(root)sync(root);}},true);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();window.addEventListener('hashchange',init);document.addEventListener('shop:section-load',init);new MutationObserver(init).observe(document.body,{childList:true,subtree:true});})();
+// Bind only the current section. Replacing it in Studio releases the old listeners.
+function setupAutoMotoHelp(root) {
+  const help = root.querySelector('[data-am-help]');
+  if (!help || help.dataset.ready) return;
+  help.dataset.ready = 'true';
+  const input = help.querySelector('[data-faq-search]');
+  const topics = [...help.querySelectorAll('[data-faq-category]')];
+  const expand = help.querySelector('[data-faq-expand]');
+  const plural = new Intl.PluralRules('pl');
+  const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+  const groups = [...help.querySelectorAll('[data-faq-group]')].map(group => ({
+    group, questions: [...group.querySelectorAll('details')].map(item => ({
+      item, text: normalize(group.querySelector('h2').textContent + ' ' + item.textContent)
+    }))
+  }));
+  let visible = [];
+  function sync() {
+    const open = visible.length > 0 && visible.every(item => item.open);
+    expand.textContent = open ? 'Zwiń wszystkie' : 'Rozwiń wszystkie';
+    expand.setAttribute('aria-expanded', String(open));
+    expand.hidden = !visible.length;
+  }
+  function filter(topic) {
+    if (topic) topics.forEach(button => button.setAttribute('aria-pressed', String(button === topic)));
+    const selected = topics.find(button => button.getAttribute('aria-pressed') === 'true');
+    const words = normalize(input.value.trim()).split(/\s+/);
+    visible = [];
+    for (const { group, questions } of groups) {
+      const match = selected.dataset.faqCategory === 'all' || selected.dataset.faqCategory === group.dataset.faqGroup;
+      group.hidden = true;
+      for (const { item, text } of questions) {
+        item.hidden = !match || !words.every(word => text.includes(word));
+        if (!item.hidden) {
+          visible.push(item);
+          group.hidden = false;
+        }
+      }
+    }
+    const n = visible.length;
+    const label = { one: 'pytanie', few: 'pytania', many: 'pytań' }[plural.select(n)];
+    help.querySelector('[data-faq-count]').textContent = n + ' ' + label;
+    help.querySelector('[data-faq-empty]').hidden = n > 0;
+    sync();
+  }
+  function revealHash() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target || !help.contains(target) || !target.matches('details,[data-faq-group]')) return;
+    if (target.hidden) {
+      input.value = '';
+      filter(topics[0]);
+    }
+    if (target.matches('details')) target.open = true;
+    target.scrollIntoView({ block: 'start' });
+  }
+  topics.forEach(button => button.addEventListener('click', () => filter(button)));
+  input.addEventListener('input', () => filter());
+  help.addEventListener('toggle', sync, true);
+  expand.addEventListener('click', () => {
+    const open = expand.getAttribute('aria-expanded') !== 'true';
+    visible.forEach(item => { item.open = open; });
+    sync();
+  });
+  help.querySelector('[data-faq-reset]').addEventListener('click', () => {
+    input.value = '';
+    filter(topics[0]);
+    input.focus();
+  });
+  help.querySelectorAll('[data-faq-controls]').forEach(control => { control.hidden = false; });
+  filter();
+  revealHash();
+  help.addEventListener('am:faq-hash', revealHash);
+}
+setupAutoMotoHelp(document);
+document.addEventListener('shop:section-load', event => setupAutoMotoHelp(event.target));
+window.addEventListener('hashchange', () => document.querySelector('[data-am-help]')?.dispatchEvent(new Event('am:faq-hash')));
 
 // Initialise on focus so headers replaced by Studio work without global rebinding.
 document.addEventListener('focusin', event => {

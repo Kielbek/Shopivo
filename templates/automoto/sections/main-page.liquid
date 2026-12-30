@@ -1,6 +1,6 @@
 {%- if entry.kind == 'post' %}
 <article class="vm-article vm-article--post">
-<div class="shop-article-head"><a class="tiny" href="/blog">← Blog</a>
+<div class="shop-article-head"><a class="am-back" href="/blog">← Wszystkie wpisy</a>
 {% render 'page-title', text: entry.title %}</div>
 {% render 'shop-article', entry: entry %}
 </article>
@@ -29,7 +29,8 @@
   </div>
 </article>
 {%- else %}
-<article class="vm-article">
+<article class="vm-article am-document">
+<a class="am-back" href="/">← Strona główna</a>
 {% render 'page-title', text: entry.title %}
 {% render 'rich-text', blocks: entry.blocks %}
 </article>

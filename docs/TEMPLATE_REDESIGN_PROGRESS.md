@@ -282,3 +282,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium z testowym API. Siedem widoków sprawdzono pod kątem przewijania poziomego w 13 szerokościach 320–1920 px. Zrzuty przed i po przy 320, 390, 820 i 1440 px. Dziewięć okien przy 320, 390 i 1440 px. Sprawdzono kopiowanie kodu.
 - [x] Wspólna poprawka identyfikatora adresu. Test Playwright sprawdził POST po anulowaniu edycji i otwarciu nowego formularza. Kontrola kontraktu szablonów zakończona pomyślnie.
 - [ ] Pozostają testy z rzeczywistym backendem, skanowanie QR urządzeniem sprzedawcy, publikacja w Studio i pozostałe widoki AutoMoto.
+
+### AutoMoto 1.2.14 — pomoc, kontakt i poradniki
+- [x] Poprzedni etap konta klienta w cc7aa4d. Nowe FAQ z wyszukiwaniem bez polskich znaków, tematami i linkami do pytań. Usunięta nieużywana kopia FAQ District.
+- [x] Kontakt, blog, artykuł, O nas, treści informacyjne oraz 404 z ilustracją SVG i wyszukiwarką.
+- [x] Chromium z testowym API. Siedem widoków bez poziomego przewijania przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Pełne zrzuty przed i po przy 320, 390, 820 i 1440 px.
+- [x] 390 i 1440 px. Wyszukiwanie i filtrowanie FAQ, brak wyników, reset, rozwijanie, odnośnik do pytania, walidacja kontaktu i symulowana odpowiedź po wysyłce, przejście blog → artykuł → blog oraz wyszukiwanie z 404.
+- [ ] Dalsza kontrola AutoMoto obejmuje m.in. uwierzytelnianie, ulubione, formularz oceny, potwierdzenie newslettera i testy integracji z backendem oraz Studio.

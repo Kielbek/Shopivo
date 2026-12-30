@@ -2,7 +2,7 @@
 {%- comment -%} A blog post on the list and under articles: cover, category, title, excerpt, date and reading time. Params: post, heading ('h2' default, or 'h3') {%- endcomment -%}
 {%- assign tag = heading | default: 'h2' -%}
 <article class="shop-post{% unless post.cover %} am-post-text{% endunless %}">
-{% if post.cover %}<a class="shop-post__cover" href="{{ post.url }}" tabindex="-1" aria-hidden="true"><img src="{{ post.cover.w400 }}" srcset="{{ post.cover.w400 }} 400w, {{ post.cover.w1200 }} 1200w" sizes="(max-width: 640px) 100vw, 33vw" alt="" loading="lazy" decoding="async"{% if post.cover.width > 0 %} width="{{ post.cover.width }}" height="{{ post.cover.height }}"{% endif %}></a>{% endif %}
+{% if post.cover %}<a class="shop-post__cover" href="{{ post.url }}" tabindex="-1" aria-hidden="true"><img src="{{ post.cover.w400 }}" srcset="{{ post.cover.w400 }} 400w, {{ post.cover.w1200 }} 1200w" sizes="(max-width: 640px) 100vw, (max-width: 960px) 50vw, {% if first %}55vw{% else %}33vw{% endif %}" alt="" {% if first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async"{% if post.cover.width > 0 %} width="{{ post.cover.width }}" height="{{ post.cover.height }}"{% endif %}></a>{% endif %}
 <div class="shop-post__body">
 {%- if post.category %}<a class="shop-post__category" href="{{ post.category.url }}">{{ post.category.name }}</a>{% endif %}
 <{{ tag }} class="shop-post__title"><a href="{{ post.url }}">{{ post.title }}</a></{{ tag }}>

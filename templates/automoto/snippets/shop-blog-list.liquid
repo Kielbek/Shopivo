@@ -3,7 +3,7 @@
 {% render 'shop-blog-filters', blog: blog %}
 {%- if blog.posts.size > 0 %}
 <div class="shop-posts{% if blog.page == 1 and blog.filtered == false and blog.posts.size > 2 and blog.posts.first.cover %} shop-posts--lead{% endif %}">
-{%- for post in blog.posts %}{% render 'shop-post-card', post: post %}{% endfor %}
+{%- for post in blog.posts %}{% render 'shop-post-card', post: post, first: forloop.first %}{% endfor %}
 </div>
 {%- else %}
 <div class="shop-blog-empty">

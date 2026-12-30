@@ -15,6 +15,7 @@
 </header>
 {%- endunless %}
 <div class="shop-contact-page__layout">
+{% if contact.channels.size > 0 or contact.hours.size > 0 or contact.hours_note != blank or contact.response_time != blank or contact.company != blank or contact.address != blank or entry.blocks.size > 0 %}
 <div class="shop-contact-page__info">
 {%- assign n_mail = 0 -%}{%- assign n_phone = 0 -%}
 {%- for c in contact.channels %}{% if c.type == 'phone' %}{% assign n_phone = n_phone | plus: 1 %}{% else %}{% assign n_mail = n_mail | plus: 1 %}{% endif %}{% endfor -%}
@@ -51,6 +52,7 @@
 {%- endif %}
 {%- if entry.blocks.size > 0 %}<div class="shop-contact-page__group shop-contact-page__text">{% render 'rich-text', blocks: entry.blocks %}</div>{% endif %}
 </div>
+{% endif %}
 {%- if contact.form_enabled %}<div class="shop-contact-page__form">{% render 'contact-form' %}</div>{% endif %}
 </div>
 </section>
