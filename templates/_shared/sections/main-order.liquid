@@ -3,24 +3,41 @@
 {%- assign gold = 'sp-button' -%}
 <div class="sp-narrow">
 {%- if order %}
+{%- if order.canceled or order.payment_status == 'REFUNDED' %}
+<p class="kicker">Zamówienie nr {{ order.name | default: order.number }}</p>
+<h1>{% if order.canceled %}Zamówienie anulowane{% else %}Płatność zwrócona{% endif %}</h1>
+{%- else %}
 <p class="kicker">Zamówienie przyjęte</p>
 <h1>Dziękujemy!</h1>
 <p class="text-lg font-bold">Zamówienie nr {{ order.name | default: order.number }}</p>
 <p class="mt-2 sp-muted">Potwierdzenie wysłaliśmy e-mailem.</p>
+{%- endif %}
 {%- if order.payment_method == 'ONLINE' %}
-<section class="sp-card mt-8" aria-live="polite" data-shop-order{% if order.awaiting_online %} data-wait{% endif %}>
+<section class="sp-card mt-8 sp-payment" data-shop-order{% if order.awaiting_online %} data-wait{% endif %}>
 <h2 class="sp-h3">Płatność online</h2>
-{%- if order.paid %}<p class="mt-2 font-bold sp-accent">Płatność otrzymana — dziękujemy!</p>
-{%- elsif order.canceled %}<p class="mt-2">Zamówienie zostało anulowane.</p>
+<div role="status" aria-atomic="true">
+{%- if order.payment_status == 'REFUNDED' %}
+<p class="sp-payment-result">Zwrot płatności został zlecony.</p>
+{%- elsif order.canceled %}
+<p class="sp-payment-result">Zamówienie zostało anulowane.</p>
+{%- elsif order.paid %}
+<p class="sp-payment-result"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>Płatność otrzymana — dziękujemy!</p>
 {%- else %}
-<p class="mt-2" data-shop-order-waiting>Czekamy na potwierdzenie płatności od operatora… To zwykle trwa kilka sekund.</p>
-<div data-shop-order-retry hidden><p class="mt-2">Zamówienie nie jest jeszcze opłacone. Jeśli płatność się nie udała albo została przerwana, możesz spróbować ponownie. Nieopłacone zamówienie zostanie anulowane po 24 godzinach.</p>
-<p class="checkout-error mt-2 text-sm font-bold" role="alert" data-shop-error></p>
-<button type="button" class="{{ gold }} mt-4" data-shop-order-pay data-busy-label="Przekierowanie…">Zapłać {{ order.amount_due | default: order.total | money: order.currency }}</button></div>
+<p class="sp-payment-result" data-shop-order-waiting>Czekamy na potwierdzenie płatności od operatora… To zwykle trwa kilka sekund.</p>
+<p data-shop-order-offline hidden>Nie udało się sprawdzić płatności. Sprawdź status przed kolejną próbą.</p>
+<p data-shop-order-retry hidden>Jeśli pieniądze zostały pobrane, nie płać ponownie. Nieopłacone zamówienie anulujemy po 24 godzinach.</p>
+{%- endif %}
+</div>
+{%- if order.awaiting_online %}
+<p class="checkout-error text-sm" role="alert" data-shop-error></p>
+<div class="sp-payment-actions">
+<button type="button" class="{{ gold }}" hidden data-shop-order-pay data-busy-label="Przekierowanie…">Zapłać {{ order.amount_due | default: order.total | money: order.currency }}</button>
+<button type="button" class="{{ gold }} sp-secondary" hidden data-shop-order-check>Sprawdź status</button>
+</div>
 {%- endif %}
 </section>
 {%- endif %}
-{%- if order.bank_transfer %}
+{%- if order.bank_transfer and order.payment_status == 'UNPAID' and order.canceled != true %}
 <section class="sp-card mt-8">
 <h2 class="sp-h3">Dane do przelewu</h2>
 <dl class="order-transfer mt-4 text-sm">

@@ -4,5 +4,8 @@
 {%- endcomment -%}
 {%- if order.gift_card > 0 -%}
 <div class="flex justify-between"><dt>Karta podarunkowa</dt><dd>−{{ order.gift_card | money: order.currency }}</dd></div>
-{%- if order.amount_due > 0 %}<div class="flex justify-between"><dt>Do zapłaty</dt><dd>{{ order.amount_due | money: order.currency }}</dd></div>{% endif -%}
+{%- assign payment = order.payment_status | default: order.payment_code %}
+{%- if order.amount_due > 0 and order.canceled != true and order.status_code != 'CANCELED' and payment != 'REFUNDED' %}
+<div class="flex justify-between"><dt>{% if payment == 'PAID' %}Zapłacono{% else %}Do zapłaty{% endif %}</dt><dd>{{ order.amount_due | money: order.currency }}</dd></div>
+{%- endif -%}
 {%- endif -%}

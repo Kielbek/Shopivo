@@ -1668,39 +1668,56 @@
 
   // Order confirmation: after an online payment the operator's notice usually arrives within seconds
   document.querySelectorAll('[data-shop-order]').forEach((box) => {
+    if (!('wait' in box.dataset)) return;
     const waiting = box.querySelector('[data-shop-order-waiting]');
     const retry = box.querySelector('[data-shop-order-retry]');
+    const offline = box.querySelector('[data-shop-order-offline]');
+    const check = box.querySelector('[data-shop-order-check]');
+    const pay = box.querySelector('[data-shop-order-pay]');
+    const error = box.querySelector('[data-shop-error]');
     const orderToken = getCookie(config.orderCookie || 'shopivo_order');
-    if ('wait' in box.dataset && orderToken) {
-      let tries = 0;
-      const poll = async () => {
-        try {
-          const o = await api('GET', '/orders/status', undefined, null, { 'X-Order-Token': orderToken });
-          if (o.paymentStatus !== 'UNPAID' || o.status === 'CANCELED') {
-            location.reload();
-            return;
-          }
-        } catch {
-          tries = 99;
-        }
-        if (++tries < 12) setTimeout(poll, 2500);
-        else {
-          if (waiting) waiting.hidden = true;
-          if (retry) retry.hidden = false;
-        }
-      };
-      setTimeout(poll, 2500);
-    }
-    box.querySelector('[data-shop-order-pay]')?.addEventListener('click', async (e) => {
-      const button = e.currentTarget;
-      busy(button, true);
+    const headers = { 'X-Order-Token': orderToken };
+    const show = (state) => {
+      waiting.hidden = state !== 'waiting';
+      retry.hidden = state !== 'retry';
+      offline.hidden = state !== 'offline';
+      pay.hidden = state !== 'retry';
+      check.hidden = state === 'waiting' || !orderToken;
+      error.textContent = '';
+    };
+    // Only a confirmed unpaid order may offer a new payment. A failed GET proves nothing.
+    const poll = async (remaining) => {
       try {
-        const pay = await api('POST', '/orders/pay', null, null, { 'X-Order-Token': orderToken });
-        location.assign(pay.redirectUrl);
+        const order = await api('GET', '/orders/status', undefined, null, headers);
+        if (!order?.paymentStatus || !order.status) return show('offline');
+        if (order.paymentStatus !== 'UNPAID' || order.status === 'CANCELED') {
+          location.reload();
+          return;
+        }
+        if (remaining > 1) setTimeout(() => poll(remaining - 1), 2500);
+        else show('retry');
+      } catch {
+        show('offline');
+      }
+    };
+    if (orderToken) setTimeout(() => poll(12), 2500);
+    else show('offline');
+    check.addEventListener('click', async () => {
+      show('waiting');
+      await poll(1);
+      if (!check.hidden) check.focus({ preventScroll: true });
+    });
+    pay.addEventListener('click', async () => {
+      busy(pay, true);
+      check.disabled = true;
+      error.textContent = '';
+      try {
+        const result = await api('POST', '/orders/pay', null, null, headers);
+        location.assign(result.redirectUrl);
       } catch (err) {
-        const error = box.querySelector('[data-shop-error]');
-        if (error) error.textContent = err.message;
-        busy(button, false);
+        error.textContent = err.message;
+        busy(pay, false);
+        check.disabled = false;
       }
     });
   });

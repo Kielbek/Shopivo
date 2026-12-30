@@ -156,6 +156,57 @@ const platformShop = { name: 'Sklep testowy', currency: 'PLN', free_shipping_fro
 const platformCart = { checkout_ready: true, subtotal: 2300, total: 2300, currency: 'PLN', item_count: 1, discount: null,
   lines: [{ name: 'Produkt testowy', variant_title: 'Wariant A', quantity: 1, unit_price: 2300, line_total: 2300 }] };
 
+test('online payment: connection errors never invite another charge and a status refresh detects payment', async ({ page }) => {
+  const order = { number: 123, payment_method: 'ONLINE', awaiting_online: true, payment_status: 'UNPAID',
+    items: [], total: 14500, gift_card: 5000, amount_due: 9500, currency: 'PLN' };
+  let status = 'offline';
+  let charges = 0;
+  await page.context().addCookies([{ name: 'shopivo_order', value: 'sample-order-token', url: origin }]);
+  await page.route(origin + '/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/') {
+      const current = status === 'PAID' ? { ...order, paid: true, payment_status: status, awaiting_online: false } : order;
+      const body = await platformLiquid.parseAndRender(platformSource('main-order'), { order: current });
+      return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', body + '</body>') });
+    }
+    if (path === '/api/v1/storefront/orders/status') {
+      expect(route.request().headers()['x-order-token']).toBe('sample-order-token');
+      if (status === 'offline') return route.abort();
+      return route.fulfill({ json: { status: 'NEW', paymentStatus: status } });
+    }
+    if (path === '/api/v1/storefront/orders/pay') charges++;
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto(origin);
+  await page.addScriptTag({ content: runtime });
+  const pay = page.locator('[data-shop-order-pay]');
+  const check = page.locator('[data-shop-order-check]');
+  await expect(page.locator('[data-shop-order-waiting]')).toBeVisible();
+  await expect(page.locator('[data-shop-order-offline]')).toBeVisible({ timeout: 8000 });
+  await expect(pay).toBeHidden();
+  status = 'UNPAID';
+  await check.click();
+  await expect(pay).toHaveText('Zapłać 95,00 zł');
+  await expect(pay).toBeVisible();
+  status = 'PAID';
+  await check.click();
+  await expect(page.locator('[data-shop-order]')).toContainText('Płatność otrzymana');
+  await expect(page.locator('body')).not.toContainText('Do zapłaty');
+  await expect(pay).toHaveCount(0);
+  expect(charges).toBe(0);
+});
+
+for (const state of ['REFUNDED', 'CANCELED']) {
+  test('online payment: ' + state + ' ends polling and removes payment instructions', async () => {
+    const body = await platformLiquid.parseAndRender(platformSource('main-order'), {
+      order: { number: 123, payment_method: 'ONLINE', payment_status: state === 'REFUNDED' ? state : 'UNPAID',
+        canceled: state === 'CANCELED', items: [], total: 14500, gift_card: 5000, amount_due: 9500, currency: 'PLN' },
+    });
+    expect(body).toContain(state === 'CANCELED' ? 'Zamówienie anulowane' : 'Płatność zwrócona');
+    expect(body).not.toMatch(/data-shop-order-waiting|data-shop-order-pay|Do zapłaty|Dziękujemy!/);
+  });
+}
+
 for (const theme of ['automoto', 'bawiloo', 'district', 'lullora', 'nordivo', 'velmira']) {
   test('platform checkout: ' + theme + ' buys physical and digital products at all viewport sizes', async ({ page }) => {
     const dir = join(templatesRoot, theme);

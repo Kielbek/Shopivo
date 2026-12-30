@@ -328,3 +328,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] AutoMoto w Chromium z lokalnym backendem i testowym przewoźnikiem. Zamówienie z przelewem tradycyjnym, sprawdzenie schowka i zaznaczenia tekstu, kontrola szerokości przy 13 rozmiarach ekranu. Osiem pełnych zrzutów przed i po przy 320, 390, 820 i 1440 px.
 - [x] Vitest 140 testów, w tym kwota po użyciu karty podarunkowej we wszystkich motywach. Node 4 testy, TypeScript scenariusza oraz template:check.
 - [ ] Do sprawdzenia na urządzeniach fizycznych. Nie wykonano przelewu bankowego.
+
+### AutoMoto — status płatności online po 17819e4
+- [x] Wspólny widok zamówienia odróżnia problem z połączeniem od potwierdzonego braku wpłaty. Przycisk sprawdzenia statusu nie inicjuje płatności. Zwrot i anulowanie kończą oczekiwanie. Po rozliczeniu zamówienia z kartą podarunkową podsumowanie nie sugeruje dopłaty.
+- [x] Lokalny renderer AutoMoto i symulowane odpowiedzi API. Oczekiwanie, awaria, ponowienie, zapłata, anulowanie, zwrot. Kontrola poziomego przewijania przy 13 szerokościach 320–1920 px. 48 pełnych zrzutów przed i po przy 320, 390, 820 i 1440 px.
+- [x] 140 testów Vitest, 4 Node, 9 Playwright (3 scenariusze statusów i zakupy w 6 motywach), TypeScript scenariuszy oraz template:check.
+- [ ] Pozostaje weryfikacja powrotu z zewnętrznej bramki i jej powiadomień. Nie wykonano transakcji ani zwrotu pieniędzy.

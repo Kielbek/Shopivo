@@ -795,6 +795,19 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .sp-muted,.shop-platform .sp-acc-muted,.shop-platform .sp-acc-note{color:var(--sp-muted)}
 .shop-platform .sp-accent,.shop-platform .sp-strong{font-weight:700;color:var(--sp-ink)}
 .shop-platform .sp-h3{margin:0 0 12px;font-size:20px;font-weight:650}
+.shop-platform .sp-payment [hidden]{display:none}
+.shop-platform .sp-payment [role=status]{margin-top:12px;font-size:15px;line-height:1.55}
+.shop-platform .sp-payment-result:not([hidden]){display:flex;align-items:center;gap:12px}
+.shop-platform .sp-payment-result svg{flex:none;color:var(--sp-accent)}
+.shop-platform [data-shop-order-waiting]::before{content:"";flex:none;width:18px;height:18px;border:2px solid var(--sp-line);border-top-color:var(--sp-accent);border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+  .shop-platform [data-shop-order-waiting]::before{animation:sp-payment-spin .9s linear infinite}
+}
+@keyframes sp-payment-spin{to{transform:rotate(360deg)}}
+.shop-platform .sp-payment-actions{display:flex;flex-wrap:wrap;gap:10px}
+.shop-platform .sp-payment-actions:has(button:not([hidden])){margin-top:18px}
+.shop-platform .sp-payment [data-shop-error]:not(:empty){margin-top:12px}
+@media(max-width:540px){.shop-platform .sp-payment-actions button{width:100%}}
 .shop-platform .order-transfer>div{display:grid;grid-template-columns:28% minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--sp-line);overflow-wrap:anywhere}
 .shop-platform .order-transfer dd{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
 .shop-platform .order-transfer span{user-select:all}
