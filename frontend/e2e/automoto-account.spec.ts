@@ -10,11 +10,11 @@ async function publishAutoMoto(page: Page) {
   await api.send('PUT', base, { code: 'AUTOMOTO', version: theme.state.version });
   await api.send('POST', base + '/publish', {});
 
-  return `http://${store.host}:${process.env['E2E_STOREFRONT_PORT'] ?? '4000'}`;
+  return { tenant: store.tenant, origin: `http://${store.host}:${process.env['E2E_STOREFRONT_PORT'] ?? '4000'}` };
 }
 
 test('AutoMoto potwierdza konto i zmienia hasło po otwarciu linku w tej samej karcie', async ({ page, browser }) => {
-  const origin = await publishAutoMoto(page);
+  const { origin } = await publishAutoMoto(page);
   const email = uniqueEmail('kierowca');
   const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
   const form = (name: string) => shop.locator(`[data-shop-form="${name}"]`);
@@ -65,7 +65,7 @@ test('AutoMoto potwierdza konto i zmienia hasło po otwarciu linku w tej samej k
 });
 
 test('AutoMoto potwierdza zapis i wypis z newslettera w otwartej karcie', async ({ page }) => {
-  const origin = await publishAutoMoto(page);
+  const { origin } = await publishAutoMoto(page);
   const email = uniqueEmail('newsletter');
   await page.goto(origin);
   const form = page.locator('[data-shop-newsletter]');
@@ -84,5 +84,74 @@ test('AutoMoto potwierdza zapis i wypis z newslettera w otwartej karcie', async 
     await page.goto(origin + path + link.hash);
     await expect(page.locator(`[data-shop-newsletter-link] [data-state=${state}]`)).toBeVisible();
     await expect(page).toHaveURL(origin + path);
+  }
+});
+
+test('AutoMoto: skan karty z telefonu nalicza punkty przy kasie na konto klienta', async ({ page, browser }) => {
+  const { origin, tenant } = await publishAutoMoto(page);
+  const email = uniqueEmail('karta');
+  const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  try {
+    await shop.goto(origin + '/konto/rejestracja');
+    const registration = shop.locator('[data-shop-form=register]');
+    await registration.locator('[name=firstName]').fill('Ola');
+    await registration.locator('[name=lastName]').fill('Testowa');
+    await registration.locator('[name=email]').fill(email);
+    await registration.locator('[name=password]').fill(PASSWORD);
+    await registration.locator('[name=termsAccepted]').check();
+    await registration.locator('[type=submit]').click();
+    const link = new URL(await linkFromEmail(email, 'Potwierdź konto', '/konto/potwierdz'));
+    await shop.goto(origin + link.pathname + link.hash);
+    await shop.locator('[data-shop-form=verify] [name=password]').fill(PASSWORD);
+    await shop.locator('[data-shop-form=verify] [type=submit]').click();
+    await expect(shop).toHaveURL(origin + '/konto');
+    await expect(shop.locator('[data-account-open=qr]')).toHaveCount(0);
+
+    await page.goto('/sklep/' + tenant + '/promocje/punkty');
+    await page.getByLabel('Punkty dostępne po').fill('0');
+    await page.locator('[data-loyalty-enabled]').check();
+    await page.locator('[name=inStore]').check();
+    await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
+    await expect(page.getByText('Program lojalnościowy jest włączony.')).toBeVisible();
+
+    await shop.goto(origin + '/konto?zakladka=punkty');
+    const balance = shop.locator('[data-shop-loyalty-balance]');
+    await expect(balance).toHaveText('0 pkt');
+    await shop.locator('[data-account-open=qr]').click();
+    const qr = shop.locator('#account-qr svg[role=img]');
+    const image = await qr.screenshot({ animations: 'disabled' });
+
+    // Only the camera is synthetic. Feed actual storefront pixels to the panel's video decoder.
+    await page.evaluate(async src => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d')!;
+      navigator.mediaDevices.getUserMedia = async () => {
+        const stream = canvas.captureStream(12);
+        const timer = setInterval(() => {
+          if (!stream.active) return clearInterval(timer);
+          ctx.fillStyle = 'white';
+          ctx.fillRect(0, 0, 640, 480);
+          ctx.drawImage(img, 192, 112, 256, 256);
+        }, 80);
+        return stream;
+      };
+    }, 'data:image/png;base64,' + image.toString('base64'));
+    await page.getByRole('button', { name: 'Skanuj kartę klienta' }).click();
+    const member = page.locator('sv-dialog').filter({ hasText: email });
+    await expect(member.locator('[data-loyalty-balance]')).toHaveText('0 pkt');
+    await member.locator('[name=amount]').fill('75,00');
+    await member.locator('[name=receipt]').fill('K1/001');
+    await member.getByRole('button', { name: 'Potwierdź naliczenie' }).click();
+    await expect(member.locator('[data-loyalty-balance]')).toHaveText('75 pkt');
+    await shop.reload();
+    await expect(balance).toHaveText('75 pkt');
+    await expect(shop.locator('.shop-loyalty__history')).toContainText('Zakup stacjonarny');
+  } finally {
+    await shop.close();
   }
 });

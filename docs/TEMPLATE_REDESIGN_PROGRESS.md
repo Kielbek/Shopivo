@@ -311,3 +311,8 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] AutoMoto zachowuje nagłówek i własne linki z panelu. Na komputerze podkategorie są w kolumnach, na telefonie w rozwijanych grupach. Escape zamyka kolejny poziom i przywraca fokus.
 - [x] Chromium z testowym katalogiem. Trzy poziomy, ukrycie pustej kategorii, klawiatura i szerokość strony na 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Kliknięcie poza menu i przejście do kategorii 5W-30 na 390 i 1440 px. Zrzuty przy 320, 390, 820 i 1440 px.
 - [x] 140 testów silnika Vitest, 4 testy Node oraz template:check. Nowy test sprawdza również dziecko dostarczone przed rodzicem.
+
+### AutoMoto — odczyt karty klienta po 56240e4
+- [x] Test Playwright na lokalnym panelu i sklepie z backendem. Skaner odczytał rzeczywisty obraz powiększonego kodu QR z widoku 390 px, otworzył właściwe konto i naliczył 75 pkt za paragon na 75 zł. Po odświeżeniu klient widział 75 pkt i wpis o zakupie stacjonarnym.
+- [x] Osobny scenariusz loyalty.spec.ts dla zamówienia online, wymiany punktów i korekty w panelu.
+- [ ] Obraz z kamery zastąpił strumień z canvas. Pozostaje próba na fizycznym telefonie w warunkach sklepowych.
