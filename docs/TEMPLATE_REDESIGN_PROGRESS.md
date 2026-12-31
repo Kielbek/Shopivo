@@ -444,3 +444,11 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] 143 testy Vitest, 4 testy runtime, TypeScript oraz template:check.
 - [x] AutoMoto na lokalnym backendzie i storefront. Playwright sprawdził 7 zamówień, wyszukanie starszego zgłoszenia, przejście do siódmego produktu po ocenie pierwszego oraz powrót z pustej ostatniej strony. Kontrola szerokości na 13 rozdzielczościach, 8 pełnych zrzutów na 390 i 1440 px.
 - [ ] Powtórzyć testy wizualne i zakupowe na pozostałych motywach. Wdrożyć backend przed storefrontem.
+
+### Zdjęcia i nawigacja po 39ee04d
+
+- [x] Wspólna miniatura w kasie, historii i szczegółach zamówienia oraz na potwierdzeniu. Jeżeli pobranie zdjęcia zawiedzie, pojawia się ikona torby. Zachowano etykietę dla czytników ekranu w historii i liczbę sztuk w kasie.
+- [x] AutoMoto na lokalnym API z błędem 404 dla pierwszego produktu i poprawnym zdjęciem drugiego. Testy częściowego zwrotu i paginacji zaliczone. District z dwoma kurtkami, zakupem za pobraniem przez API, częściowym zwrotem, wyszukiwaniem zgłoszeń i ocenami. Sprawdzono 13 szerokości, zapisano 21 pełnych zrzutów District.
+- [x] Test porównawczy w frontend/e2e/automoto-account.spec.ts. Ustaw E2E_ORDER_THEMES na kody oddzielone przecinkami, np. VELMIRA,NORDIVO, i wybierz test „Motywy: zdjęcia”. Publikuje kolejne motywy w tym samym sklepie testowym, zachowując koszyk i zamówienie. Sprawdza CSS aktywnego motywu, dekodowanie i pozycję zdjęć, szerokość strony i przejście na stronę starszych zgłoszeń i ocen.
+- [ ] Pełne przejście przez formularz kasy i płatność w każdym motywie osobno. Test wspólnego zamówienia tego nie obejmuje.
+- [x] Velmira, Nordivo, Lullora, Bawiloo, Volto, Fala, Babel, Rytm, Verra, Lunea i Maison. Zaliczone 7 widoków na 13 szerokościach w każdym motywie, 154 pełne zrzuty. Razem z AutoMoto i District archiwum zawiera 192 zdjęcia, w tym 10 dodatkowych ujęć tabletowych. Sprawdzono w Chromium wszystkie 182 odnośniki galerii mobilnej i desktopowej.

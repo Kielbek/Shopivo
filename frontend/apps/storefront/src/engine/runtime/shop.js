@@ -2114,7 +2114,7 @@
     const remove = () => photo.remove();
     photo.addEventListener('error', remove, { once: true });
   }
-  document.querySelectorAll('img.shop-review-photo, img.sp-case-photo').forEach((photo) => {
+  document.querySelectorAll('img.shop-review-photo, img.sp-case-photo, .sp-co-thumb img, .sp-ord-thumb img').forEach((photo) => {
     watchProductPhoto(photo);
     if (photo.complete && !photo.naturalWidth) photo.remove();
   });

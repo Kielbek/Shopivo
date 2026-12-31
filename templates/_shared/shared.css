@@ -907,7 +907,8 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .account-badge.sp-pay-paid{color:var(--sp-on-accent);background:var(--sp-accent)}
 .shop-platform .sp-ord-body{display:flex;align-items:center;gap:16px;padding:18px 20px;flex-wrap:wrap}
 .shop-platform .sp-ord-thumbs{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
-.shop-platform .sp-ord-noimg{color:var(--sp-muted)}
+.shop-platform .sp-ord-noimg{display:flex;color:var(--sp-muted)}
+.shop-platform img + .sp-ord-noimg,.shop-platform img + .sp-ord-noimg + .sr-only{display:none}
 .shop-platform .sp-ord-more{font-size:13px;font-weight:700}
 .shop-platform .sp-ord-desc{display:grid;flex:1;min-width:100px;gap:4px;font-size:14px}
 .shop-platform .sp-ord-desc span{font-size:13px;color:var(--sp-muted)}

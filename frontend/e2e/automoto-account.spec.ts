@@ -157,7 +157,8 @@ test('AutoMoto: skan karty z telefonu nalicza punkty przy kasie na konto klienta
   }
 });
 
-async function completedPurchase(page: Page, shop: Page, scenario: 'manual' | 'review' | 'guest' | 'multiple' | 'withdrawal' = 'manual') {
+async function completedPurchase(page: Page, shop: Page, scenario: 'manual' | 'review' | 'guest' | 'multiple' | 'withdrawal' | 'gallery' = 'manual') {
+  const clothing = scenario === 'gallery';
   const { tenant, origin } = await publishAutoMoto(page);
   const api = new PanelApi(page.request);
   const base = `/tenants/${tenant}`;
@@ -189,13 +190,13 @@ async function completedPurchase(page: Page, shop: Page, scenario: 'manual' | 'r
       const upload = await page.request.post(`/api/v1${base}/products/${product.id}/images`, {
         headers: { 'X-XSRF-TOKEN': token },
         multipart: { file: { name: 'produkt.jpg', mimeType: 'image/jpeg',
-          buffer: readFileSync(`../backend/src/main/resources/themes/automoto/p-${photo}-w1200.jpg`) } },
+          buffer: readFileSync(`../backend/src/main/resources/themes/${clothing ? 'district' : 'automoto'}/p-${photo}-w1200.jpg`) } },
       });
       expect(upload.status()).toBe(201);
     }
     return product.variants[0].id;
   }
-  const variantId = await addProduct('Filtr oleju 1.6 TDI', 2);
+  const variantId = await addProduct(clothing ? 'Kurtka Workwear' : 'Filtr oleju 1.6 TDI', 2);
   const shipping = (await api.send<{ id: string }[]>('GET', base + '/shipping-methods'))[0];
   const customer = { email, firstName: 'Ola', lastName: 'Testowa', marketingConsent: false,
     shippingAddress: { name: 'Ola Testowa', line1: 'ul. Polna 2', postalCode: '00-001', city: 'Warszawa', countryCode: 'PL' },
@@ -206,8 +207,8 @@ async function completedPurchase(page: Page, shop: Page, scenario: 'manual' | 'r
   if (scenario !== 'manual') {
     // Only storefront orders receive review invitations.
     const lines = [line];
-    if (scenario === 'multiple' || scenario === 'withdrawal') lines.push({ variantId: await addProduct('Olej silnikowy 5W-30', 1), quantity: 1 });
-    await shop.evaluate(async ({ lines, customer }) => {
+    if (scenario === 'multiple' || scenario === 'withdrawal' || clothing) lines.push({ variantId: await addProduct(clothing ? 'Puchówka Camo' : 'Olej silnikowy 5W-30', 1), quantity: 1 });
+    await shop.evaluate(async ({ lines, customer, clothing }) => {
       const sf = '/api/v1/storefront';
       const { token } = await (await fetch(sf + '/cart', { method: 'POST' })).json();
       const headers = { 'X-Cart-Token': token, 'Content-Type': 'application/json' };
@@ -216,8 +217,18 @@ async function completedPurchase(page: Page, shop: Page, scenario: 'manual' | 'r
         if (!response.ok) throw new Error(path + ' ' + await response.text());
       }
       for (const item of lines) await post('/cart/items', item);
-      await post('/checkout', { ...customer, paymentMethod: 'COD', termsAccepted: true });
-    }, { lines, customer });
+      const response = await fetch(sf + '/checkout', {
+        method: 'POST', headers, body: JSON.stringify({ ...customer, paymentMethod: 'COD', termsAccepted: true }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      if (clothing) {
+        document.cookie = 'shopivo_order=' + (await response.json()).orderToken + '; Path=/';
+        const cart = await (await fetch(sf + '/cart', { method: 'POST' })).json();
+        headers['X-Cart-Token'] = cart.token;
+        for (const item of lines) await post('/cart/items', item);
+        document.cookie = 'shopivo_cart=' + cart.token + '; Path=/';
+      }
+    }, { lines, customer, clothing });
     order = (await api.send<{ items: Order[] }>('GET', base + '/orders?q=' + encodeURIComponent(email))).items[0];
   } else {
     order = await api.send<Order>('POST', base + '/orders', {
@@ -496,6 +507,16 @@ test('AutoMoto: częściowy zwrot dwóch produktów i pozostałe sztuki', async 
     const { origin, tenant, order } = await completedPurchase(page, shop, 'withdrawal');
     const url = origin + '/konto/zamowienia/' + order.number;
     await shop.goto(url);
+    const thumbs = shop.locator('.sp-ord-lines .sp-ord-thumb');
+    await expect(thumbs.locator('img')).toHaveCount(2);
+    const photo = thumbs.first().locator('img');
+    await photo.evaluate((img: HTMLImageElement) => img.decode());
+    await expect(thumbs.first().locator('.sp-ord-noimg')).toBeHidden();
+    // A deleted image must not leave the browser's broken-image glyph or affect its neighbour.
+    await shop.route(await photo.evaluate((img: HTMLImageElement) => img.src), route => route.fulfill({ status: 404 }), { times: 1 });
+    await shop.reload();
+    await expect(thumbs.first().locator('.sp-ord-noimg')).toBeVisible();
+    await expect(thumbs.last().locator('img')).toBeVisible();
     const open = shop.locator('[data-account-open=return]');
     await open.click();
     const form = shop.locator('[data-shop-form="return"]');
@@ -657,30 +678,7 @@ test('AutoMoto: starsze zgłoszenia i oceny bez pomijania produktów po wystawie
   const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
   try {
     const { origin, tenant, order, customer, line } = await completedPurchase(page, shop);
-    const api = new PanelApi(page.request);
-    const path = '/tenants/' + tenant + '/orders';
-    const numbers = [order.number];
-    for (let i = 0; i < 6; i++) {
-      const next = await api.send<{ id: string; version: number; number: number }>('POST', path, {
-        lines: [line], customer: { ...customer, paymentMethod: 'MANUAL', termsAccepted: false },
-      }, 201);
-      const url = path + '/' + next.id;
-      await api.send('POST', url + '/paid', { version: next.version }, 200);
-      for (const status of ['SHIPPED', 'COMPLETED']) {
-        const { version } = await api.send<{ version: number }>('GET', url);
-        await api.send('POST', url + '/status', { status, version }, 200);
-      }
-      numbers.push(next.number);
-    }
-    for (const number of numbers) {
-      await shop.goto(origin + '/konto/zamowienia/' + number);
-      await shop.locator('[data-account-open=return]').click();
-      const form = shop.locator('[data-shop-form=return]');
-      await form.locator('[value=WITHDRAWAL]').check();
-      await form.locator('[data-return-more]').click();
-      await form.locator('[type=submit]').click();
-      await expect(shop.locator('.sp-return + [data-shop-done]')).toBeVisible();
-    }
+    await seedReturns(page, shop, { origin, tenant, order, customer, line });
     await shop.goto(origin + '/konto?zakladka=zwroty');
     const pager = shop.locator('.sp-history-pages').first();
     const cases = shop.locator('.sp-case');
@@ -711,6 +709,95 @@ test('AutoMoto: starsze zgłoszenia i oceny bez pomijania produktów po wystawie
     await shop.reload();
     await expect(tasks).toHaveCount(5);
     await expect(pager).toHaveCount(0);
+  } finally {
+    await shop.close();
+  }
+});
+
+async function seedReturns(page: Page, shop: Page, { origin, tenant, order, customer, line }: Pick<Awaited<ReturnType<typeof completedPurchase>>, 'origin' | 'tenant' | 'order' | 'customer' | 'line'>) {
+  const api = new PanelApi(page.request);
+  const path = '/tenants/' + tenant + '/orders';
+  const numbers = [order.number];
+  for (let i = 0; i < 6; i++) {
+    const next = await api.send<{ id: string; version: number; number: number }>('POST', path, {
+      lines: [line], customer: { ...customer, paymentMethod: 'MANUAL', termsAccepted: false },
+    }, 201);
+    const url = path + '/' + next.id;
+    await api.send('POST', url + '/paid', { version: next.version }, 200);
+    for (const status of ['SHIPPED', 'COMPLETED']) {
+      const { version } = await api.send<{ version: number }>('GET', url);
+      await api.send('POST', url + '/status', { status, version }, 200);
+    }
+    numbers.push(next.number);
+  }
+  for (const number of numbers) {
+    await shop.goto(origin + '/konto/zamowienia/' + number);
+    await shop.locator('[data-account-open=return]').click();
+    const form = shop.locator('[data-shop-form=return]');
+    await form.locator('[value=WITHDRAWAL]').check();
+    await form.locator('[data-return-more]').first().click();
+    await form.locator('[type=submit]').click();
+    await expect(shop.locator('.sp-return + [data-shop-done]')).toBeVisible();
+  }
+}
+
+// Opt-in visual regression using a single customer and identical products across storefronts.
+test('Motywy: zdjęcia w kasie, potwierdzeniu, historii, zwrotach i ocenach', async ({ browser, page }, info) => {
+  const themes = process.env['E2E_ORDER_THEMES']?.split(',') ?? [];
+  test.skip(!themes.length, 'Set E2E_ORDER_THEMES to a comma-separated list of theme codes');
+  test.setTimeout(150000 + themes.length * 120000);
+  const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  try {
+    const purchase = await completedPurchase(page, shop, 'gallery');
+    await seedReturns(page, shop, purchase);
+    const api = new PanelApi(page.request);
+    const base = '/tenants/' + purchase.tenant + '/theme';
+    for (const code of themes) {
+      await test.step(code, async () => {
+        const { state } = await api.send<{ state: { version: number } }>('GET', base);
+        await api.send('PUT', base, { code, version: state.version });
+        await api.send('POST', base + '/publish', {});
+        const theme = code.toLowerCase();
+        async function capture(name: string, selector: string, count: number) {
+          const label = theme + '/' + name;
+          await expect(shop.locator('link[href^="/_t/' + theme + '/"][href$="/styles.css"]')).toHaveCount(1);
+          const photos = shop.locator(selector);
+          await expect(photos).toHaveCount(count);
+          const sources = await photos.evaluateAll(async (nodes: HTMLImageElement[]) => {
+            await Promise.all(nodes.map(img => { img.loading = 'eager'; return img.decode(); }));
+            return nodes.map(img => img.src);
+          });
+          if (count === 2) expect(new Set(sources).size).toBe(2);
+          for (const width of [320, 360, 375, 430, 768, 820, 1024, 1280, 1366, 1440, 1536, 1920, 390]) {
+            await shop.setViewportSize({ width, height: 844 });
+            const fits = await photos.evaluateAll(nodes => {
+              window.scrollTo(0, 0);
+              return document.documentElement.scrollWidth <= innerWidth && nodes.every(img => {
+                const r = img.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= innerWidth;
+              });
+            });
+            expect.soft(fits, label + ' ' + width).toBeTruthy();
+            if ([390, 1440].includes(width)) {
+              await shop.screenshot({ path: info.outputPath(label + '-' + width + '.jpg'), fullPage: true, quality: 62, animations: 'disabled' });
+            }
+          }
+        }
+        await shop.goto(purchase.origin + '/zamowienie');
+        await capture('kasa', '.sp-co-thumb img', 2);
+        await shop.goto(purchase.origin + '/zamowienie/potwierdzenie');
+        await capture('potwierdzenie', '.sp-ord-lines img', 2);
+        await shop.goto(purchase.origin + '/konto/zamowienia/' + purchase.order.number);
+        await capture('konto', '.sp-ord-lines img', 2);
+        for (const [tab, selector] of [['zwroty', '.sp-case-photo'], ['opinie', '.sp-account-task .shop-review-photo']]) {
+          await shop.goto(purchase.origin + '/konto?zakladka=' + tab);
+          await capture(tab, selector, 6);
+          await shop.locator('.sp-history-pages').first().getByText('Starsze →').click();
+          await capture(tab + '-starsze', selector, tab === 'opinie' ? 2 : 1);
+        }
+        console.log('Checked', code);
+      });
+    }
   } finally {
     await shop.close();
   }
