@@ -80,6 +80,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Przegląd panelu na telefonie (31.12.2026)
+
+- Automatyczny przegląd 66 widoków panelu na iPhone 13 (390 px): przewijanie strony w bok i elementy wychodzące poza ekran. Wynik: żaden widok nie wychodzi poza ekran. Zrzuty 14 kluczowych widoków obejrzane ręcznie.
+- Poprawka: na liście produktów przyciski „CSV” i „Dodaj” stały na środku pod tytułem, w innych widokach są do lewej. Usunięte `align-items: center` z reguły dla telefonu.
+- Testy: panel 228/228.
 ## Nowy produkt: „Zapisz szkic” i „Opublikuj” na pasku zmian (29.12.2026)
 
 - Przy nowym produkcie pasek niezapisanych zmian u góry ma „Odrzuć”, „Zapisz szkic” i „Opublikuj”. „Opublikuj” przechodzi przez to samo sprawdzenie braków („Opublikować z brakami?”) co przycisk w nagłówku. Po zapisie wraca do listy produktów. Przy istniejącym produkcie pasek ma jak dotąd „Zapisz”.
