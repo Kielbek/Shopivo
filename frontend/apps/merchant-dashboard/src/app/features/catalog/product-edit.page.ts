@@ -84,10 +84,12 @@ function emptyVariant(): VariantRow {
       .variant-table.basic td:nth-child(3)::before { content:'Stan' }
       .variant-table.basic td > div { width:100% }
     }
-    .back,.thumb { justify-content:center; border:1px solid var(--color-line); background:var(--color-card); border-radius:50%; width:32px; height:32px }
+    .back { justify-content:center; border-radius:50%; width:36px; height:36px; margin-left:-8px; color:var(--color-ink-soft); transition:background-color .15s,color .15s }
+    .back:hover { background:var(--color-hover); color:var(--color-ink) }
+    .thumb { justify-content:center; border:1px solid var(--color-line); background:var(--color-card); border-radius:50%; width:32px; height:32px }
     .thumb { width:76px; height:76px; flex:none; background:var(--color-canvas); color:var(--color-ink-muted); border-radius:12px; overflow:hidden }
     .thumb img { width:100%;height:100%;object-fit:cover }
-    .back:hover,.thumb:hover { border-color:var(--color-ink-muted) }
+    .thumb:hover { border-color:var(--color-ink-muted) }
     .jump { width:100%; padding:6px 0; font-size:13px }
     .jump span { margin-left:auto; color:var(--color-ink-muted) }
     .jump:hover,.jump:hover span { color:var(--color-primary) }

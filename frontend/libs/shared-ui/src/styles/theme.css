@@ -553,3 +553,12 @@
 .sv-nav-scroll::-webkit-scrollbar-button { display: none; height: 0; }
 .sv-nav-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.16); border: 2px solid transparent; background-clip: padding-box; border-radius: 8px; }
 .sv-nav-scroll:hover::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / 0.3); }
+
+/* "← Produkty" back link above an editor title: plain text and arrow, a soft pill only on hover. */
+@layer components {
+  .sv-back {
+    @apply -ml-2.5 inline-flex h-8 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-ink-soft
+      transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary;
+  }
+  .sv-back > span { @apply truncate; }
+}

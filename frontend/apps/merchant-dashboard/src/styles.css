@@ -469,11 +469,8 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-orders-page .sv-table--cards td.order-date { flex: 1 1 calc(100% - 92px); color: #676b73; }
   sv-orders-page .order-items button { min-height: 40px; color: #204e9d; font-weight: 500; padding-inline: 8px; }
   sv-orders-page .order-items button svg { color: inherit; }
-  sv-order-detail-page sv-edit-header nav a:first-child { width: 40px; height: 40px; }
-  sv-order-detail-page sv-edit-header nav span, sv-order-detail-page sv-edit-header nav > svg { display: none; }
-  sv-order-detail-page sv-edit-header nav a { min-height: 40px; display: flex; align-items: center; }
   sv-order-detail-page sv-edit-header { position: relative; }
-  sv-order-detail-page sv-edit-header > div { gap: 0; margin-top: 14px; }
+  sv-order-detail-page sv-edit-header > div { gap: 0; }
   sv-order-detail-page sv-edit-header h1 { width: 100%; font-size: 24px; letter-spacing: -.04em; }
   sv-order-detail-page [edit-actions] { gap: 6px; width: 100%; }
   sv-order-detail-page [edit-actions] .order-print, sv-order-detail-page [edit-actions] sv-menu { position: absolute; top: 0; right: 0; }
@@ -507,13 +504,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
 
 /* Compact navigation and forms across merchant pages. */
 @media (width < 40rem) {
-  sv-store-shell sv-edit-header nav {
-    gap: 7px; min-height: 40px; font-size: 14px;
-  }
-  sv-store-shell sv-edit-header nav > a:first-child { width: 40px; height: 40px; }
-  sv-store-shell sv-edit-header nav > a { display: flex; align-items: center; min-height: 40px; }
-  sv-store-shell sv-edit-header nav > :is(span,svg) { display:none; }
-  sv-store-shell sv-edit-header > div { margin-top: 12px; }
+  sv-store-shell sv-edit-header .sv-back { height: 40px; font-size: 14px; }
   sv-store-shell sv-edit-header h1 { font-size: 23px; letter-spacing: -.035em; }
   sv-store-shell sv-edit-header > div > div:empty { display: none; }
   sv-store-shell sv-card > .px-5, sv-store-shell sv-card > .p-5 { padding-inline: 16px; }

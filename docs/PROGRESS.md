@@ -86,6 +86,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Powrót z edytora: „← Produkty” zamiast strzałki w kwadracie (31.12.2026)
+
+- `sv-edit-header` (produkt, zamówienie, klient, promocja, kampania, wpis, strona i inne edytory): zamiast kwadratu z obramowaniem i strzałką, ikony sekcji i okruszków „Produkty / Kubek…” jest jeden link „← Produkty” bez ramki. Po najechaniu ma delikatne tło, a strzałka przesuwa się lekko w lewo. Tytuł jest bezpośrednio pod nim, więc nazwa bieżącej strony nie powtarza się w okruszkach.
+- Nowa klasa `.sv-back` w `theme.css`. Na telefonie link ma 40 px wysokości.
+- Edytor rabatu ma ten sam link („← Rabaty”). Nowy produkt: okrągła strzałka obok tytułu bez obramowania, z tłem po najechaniu.
+- Usunięte stare reguły CSS pod kwadrat na telefonie.
+- Testy: panel 229/229, admin 5/5, witryna 174/174. Sprawdzone na zrzutach (komputer i iPhone 13).
 ## Jedna skala zaokrągleń i obramowań w panelu (31.12.2026)
 
 - Skala zaokrągleń: przyciski, etykiety i zakładki — pełne; karty, okna i panel powiadomień — 16 px (`--radius-card`); pola i bloki wewnątrz kart, menu — 12 px; pola formularzy i przełączniki — 10 px (`--radius-control`); miniatury i małe ikony — 8 px; drobne elementy — 6 i 4 px.

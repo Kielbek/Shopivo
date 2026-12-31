@@ -60,15 +60,13 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
       <sv-plan-lock class="mt-2 block" feature="marketing.tools" />
       <sv-unsaved-bar [dirty]="canWrite && dirty()" [saving]="saving()" [label]="isNew() ? 'Niezapisany rabat' : 'Niezapisane zmiany'" (save)="save()" (discard)="discard()" />
 
-      <nav class="flex items-center gap-2 text-[13px] text-ink-muted" aria-label="Okruszki">
-        <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" class="flex size-9 shrink-0 items-center justify-center rounded-[8px] border border-line bg-card text-ink transition-colors hover:bg-hover" aria-label="Wróć do rabatów">
-          <svg [lucideIcon]="icons.chevronLeft" [size]="15" /></a>
-        <svg [lucideIcon]="icons[kindInfo().icon]" [size]="14" />
-        <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" class="hover:text-ink">Rabaty</a>
-        <span aria-hidden="true">/</span><span class="text-ink">{{ isNew() ? 'Utwórz rabat' : (saved()?.code ?? saved()?.title) }}</span>
+      <nav aria-label="Ścieżka nawigacji">
+        <a class="sv-back group" [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" title="Wróć: Rabaty">
+          <svg [lucideIcon]="icons.arrowLeft" [size]="16" aria-hidden="true" class="transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none" />
+          <span><span class="sr-only">Wróć: </span>Rabaty</span></a>
       </nav>
 
-      <form (ngSubmit)="save()" novalidate class="mx-auto mt-5 grid max-w-[1080px] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <form (ngSubmit)="save()" novalidate class="mx-auto mt-2 grid max-w-[1080px] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
         <fieldset class="min-w-0" [disabled]="!canWrite">
           <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-[22px] font-semibold tracking-[-0.01em] text-ink">{{ isNew() ? 'Utwórz rabat' : (saved()?.code ?? saved()?.title) }}</h1>
