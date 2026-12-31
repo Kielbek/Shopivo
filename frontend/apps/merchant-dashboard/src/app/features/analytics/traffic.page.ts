@@ -49,10 +49,10 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
       <div class="min-w-0">
         <h1 class="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">Statystyki</h1>
       </div>
-      <div class="flex flex-wrap items-center gap-2 max-sm:w-full">
-        <sv-period-picker class="max-sm:w-full" [timeZone]="zone()" [value]="period()" (valueChange)="setPeriod($event)" />
-        <button sv-button variant="secondary" type="button" class="max-sm:flex-1" [disabled]="!report.hasValue()" (click)="exportCsv()">
-          <svg [lucideIcon]="icons.download" /><span>Eksportuj CSV</span>
+      <div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap">
+        <sv-period-picker class="max-sm:min-w-0 max-sm:flex-1" [timeZone]="zone()" [value]="period()" (valueChange)="setPeriod($event)" />
+        <button sv-button variant="secondary" type="button" class="max-sm:shrink-0" [disabled]="!report.hasValue()" (click)="exportCsv()">
+          <svg [lucideIcon]="icons.download" /><span><span class="max-sm:hidden">Eksportuj </span>CSV</span>
         </button>
       </div>
     </header>
@@ -66,7 +66,7 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
           <button type="button" class="ml-1 font-medium underline underline-offset-2" (click)="report.reload(); prev.reload()">Spróbuj ponownie</button></sv-alert>
       }
       @if (compareLocked()) {
-        <p class="mt-3 text-[12.5px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
+        <p class="mt-3 text-[13px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
       }
       @if (report.hasValue() && !report.value().firstDay) {
         <section class="st-card mt-4 flex gap-4 p-5" aria-label="Zliczanie odwiedzin">
@@ -77,10 +77,10 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
           </div>
         </section>
       } @else if (startsLater(); as first) {
-        <p class="mt-3 text-[12.5px] text-ink-muted">Odwiedziny liczymy od {{ first }} — wcześniejsze dni wybranego okresu nie mają danych o ruchu.</p>
+        <p class="mt-3 text-[13px] text-ink-muted">Odwiedziny liczymy od {{ first }} — wcześniejsze dni wybranego okresu nie mają danych o ruchu.</p>
       }
       @if (compareMissing()) {
-        <p class="mt-3 text-[12.5px] text-ink-muted">Porównanie z {{ vsText() === 'vs rok wcześniej' ? 'rokiem wcześniej' : 'poprzednim okresem' }} pojawi się, gdy będą dla niego dane o odwiedzinach.</p>
+        <p class="mt-3 text-[13px] text-ink-muted">Porównanie z {{ vsText() === 'vs rok wcześniej' ? 'rokiem wcześniej' : 'poprzednim okresem' }} pojawi się, gdy będą dla niego dane o odwiedzinach.</p>
       }
 
       <!-- Key figures with the chart of the chosen one -->
@@ -98,7 +98,7 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
           }
         </div>
         <ng-template #kpi let-k>
-          <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}</span>
+          <span class="flex items-center gap-1 text-[13px] font-medium text-ink-muted">{{ k.label }}</span>
           @if (!report.hasValue()) {
             <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
           } @else {
@@ -310,7 +310,7 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
         </section>
       </div>
 
-      <details class="st-card mt-5 px-5 py-4 text-[12.5px] leading-relaxed text-ink-soft">
+      <details class="st-card mt-5 px-5 py-4 text-[13px] leading-relaxed text-ink-soft">
         <summary class="cursor-pointer font-medium text-ink">Jak liczymy odwiedziny?</summary>
         <ul class="mt-2 list-disc space-y-1 pl-5">
           <li>Sklep liczy odwiedziny sam, bez plików cookies i bez zapisywania adresów IP. Odwiedzający to jedna osoba w danym dniu — ta sama osoba następnego dnia liczy się ponownie.</li>

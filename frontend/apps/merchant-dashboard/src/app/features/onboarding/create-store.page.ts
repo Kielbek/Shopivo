@@ -100,7 +100,7 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
       @if (creating()) {
         <section class="step-in w-full max-w-md text-center" aria-live="polite">
           <span class="mx-auto flex size-14 items-center justify-center rounded-full bg-card text-primary shadow-sm"><svg [lucideIcon]="icons.store" [size]="26" /></span>
-          <h1 tabindex="-1" class="mt-5 text-[26px] font-semibold tracking-[-0.02em] text-ink">Tworzymy Twój sklep…</h1>
+          <h1 tabindex="-1" class="mt-5 text-[28px] font-semibold tracking-[-0.02em] text-ink">Tworzymy Twój sklep…</h1>
           <ul class="mx-auto mt-6 w-fit space-y-2 text-left text-[14px]">
             @for (p of progress(); track p.label) {
               <li class="flex items-center gap-2.5" [class]="p.done ? 'text-ink' : 'text-ink-muted'">

@@ -24,7 +24,7 @@ const OUT_COLOR = '#c2410c';
   imports: [StatsTabs, PlanLock, RouterLink, LucideDynamicIcon, LineChartComponent, PeriodPickerComponent, ButtonComponent, AlertComponent, InfoTipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [STATS_STYLES, `
-    .st-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .st-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .st-pill.on { background: var(--color-success-soft); color: var(--color-success-ink); } .st-pill.off { background: var(--color-chip); color: var(--color-ink-muted); }
   `],
   template: `
@@ -32,10 +32,10 @@ const OUT_COLOR = '#c2410c';
       <div class="min-w-0">
         <h1 class="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">Statystyki</h1>
       </div>
-      <div class="flex flex-wrap items-center gap-2 max-sm:w-full">
-        <sv-period-picker class="max-sm:w-full" [timeZone]="zone()" [value]="period()" (valueChange)="setPeriod($event)" />
-        <button sv-button variant="secondary" type="button" class="max-sm:flex-1" [disabled]="!report.hasValue()" (click)="exportCsv()">
-          <svg [lucideIcon]="icons.download" /><span>Eksportuj CSV</span>
+      <div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap">
+        <sv-period-picker class="max-sm:min-w-0 max-sm:flex-1" [timeZone]="zone()" [value]="period()" (valueChange)="setPeriod($event)" />
+        <button sv-button variant="secondary" type="button" class="max-sm:shrink-0" [disabled]="!report.hasValue()" (click)="exportCsv()">
+          <svg [lucideIcon]="icons.download" /><span><span class="max-sm:hidden">Eksportuj </span>CSV</span>
         </button>
       </div>
     </header>
@@ -51,7 +51,7 @@ const OUT_COLOR = '#c2410c';
           <button type="button" class="ml-1 font-medium underline underline-offset-2" (click)="report.reload(); prev.reload()">Spróbuj ponownie</button></sv-alert>
       }
       @if (compareLocked()) {
-        <p class="mt-3 text-[12.5px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
+        <p class="mt-3 text-[13px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
       }
 
       <!-- Key figures -->
@@ -59,7 +59,7 @@ const OUT_COLOR = '#c2410c';
         <div class="st-kpis">
           @for (k of kpis(); track k.id) {
             <div class="st-kpi">
-              <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" /></span>
+              <span class="flex items-center gap-1 text-[13px] font-medium text-ink-muted">{{ k.label }}<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" /></span>
               @if (!report.hasValue()) {
                 <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
               } @else {
@@ -98,8 +98,8 @@ const OUT_COLOR = '#c2410c';
                 <tr>
                   <td>
                     <span class="flex min-w-[160px] items-center gap-2">
-                      @if (c.id) {<a class="font-mono text-[12.5px] font-semibold text-ink hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody', c.id]">{{ c.code }}</a>}
-                      @else {<span class="font-mono text-[12.5px] font-semibold text-ink">{{ c.code }}</span><span class="st-pill off">usunięty</span>}
+                      @if (c.id) {<a class="font-mono text-[13px] font-semibold text-ink hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody', c.id]">{{ c.code }}</a>}
+                      @else {<span class="font-mono text-[13px] font-semibold text-ink">{{ c.code }}</span><span class="st-pill off">usunięty</span>}
                       @if (c.id && !c.active) {<span class="st-pill off">wyłączony</span>}
                     </span>
                   </td>
@@ -220,7 +220,7 @@ const OUT_COLOR = '#c2410c';
         }
       </section>
 
-      <details class="st-card mt-5 px-5 py-4 text-[12.5px] leading-relaxed text-ink-soft">
+      <details class="st-card mt-5 px-5 py-4 text-[13px] leading-relaxed text-ink-soft">
         <summary class="cursor-pointer font-medium text-ink">Jak liczymy?</summary>
         <ul class="mt-2 list-disc space-y-1 pl-5">
           <li>Liczymy zamówienia złożone w okresie, bez anulowanych. Wartość zamówienia to kwota, którą płaci klient (z dostawą).</li>

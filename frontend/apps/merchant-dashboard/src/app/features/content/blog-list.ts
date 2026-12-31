@@ -31,7 +31,7 @@ type StatusFilter = 'all' | ContentStatus;
           <div class="flex flex-wrap items-center gap-2">
             <h2 id="blog-switch-label" class="text-[14px] font-semibold text-ink">Blog w sklepie</h2>
             @if (settings.value()) {
-              <span class="rounded-full px-2 py-0.5 text-[11.5px] font-medium"
+              <span class="rounded-full px-2 py-0.5 text-[12px] font-medium"
                 [class]="blogOn() ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ blogOn() ? 'Włączony' : 'Wyłączony' }}</span>
             }
           </div>
@@ -94,15 +94,15 @@ type StatusFilter = 'all' | ContentStatus;
                 </span>
                 <div class="min-w-0">
                   <a [routerLink]="['/sklep', ctx.tenantId(), 'blog', e.id]" class="line-clamp-1 text-[13.5px] font-medium text-ink after:absolute after:inset-0">{{ e.title }}</a>
-                  <p class="mt-0.5 truncate text-[12.5px] text-ink-muted">{{ meta(e) }}</p>
+                  <p class="mt-0.5 truncate text-[13px] text-ink-muted">{{ meta(e) }}</p>
                 </div>
               </div>
-              <span class="hidden text-[12.5px] tabular-nums text-ink-soft md:block">
+              <span class="hidden text-[13px] tabular-nums text-ink-soft md:block">
                 @if (e.status === 'SCHEDULED') {{{ e.scheduledAt | svDate }}}
                 @else if (e.status === 'PUBLISHED') {{{ e.publishedAt | svDate: 'date' }}}
                 @else {<span class="text-ink-muted">zmieniono</span> <time [attr.datetime]="e.updatedAt" [title]="e.updatedAt | svDate">{{ e.updatedAt | svDate: 'relative' }}</time>}
               </span>
-              <span class="flex items-center gap-2 whitespace-nowrap text-[12.5px] text-ink-soft">
+              <span class="flex items-center gap-2 whitespace-nowrap text-[13px] text-ink-soft">
                 <span class="size-[7px] shrink-0 rounded-full" [style.background]="dot(e.status)"></span>{{ label(e.status) }}
               </span>
               <div class="relative z-10 hidden md:block" (click)="$event.stopPropagation()">

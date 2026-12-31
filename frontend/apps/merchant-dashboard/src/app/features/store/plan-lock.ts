@@ -33,7 +33,7 @@ export const PLAN_FEATURE_LABELS: Record<string, string> = {
         @if (ctx.can('BILLING_MANAGE')) {
           <a sv-button class="shrink-0" [routerLink]="['/sklep', ctx.tenantId(), 'subskrypcja']">Porównaj plany</a>
         } @else {
-          <p class="shrink-0 text-[12.5px] text-ink-muted sm:max-w-[200px]">Plan może zmienić właściciel sklepu.</p>
+          <p class="shrink-0 text-[13px] text-ink-muted sm:max-w-[200px]">Plan może zmienić właściciel sklepu.</p>
         }
       </section>
     }

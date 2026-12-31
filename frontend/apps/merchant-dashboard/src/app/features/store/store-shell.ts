@@ -115,7 +115,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
       <sv-loading variant="page" label="Wczytywanie sklepu…" />
     } @else if (ctx.error(); as e) {
       <div class="flex min-h-dvh items-start justify-center bg-page px-4 pt-24">
-        <div class="sv-card w-full max-w-md p-6">
+        <div class="sv-card w-full max-w-md p-5">
           <sv-logo />
           <sv-alert tone="error" heading="Nie można otworzyć sklepu" class="mt-6">{{ e.message }}</sv-alert>
           <a sv-button variant="secondary" class="mt-5" routerLink="/sklepy">Moje sklepy</a>
@@ -135,7 +135,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
               }
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[13px] font-medium text-nav-strong">{{ store.name }}</span>
-                <span class="flex items-center gap-1.5 truncate text-[11.5px] text-nav-muted" [attr.title]="store.status === 'PUBLISHED' ? null : 'Sklep jest niewidoczny dla klientów do czasu publikacji'">
+                <span class="flex items-center gap-1.5 truncate text-[12px] text-nav-muted" [attr.title]="store.status === 'PUBLISHED' ? null : 'Sklep jest niewidoczny dla klientów do czasu publikacji'">
                   <span class="size-1.5 rounded-full" [class]="store.status === 'PUBLISHED' ? 'bg-success' : 'bg-warning'"></span>
                   {{ store.status === 'PUBLISHED' ? 'Sklep otwarty' : 'Szkic' }}</span>
               </span>
@@ -145,7 +145,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
               <a sv-menu-item [href]="storeUrl()" target="_blank" rel="noopener">
                 <span class="grid min-w-0 flex-1 gap-0.5">
                   <span class="whitespace-nowrap font-semibold text-ink">Otwórz sklep</span>
-                  <span class="truncate text-[11.5px] text-ink-muted" [title]="store.primaryHostname ?? ''">{{ store.primaryHostname }}</span>
+                  <span class="truncate text-[12px] text-ink-muted" [title]="store.primaryHostname ?? ''">{{ store.primaryHostname }}</span>
                 </span>
                 <svg [lucideIcon]="icons.external" class="shrink-0" />
               </a>
@@ -182,7 +182,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
               <sv-avatar [name]="fullName()" [src]="session.avatarUrl()" size="sm" />
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[13px] font-medium text-nav-strong">{{ fullName() }}</span>
-                <span class="block truncate text-[11.5px] text-nav-muted">{{ roleLabel() }}</span>
+                <span class="block truncate text-[12px] text-nav-muted">{{ roleLabel() }}</span>
               </span>
               <span class="shrink-0 text-nav-muted"><svg [lucideIcon]="icons.chevronsUpDown" [size]="15" /></span>
             </span>
@@ -190,16 +190,16 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
               <sv-avatar class="shrink-0" [name]="fullName()" [src]="session.avatarUrl()" size="sm" />
               <div class="min-w-0">
                 <p class="truncate text-[13px] font-semibold text-ink" [title]="fullName()">{{ fullName() }}</p>
-                <p class="truncate text-[11.5px] text-ink-muted" [title]="session.user()?.email ?? ''">{{ session.user()?.email }}</p>
+                <p class="truncate text-[12px] text-ink-muted" [title]="session.user()?.email ?? ''">{{ session.user()?.email }}</p>
               </div>
             </div>
             <div class="my-1 h-px bg-line"></div>
             <a sv-menu-item routerLink="/konto"><sv-nav-icon name="settings" />Ustawienia konta</a>
             <div class="flex items-center justify-between gap-2 py-1 pl-2.5 pr-1">
               <span id="sv-theme-label" class="text-[13px] text-ink-soft">Motyw</span>
-              <div class="flex items-center gap-0.5 rounded-[9px] bg-white/[0.05] p-0.5" role="group" aria-labelledby="sv-theme-label">
+              <div class="flex items-center gap-0.5 rounded-[10] bg-white/[0.05] p-0.5" role="group" aria-labelledby="sv-theme-label">
                 @for (t of themes; track t.value) {
-                  <button type="button" class="grid size-7 place-items-center rounded-[7px] transition-colors"
+                  <button type="button" class="grid size-7 place-items-center rounded-[8] transition-colors"
                     [class]="theme.choice() === t.value ? 'bg-white/[0.14] text-ink' : 'text-ink-muted hover:text-ink'"
                     [attr.aria-pressed]="theme.choice() === t.value" [attr.aria-label]="t.label" [title]="t.label" (click)="chooseTheme(t.value)">
                     <svg [lucideIcon]="icons[t.icon]" [size]="16" [strokeWidth]="1.6" /></button>

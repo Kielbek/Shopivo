@@ -84,7 +84,7 @@ interface Form {
                 <button sv-button variant="secondary" type="button" [disabled]="f.channels.length >= max" (click)="addChannel('PHONE')"><svg [lucideIcon]="icons.phone" />Dodaj telefon</button>
               </div>
             }
-            <p class="mt-3 flex gap-2 text-[12.5px] text-ink-muted">
+            <p class="mt-3 flex gap-2 text-[13px] text-ink-muted">
               <svg class="mt-0.5 shrink-0" [lucideIcon]="icons.info" [size]="14" />
               Sklep internetowy musi podawać klientom adres e-mail (ustawa o prawach konsumenta, art. 12), dlatego co najmniej jeden jest wymagany. Telefon jest opcjonalny.
             </p>
@@ -94,7 +94,7 @@ interface Form {
             <label class="flex items-start justify-between gap-4">
               <span>
                 <span class="block text-[13.5px] font-medium text-ink">Pokaż godziny pracy</span>
-                <span class="block text-[12.5px] text-ink-soft">Kiedy odbieracie telefony i odpowiadacie na wiadomości. Google pokaże je też w wynikach wyszukiwania.</span>
+                <span class="block text-[13px] text-ink-soft">Kiedy odbieracie telefony i odpowiadacie na wiadomości. Google pokaże je też w wynikach wyszukiwania.</span>
               </span>
               <input type="checkbox" role="switch" class="sv-switch mt-1 shrink-0" name="hoursOn" [disabled]="!canWrite" [(ngModel)]="f.hoursOn" (ngModelChange)="toggleHours($event)" />
             </label>
@@ -106,7 +106,7 @@ interface Form {
                       <label class="flex items-center gap-2.5 text-[13.5px] text-ink">
                         <input type="checkbox" class="sv-checkbox" [name]="'open' + i" [disabled]="!canWrite" [(ngModel)]="d.open" (ngModelChange)="openDay(d, $event)" />{{ dayName(d.day) }}
                       </label>
-                      <span class="text-[12.5px] sm:order-last" [class]="d.open ? 'text-ink-soft' : 'text-ink-muted'">{{ d.open ? '' : 'Nieczynne' }}</span>
+                      <span class="text-[13px] sm:order-last" [class]="d.open ? 'text-ink-soft' : 'text-ink-muted'">{{ d.open ? '' : 'Nieczynne' }}</span>
                       @if (d.open) {
                         <div class="col-span-2 flex items-center gap-2 sm:col-span-1">
                           <input type="time" class="sv-input w-[7.5rem]" [name]="'from' + i" [attr.aria-label]="dayName(d.day) + ': od'" [disabled]="!canWrite"
@@ -140,7 +140,7 @@ interface Form {
               <label class="flex items-start justify-between gap-4 pb-4">
                 <span>
                   <span class="block text-[13.5px] font-medium text-ink">Formularz kontaktowy</span>
-                  <span class="block text-[12.5px] text-ink-soft">
+                  <span class="block text-[13px] text-ink-soft">
                     Wiadomości trafiają do <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'wiadomosci']">Wiadomości</a>, a Ty dostajesz e-mail.
                     Wyłączony: klienci widzą tylko e-maile i telefony.
                   </span>
@@ -150,7 +150,7 @@ interface Form {
               <label class="flex items-start justify-between gap-4 pt-4">
                 <span class="min-w-0">
                   <span class="block text-[13.5px] font-medium text-ink">Nazwa i adres firmy</span>
-                  <span class="block text-[12.5px] text-ink-soft">
+                  <span class="block text-[13px] text-ink-soft">
                     @if (address(); as a) {{{ a }}} @else {Nie podano adresu.}
                     Zmienisz je w <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'firma']">danych firmy</a>.
                   </span>
@@ -164,7 +164,7 @@ interface Form {
 
           @if (canWrite) {
             <div class="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-canvas/95 px-1 py-3 backdrop-blur">
-              @if (dirty()) {<span class="mr-auto text-[12.5px] text-ink-soft">Masz niezapisane zmiany</span>}
+              @if (dirty()) {<span class="mr-auto text-[13px] text-ink-soft">Masz niezapisane zmiany</span>}
               @if (dirty()) {<button sv-button variant="secondary" type="button" (click)="reset()">Odrzuć</button>}
               <button sv-button type="submit" [disabled]="!dirty() && !!settings.value()?.saved" [loading]="saving()">Zapisz</button>
             </div>
@@ -176,13 +176,13 @@ interface Form {
             <div class="flex items-center justify-between border-b border-line px-4 py-3">
               <h2 id="contact-preview" class="text-[13px] font-semibold text-ink">Podgląd</h2>
               @if (storeUrl(); as url) {
-                <a class="sv-link inline-flex items-center gap-1 text-[12.5px]" [href]="url + '/kontakt'" target="_blank" rel="noopener">
+                <a class="sv-link inline-flex items-center gap-1 text-[13px]" [href]="url + '/kontakt'" target="_blank" rel="noopener">
                   <svg [lucideIcon]="icons.external" [size]="13" />W sklepie</a>
               }
             </div>
             <div class="grid gap-4 px-4 py-4 text-[13px]">
               <div>
-                <p class="text-[17px] font-semibold text-ink">{{ f.title.trim() || 'Kontakt' }}</p>
+                <p class="text-[18px] font-semibold text-ink">{{ f.title.trim() || 'Kontakt' }}</p>
                 @if (f.intro.trim()) {<p class="mt-1 whitespace-pre-line text-ink-soft">{{ f.intro.trim() }}</p>}
               </div>
               @if (filled().length) {
@@ -191,7 +191,7 @@ interface Form {
                     <li class="flex gap-2.5">
                       <svg class="mt-0.5 shrink-0 text-ink-muted" [lucideIcon]="c.type === 'EMAIL' ? icons.mail : icons.phone" [size]="15" />
                       <span class="min-w-0">
-                        @if (c.label?.trim()) {<span class="block text-[11.5px] uppercase tracking-wide text-ink-muted">{{ c.label }}</span>}
+                        @if (c.label?.trim()) {<span class="block text-[12px] text-ink-muted">{{ c.label }}</span>}
                         <span class="block break-all font-medium text-ink">{{ c.value.trim() }}</span>
                         @if (c.note?.trim()) {<span class="block text-[12px] text-ink-soft">{{ c.note }}</span>}
                       </span>
@@ -201,7 +201,7 @@ interface Form {
               }
               @if (f.hoursOn && lines().length) {
                 <div>
-                  <p class="text-[11.5px] uppercase tracking-wide text-ink-muted">Godziny obsługi</p>
+                  <p class="text-[12px] text-ink-muted">Godziny obsługi</p>
                   <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
                     @for (l of lines(); track l.days) {
                       <dt class="text-ink-soft">{{ l.days }}</dt><dd class="text-right" [class]="l.open ? 'text-ink' : 'text-ink-muted'">{{ l.hours }}</dd>
@@ -210,12 +210,12 @@ interface Form {
                   @if (f.hoursNote.trim()) {<p class="mt-1 text-[12px] text-ink-soft">{{ f.hoursNote.trim() }}</p>}
                 </div>
               }
-              @if (f.responseTime.trim()) {<p class="text-[12.5px] text-ink-soft">{{ f.responseTime.trim() }}</p>}
+              @if (f.responseTime.trim()) {<p class="text-[13px] text-ink-soft">{{ f.responseTime.trim() }}</p>}
               @if (f.showAddress && address()) {
                 <p class="flex gap-2.5 text-ink-soft"><svg class="mt-0.5 shrink-0 text-ink-muted" [lucideIcon]="icons.store" [size]="15" />{{ address() }}</p>
               }
               @if (f.formEnabled) {
-                <div class="rounded-[8px] border border-dashed border-line px-3 py-3 text-center text-[12.5px] text-ink-muted">Formularz kontaktowy</div>
+                <div class="rounded-[8px] border border-dashed border-line px-3 py-3 text-center text-[13px] text-ink-muted">Formularz kontaktowy</div>
               }
             </div>
           </sv-card>

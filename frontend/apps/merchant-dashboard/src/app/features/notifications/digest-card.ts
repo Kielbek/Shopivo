@@ -51,7 +51,7 @@ const SECTIONS = { SALES: 'sprzedaż i najlepiej sprzedające się produkty', OR
         }
       </div>
       @if (frequency() !== 'OFF' && setting.value()?.sections?.length) {
-        <p class="mt-3 text-[12.5px] text-ink-muted">{{ hint() }} (czas sklepu).</p>
+        <p class="mt-3 text-[13px] text-ink-muted">{{ hint() }} (czas sklepu).</p>
       }
     </section>
   `,

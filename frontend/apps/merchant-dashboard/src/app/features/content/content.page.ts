@@ -103,7 +103,7 @@ const HEADERS: Record<Tab, { title: string; description: string }> = {
                 <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" [lucideIcon]="icons.search" [size]="15" />
                 <input class="sv-input !pl-9" placeholder="Szukaj po adresie…" [ngModel]="redirectQuery()" (ngModelChange)="redirectQuery.set($event)" />
               </label>
-              <div class="flex rounded-[10px] border border-line p-0.5 text-[12.5px]" role="group" aria-label="Rodzaj przekierowań">
+              <div class="flex rounded-[10px] border border-line p-0.5 text-[13px]" role="group" aria-label="Rodzaj przekierowań">
                 @for (o of redirectKinds; track o.id) {
                   <button type="button" class="rounded-[8px] px-3 py-1.5 transition-colors" [class]="redirectKind() === o.id ? 'bg-ink text-card' : 'text-ink-soft hover:bg-hover'"
                     [attr.aria-pressed]="redirectKind() === o.id" (click)="redirectKind.set(o.id)">{{ o.label }} ({{ redirectCount(o.id) }})</button>
@@ -162,12 +162,12 @@ const HEADERS: Record<Tab, { title: string; description: string }> = {
             <li class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 last:border-b-0 hover:bg-hover md:grid-cols-[minmax(0,1fr)_150px_140px_32px]">
               <div class="min-w-0">
                 <a [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]" class="text-[13.5px] font-medium text-ink after:absolute after:inset-0">{{ e.title }}</a>
-                <p class="mt-0.5 truncate text-[12.5px] text-ink-muted">
+                <p class="mt-0.5 truncate text-[13px] text-ink-muted">
                   @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}}
                 </p>
               </div>
-              <span class="hidden text-[12.5px] text-ink-soft tabular-nums md:block">{{ (e.status === 'PUBLISHED' && e.publishedAt ? e.publishedAt : e.updatedAt) | svDate }}</span>
-              <span class="flex items-center gap-2 whitespace-nowrap text-[12.5px] text-ink-soft">
+              <span class="hidden text-[13px] text-ink-soft tabular-nums md:block">{{ (e.status === 'PUBLISHED' && e.publishedAt ? e.publishedAt : e.updatedAt) | svDate }}</span>
+              <span class="flex items-center gap-2 whitespace-nowrap text-[13px] text-ink-soft">
                 <span class="size-[7px] shrink-0 rounded-full" [style.background]="e.status === 'PUBLISHED' ? '#16a34a' : '#a3a3a3'"></span>{{ statusLabel(e.status) }}
               </span>
               <div class="relative z-10 hidden md:block" (click)="$event.stopPropagation()">

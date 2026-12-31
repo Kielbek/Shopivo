@@ -24,7 +24,7 @@ export function factLines(text: string): string[] {
 
       <sv-dialog heading="Opis z pomocą AI" [open]="open()" (closed)="open.set(false)">
         @if (draft(); as d) {
-          <p class="text-[12.5px] text-ink-muted">Sprawdź tekst przed wstawieniem — AI może się mylić. Możesz go potem dowolnie poprawić.</p>
+          <p class="text-[13px] text-ink-muted">Sprawdź tekst przed wstawieniem — AI może się mylić. Możesz go potem dowolnie poprawić.</p>
           <div class="mt-3 max-h-[46vh] overflow-auto whitespace-pre-line rounded-[10px] border border-line bg-canvas px-4 py-3 text-[13.5px] leading-relaxed text-ink">{{ d }}</div>
         } @else {
           <p class="text-[13px] text-ink-soft">Wpisz to, co wiesz o produkcie. AI napisze opis tylko na podstawie tych informacji — nie doda parametrów, których nie podasz.</p>

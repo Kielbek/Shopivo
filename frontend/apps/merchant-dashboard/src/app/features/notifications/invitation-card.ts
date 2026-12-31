@@ -24,7 +24,7 @@ import { InvitationInbox, expiresIn, timeAgo } from './invitation-inbox';
       </p>
       @if (confirming()) {
         <div class="mt-2.5 rounded-[10px] border border-line bg-page px-3 py-2.5">
-          <p class="text-[12.5px] text-ink-soft">Odrzucić zaproszenie? Zniknie ono z listy oczekujących zaproszeń sklepu.</p>
+          <p class="text-[13px] text-ink-soft">Odrzucić zaproszenie? Zniknie ono z listy oczekujących zaproszeń sklepu.</p>
           <div class="mt-2 flex gap-2">
             <button sv-button size="sm" variant="danger" [loading]="busy()" (click)="decline()">Odrzuć</button>
             <button sv-button size="sm" variant="ghost" [disabled]="busy()" (click)="confirming.set(false)">Anuluj</button>

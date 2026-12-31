@@ -84,10 +84,12 @@ function emptyVariant(): VariantRow {
       .variant-table.basic td:nth-child(3)::before { content:'Stan' }
       .variant-table.basic td > div { width:100% }
     }
-    .back,.thumb { justify-content:center; border:1px solid var(--color-line); background:var(--color-card); border-radius:50%; width:32px; height:32px }
+    .back { justify-content:center; border-radius:50%; width:36px; height:36px; margin-left:-8px; color:var(--color-ink-soft); transition:background-color .15s,color .15s }
+    .back:hover { background:var(--color-hover); color:var(--color-ink) }
+    .thumb { justify-content:center; border:1px solid var(--color-line); background:var(--color-card); border-radius:50%; width:32px; height:32px }
     .thumb { width:76px; height:76px; flex:none; background:var(--color-canvas); color:var(--color-ink-muted); border-radius:12px; overflow:hidden }
     .thumb img { width:100%;height:100%;object-fit:cover }
-    .back:hover,.thumb:hover { border-color:var(--color-ink-muted) }
+    .thumb:hover { border-color:var(--color-ink-muted) }
     .jump { width:100%; padding:6px 0; font-size:13px }
     .jump span { margin-left:auto; color:var(--color-ink-muted) }
     .jump:hover,.jump:hover span { color:var(--color-primary) }
@@ -101,8 +103,9 @@ function emptyVariant(): VariantRow {
       .preview { display:none }
     }
     @media(max-width:640px) {
-      .actions { width:100% }
-      .actions button { flex:1 0 auto }
+      /* On a phone the bar at the bottom ("Zapisz szkic" / "Opublikuj") appears as soon as anything is typed, so the
+         header keeps only the title and the section menu. */
+      .actions { display:none }
       .create-header { gap:12px; padding-block:10px 12px }
     }
   `],
@@ -151,11 +154,14 @@ function emptyVariant(): VariantRow {
             <sv-badge edit-badge [tone]="status === 'ACTIVE' ? 'success' : status === 'ARCHIVED' ? 'warning' : 'neutral'">{{ statusLabels[status] }}</sv-badge>
             @if (canWrite) {
               <ng-container edit-actions>
-                @if (productUrl(); as u) {<a sv-button variant="secondary" size="sm" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
-                <button sv-button type="button" variant="secondary" size="sm" (click)="duplicate()" [loading]="duplicating()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
-                <button sv-button type="button" variant="secondary" size="sm" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
+                @if (productUrl(); as u) {<a sv-button variant="secondary" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
+                <sv-menu label="Więcej akcji" triggerClass="h-9 gap-1.5 rounded-full border border-field-line bg-card px-4 text-[13.5px] font-medium text-ink shadow-[0_1px_0_rgba(15,18,16,0.05)] hover:border-field-hover hover:bg-hover">
+                  <span menu-trigger class="flex items-center gap-1.5">Więcej<svg [lucideIcon]="icons.chevronDown" [size]="15" /></span>
+                  <button sv-menu-item type="button" [disabled]="duplicating()" (click)="duplicate()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
+                  <button sv-menu-item type="button" class="!text-danger-ink" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń produkt</button>
+                </sv-menu>
                 @if (saved?.status === 'DRAFT' && !changes.dirty()) {
-                  <button sv-button type="button" size="sm" [loading]="saving()" (click)="saveAs('ACTIVE')"><svg [lucideIcon]="icons.check" />Opublikuj</button>
+                  <button sv-button type="button" [loading]="saving()" (click)="saveAs('ACTIVE')"><svg [lucideIcon]="icons.check" />Opublikuj</button>
                 }
               </ng-container>
             }
@@ -232,7 +238,7 @@ function emptyVariant(): VariantRow {
                   </sv-field>
                 </div>
                 @let pm = profit(v.price, v.cost);
-                <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-[10px] bg-canvas px-3.5 py-2.5 text-[12.5px] text-ink-soft">
+                <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-[10px] bg-canvas px-3.5 py-2.5 text-[13px] text-ink-soft">
                   @if (pm) {
                     <span>Zysk na sztuce <strong class="ml-1 font-semibold tabular-nums" [class]="pm.profit < 0 ? 'text-danger-ink' : 'text-ink'">{{ pm.profit | svMoney }}</strong></span>
                     <span>Marża <strong class="ml-1 font-semibold tabular-nums" [class]="pm.margin < 0 ? 'text-danger-ink' : 'text-ink'">{{ pm.margin }}%</strong></span>
@@ -391,12 +397,12 @@ function emptyVariant(): VariantRow {
             } @else {
               <sv-card heading="Status">
                 <sv-select inputId="p-status" name="status" [options]="statusOptions" [(ngModel)]="status" ariaLabel="Status produktu" />
-                <p class="mt-3 flex items-start gap-2 text-[12.5px] leading-snug text-ink-soft">
+                <p class="mt-3 flex items-start gap-2 text-[13px] leading-snug text-ink-soft">
                   <span class="mt-1 size-2 shrink-0 rounded-full" [class]="status === 'ACTIVE' ? 'bg-success' : status === 'ARCHIVED' ? 'bg-warning' : 'bg-ink-muted'"></span>
                   {{ status === 'ACTIVE' ? 'Widoczny w sklepie internetowym i dostępny do kupienia.' : status === 'ARCHIVED' ? 'Ukryty w sklepie; zostaje w historii zamówień.' : 'Szkic — klienci go nie widzą, dopóki nie ustawisz „Aktywny”.' }}
                 </p>
                 @if (productUrl(); as u) {
-                  <a [href]="u" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary-strong hover:underline">
+                  <a [href]="u" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-primary-strong hover:underline">
                     <svg [lucideIcon]="icons.external" [size]="13" />Zobacz w sklepie</a>
                 }
               </sv-card>
@@ -421,7 +427,7 @@ function emptyVariant(): VariantRow {
                       <button sv-button type="button" size="sm" variant="secondary" [disabled]="!newBrand.trim()" (click)="addBrand()">Dodaj</button>
                     </div>
                   } @else {
-                    <button type="button" class="-mt-1 inline-flex items-center gap-1 text-[12.5px] font-medium text-primary-strong hover:underline" (click)="brandFormOpen.set(true)">
+                    <button type="button" class="-mt-1 inline-flex items-center gap-1 text-[13px] font-medium text-primary-strong hover:underline" (click)="brandFormOpen.set(true)">
                       <svg [lucideIcon]="icons.plus" [size]="13" />Nowa marka</button>
                   }
                 }
@@ -474,7 +480,7 @@ function emptyVariant(): VariantRow {
         @for (w of publishCheck() ?? []; track w.label) {
           <li class="flex gap-2.5 rounded-[10px] bg-canvas px-3 py-2.5">
             <svg [lucideIcon]="icons.alert" [size]="16" class="mt-0.5 shrink-0" style="color:#d97706" />
-            <span><span class="font-medium text-ink">{{ w.label }}</span><span class="block text-[12.5px] text-ink-muted">{{ w.hint }}</span></span>
+            <span><span class="font-medium text-ink">{{ w.label }}</span><span class="block text-[13px] text-ink-muted">{{ w.hint }}</span></span>
           </li>
         }
       </ul>

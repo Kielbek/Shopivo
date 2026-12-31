@@ -21,8 +21,8 @@ sv-store-shell {
   --color-neon: var(--color-primary);
   --color-neon-deep: var(--color-primary-strong);
   --color-neon-soft: var(--color-primary-soft);
-  --radius-card: 17px;
-  --radius-control: 9px;
+  --radius-card: 16px;
+  --radius-control: 10px;
   --shadow-card: 0 0 0 1px #28201812, 0 2px 6px #28201805;
 }
 
@@ -243,12 +243,10 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-products-page .catalog-overview dd { font-size: 16px; }
   sv-products-page .list-status-tabs { flex-wrap: wrap; gap: 2px; }
   sv-products-page .list-status-tabs button { padding-inline: 7px; }
-  sv-products-page sv-page-header { align-items: center; gap: 6px; }
 }
 
 @media (width < 23rem) {
   sv-products-page .list-status-tabs button { padding-inline: 4px; font-size: 11px; }
-  sv-products-page sv-page-header [sv-button] { padding-inline: 11px; }
 }
 
 /* ------------------------------------------------------------------ Dark mode (Konto → Wygląd, theme-init.js)
@@ -345,7 +343,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
     --color-canvas: #f7f8fa;
     --color-line: #e6e8ed;
     --color-line-strong: #d6dae1;
-    --radius-card: 17px;
+    --radius-card: 16px;
     --shadow-card: 0 1px 3px #16244306, 0 0 0 1px #1624430c;
   }
   sv-store-shell #sv-main {
@@ -390,12 +388,12 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   }
   sv-store-shell aside nav a { min-height: 46px; font-size: 14px; }
   sv-store-shell aside button[aria-label="Zamknij menu"] { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }
-  sv-store-shell #sv-nav-search { height: 44px; font-size: 16px; border-radius: 13px; }
+  sv-store-shell #sv-nav-search { height: 44px; font-size: 16px; border-radius: 12px; }
   sv-store-shell #sv-nav-results { top: 50px; width: calc(100% - 24px); }
   sv-store-shell #sv-main :is(input.sv-input, select.sv-input, textarea.sv-input, input[type="search"]) {
     min-height: 44px; font-size: 16px;
   }
-  sv-store-shell #sv-main [sv-button]:is(.h-9, .h-10), sv-store-shell sv-page-header [sv-button] { min-height: 44px; }
+  sv-store-shell #sv-main [sv-button]:is(.h-9, .h-10) { min-height: 44px; }
   sv-store-shell sv-page-header h1 { font-size: clamp(22px, 6.2vw, 26px); letter-spacing: -.04em; }
   sv-store-shell sv-page-header > div:last-child:empty { display: none; }
   sv-store-shell sv-unsaved-bar [role="region"] { top: auto; bottom: calc(var(--dock-height) + 8px); padding-inline: 8px; }
@@ -411,7 +409,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-store-shell sv-store-publication .actions [sv-button] { min-height: 42px; }
   sv-store-shell :is(sv-orders-page, sv-products-page) .list-toolbar { padding: 12px; gap: 12px; }
   sv-store-shell :is(sv-orders-page, sv-products-page) .list-tools :is(button,input) { height: 44px; }
-  sv-store-shell :is(sv-orders-page, sv-products-page) .list-search { border-radius: 13px; }
+  sv-store-shell :is(sv-orders-page, sv-products-page) .list-search { border-radius: 12px; }
   sv-store-shell :is(sv-orders-page, sv-products-page) .list-search input { font-size: 16px; }
   sv-store-shell .list-status-tabs button { min-height: 39px; }
   sv-store-shell .list-status-tabs button[aria-selected="true"] { background: #eaf1ff; color: #204e9d; }
@@ -438,7 +436,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
     min-height: 40px; flex: 1 1 auto; padding: 0 10px; font-size: 13px;
   }
   sv-store-shell sv-orders-page .order-metrics {
-    background: var(--color-card); border-radius: 15px; box-shadow: var(--shadow-card); margin-bottom: 14px;
+    background: var(--color-card); border-radius: 12px; box-shadow: var(--shadow-card); margin-bottom: 14px;
   }
   sv-store-shell sv-orders-page .order-metrics .order-summary {
     min-height: 56px; padding: 10px 40px 10px 15px; gap: 4px 8px; font-size: 13px;
@@ -471,11 +469,8 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-orders-page .sv-table--cards td.order-date { flex: 1 1 calc(100% - 92px); color: #676b73; }
   sv-orders-page .order-items button { min-height: 40px; color: #204e9d; font-weight: 500; padding-inline: 8px; }
   sv-orders-page .order-items button svg { color: inherit; }
-  sv-order-detail-page sv-edit-header nav a:first-child { width: 40px; height: 40px; }
-  sv-order-detail-page sv-edit-header nav span, sv-order-detail-page sv-edit-header nav > svg { display: none; }
-  sv-order-detail-page sv-edit-header nav a { min-height: 40px; display: flex; align-items: center; }
   sv-order-detail-page sv-edit-header { position: relative; }
-  sv-order-detail-page sv-edit-header > div { gap: 0; margin-top: 14px; }
+  sv-order-detail-page sv-edit-header > div { gap: 0; }
   sv-order-detail-page sv-edit-header h1 { width: 100%; font-size: 24px; letter-spacing: -.04em; }
   sv-order-detail-page [edit-actions] { gap: 6px; width: 100%; }
   sv-order-detail-page [edit-actions] .order-print, sv-order-detail-page [edit-actions] sv-menu { position: absolute; top: 0; right: 0; }
@@ -509,17 +504,9 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
 
 /* Compact navigation and forms across merchant pages. */
 @media (width < 40rem) {
-  sv-store-shell sv-edit-header nav {
-    gap: 7px; min-height: 40px; font-size: 14px;
-  }
-  sv-store-shell sv-edit-header nav > a:first-child { width: 40px; height: 40px; }
-  sv-store-shell sv-edit-header nav > a { display: flex; align-items: center; min-height: 40px; }
-  sv-store-shell sv-edit-header nav > :is(span,svg) { display:none; }
-  sv-store-shell sv-edit-header > div { margin-top: 12px; }
+  sv-store-shell sv-edit-header .sv-back { height: 40px; font-size: 14px; }
   sv-store-shell sv-edit-header h1 { font-size: 23px; letter-spacing: -.035em; }
   sv-store-shell sv-edit-header > div > div:empty { display: none; }
-  sv-store-shell sv-page-header > div:has([sv-button]) { max-width: 100%; }
-  sv-store-shell sv-page-header [sv-button] { max-width: 100%; white-space: normal; line-height: 1.3; height: auto; padding-block: 9px; }
   sv-store-shell sv-card > .px-5, sv-store-shell sv-card > .p-5 { padding-inline: 16px; }
   sv-store-shell sv-card > div > .-mx-5 { margin-inline: -16px; padding-inline: 16px; }
   sv-store-shell sv-field, sv-store-shell .sv-label { min-width: 0; }
@@ -559,34 +546,26 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   }
   sv-store-shell #sv-main .sticky.bottom-0 { bottom: var(--dock-height); }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type ul,
-  sv-store-shell sv-stats-tabs nav,
-  sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs,
-  sv-theme-gallery-page [role="toolbar"][aria-label="Styl"], sv-campaigns-page [role="tablist"] {
+  sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] {
     display: flex; flex-wrap: wrap; gap: 4px; width: 100%; border: 0; overflow: visible;
   }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type { margin: 18px 0 0; padding: 0; border: 0; }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type li { flex: 1 1 auto; }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type a,
-  sv-store-shell sv-stats-tabs nav a,
-  sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs button,
-  sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] button, sv-campaigns-page [role="tablist"] button {
+  sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] button {
     display: flex; flex: 1 1 auto; align-items: center; justify-content: center;
     font-size: 13px; font-weight: 500; letter-spacing: -.015em; line-height: 1.2; text-align: center;
     margin: 0; min-height: 40px; height: auto; padding: 7px 9px; white-space: normal;
-    border: 0; border-radius: 11px; background: #eceff4; color: #464d58;
+    border: 0; border-radius: 10px; background: #eceff4; color: #464d58;
   }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type a[aria-current],
-  sv-store-shell sv-stats-tabs nav a.is-active,
-  sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs button[aria-selected="true"],
-  sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] button[aria-pressed="true"], sv-campaigns-page [role="tablist"] button[aria-selected="true"] {
+  sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] button[aria-pressed="true"] {
     background: #dfeaff; color: #204e9d !important; font-weight: 600;
   }
-  sv-store-shell sv-messages-page sv-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  sv-store-shell sv-messages-page sv-tabs button { padding-inline: 4px; }
   sv-store-shell sv-newsletter-page > .grid:has(> button.sv-card) {
     grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 16px;
   }
-  sv-store-shell sv-newsletter-page > .grid > button.sv-card { min-width: 0; padding: 12px 8px; border-radius: 13px; }
+  sv-store-shell sv-newsletter-page > .grid > button.sv-card { min-width: 0; padding: 12px 8px; border-radius: 12px; }
   sv-store-shell sv-newsletter-page button.sv-card p:first-child { font-size: clamp(11px,3vw,13px); overflow-wrap: anywhere; }
   sv-store-shell sv-newsletter-page button.sv-card p:last-child { font-size: 21px; }
   sv-store-shell sv-faq-manager sv-card [sv-button] { max-width: 100%; white-space: normal; height: auto; min-height: 44px; }
@@ -654,8 +633,6 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-discount-codes-page tbody td:nth-child(5)::before { content: 'Wykorzystano'; }
 }
 @media (width < 40rem) {
-  sv-store-shell sv-stats-tabs nav[aria-label] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
-  sv-store-shell sv-stats-tabs nav[aria-label] a { padding-inline: 5px; }
   sv-store-shell sv-faq-manager sv-card:first-of-type > div > div:first-child {
     display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center;
   }
@@ -686,4 +663,38 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
     sv-store-shell sv-dialog dialog[open] { translate: 0 100%; }
     sv-store-shell sv-dialog dialog[open]::backdrop { opacity: 0; }
   }
+}
+
+/* Phone page header: title on the left with compact actions on the same line, description below (as in native
+   commerce apps). Actions that do not fit next to the title move to their own line under it. */
+@media (width < 40rem) {
+  sv-store-shell sv-page-header { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 6px; }
+  sv-store-shell sv-page-header > div:first-child { display: contents; }
+  sv-store-shell sv-page-header h1 { order: 1; flex: 1 1 0%; min-width: 9rem; }
+  sv-store-shell sv-page-header > div:first-child > :not(h1) { order: 3; flex-basis: 100%; margin-top: 0; }
+  sv-store-shell sv-page-header > div:last-child { order: 2; margin-left: auto; flex-wrap: nowrap; gap: 8px; }
+  sv-store-shell sv-page-header :is([sv-button], [sv-button].h-9, sv-menu button) {
+    height: 36px; min-height: 36px; padding-inline: 14px; font-size: 13.5px; white-space: nowrap;
+  }
+  sv-store-shell sv-page-header [sv-button] svg { width: 16px; height: 16px; }
+}
+
+/* Report tabs on a phone: one underlined row that scrolls sideways, edge to edge, like the tabs on desktop. */
+@media (width < 40rem) {
+  sv-store-shell sv-stats-tabs nav { --edge: clamp(14px, 4vw, 32px); margin-inline: calc(var(--edge) * -1); padding-inline: calc(var(--edge) - 10px); gap: 0; scroll-padding-inline: var(--edge); }
+  sv-store-shell sv-stats-tabs nav a { display: flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 14px; }
+}
+@media (width < 40rem) {
+  sv-store-shell #sv-main header:has(sv-period-picker) button[sv-button][sv-button] { height: 36px; min-height: 36px; padding-inline: 14px; font-size: 13.5px; }
+}
+
+/* In-page tabs on a phone keep their desktop look (pills, or an underlined row) in one row that scrolls sideways,
+   instead of wrapping into a grid of grey tiles. */
+@media (width < 40rem) {
+  sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs, sv-store-shell sv-campaigns-page [role="tablist"] {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%;
+  }
+  sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs::-webkit-scrollbar, sv-store-shell sv-campaigns-page [role="tablist"]::-webkit-scrollbar { display: none; }
+  sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs button { flex: none; height: 36px; padding-inline: 14px; font-size: 13.5px; }
+  sv-store-shell sv-campaigns-page [role="tablist"] button { flex: none; min-height: 44px; }
 }

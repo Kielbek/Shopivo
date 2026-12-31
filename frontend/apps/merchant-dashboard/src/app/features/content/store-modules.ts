@@ -22,7 +22,7 @@ interface Module { name: string; path: string; icon: IconName; route: string; on
       <ul class="mt-3 grid gap-3 md:grid-cols-3">
         @for (m of modules(); track m.route) {
           <li>
-            <a class="group flex h-full items-start gap-3 rounded-[14px] border border-line bg-card p-4 transition-colors hover:border-line-strong hover:bg-hover"
+            <a class="group flex h-full items-start gap-3 rounded-[12] border border-line bg-card p-4 transition-colors hover:border-line-strong hover:bg-hover"
               [routerLink]="['/sklep', ctx.tenantId(), m.route]">
               <span class="flex size-9 shrink-0 items-center justify-center rounded-[10px]" [class]="m.on ? 'bg-primary-soft text-primary-strong' : 'bg-canvas text-ink-muted ring-1 ring-line'">
                 <svg [lucideIcon]="icons[m.icon]" [size]="17" /></span>
@@ -33,7 +33,7 @@ interface Module { name: string; path: string; icon: IconName; route: string; on
                     <span class="rounded-full px-2 py-0.5 text-[11px] font-medium" [class]="m.on ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ m.on ? 'Włączona' : 'Wyłączona' }}</span>
                   }
                 </span>
-                <span class="mt-0.5 block text-[12.5px] text-ink-muted">{{ m.path }} · {{ m.summary }}</span>
+                <span class="mt-0.5 block text-[13px] text-ink-muted">{{ m.path }} · {{ m.summary }}</span>
               </span>
               <svg class="mt-1 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" [lucideIcon]="icons.chevronRight" [size]="16" />
             </a>

@@ -289,7 +289,7 @@ export interface DonutSegment {
       </svg>
       <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
         <p class="text-[12px] text-ink-muted">{{ centerLabel() }}</p>
-        <p class="text-[17px] font-semibold tabular-nums text-ink">{{ total() > 0 ? centerValue() : '—' }}</p>
+        <p class="text-[18px] font-semibold tabular-nums text-ink">{{ total() > 0 ? centerValue() : '—' }}</p>
       </div>
     </div>
     @if (total() > 0) {

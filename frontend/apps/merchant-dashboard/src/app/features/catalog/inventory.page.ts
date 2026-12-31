@@ -106,13 +106,13 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
     <sv-dialog [heading]="'Zmiana stanu: ' + (adjusting()?.productName ?? '')" [open]="!!adjusting()" (closed)="adjusting.set(null)">
       @if (adjusting(); as r) {
         <form id="adjust-form" class="space-y-5 pb-1" (ngSubmit)="adjust()">
-          <div class="flex items-center gap-4 rounded-[14px] bg-canvas px-4 py-3">
+          <div class="flex items-center gap-4 rounded-[12] bg-canvas px-4 py-3">
             <div class="min-w-0 flex-1">
               <p class="truncate text-[13px] font-medium text-ink">{{ r.variantTitle || 'Wariant domyślny' }}</p>
               <p class="text-[12px] text-ink-muted">@if (r.reserved) {Zarezerwowane w zamówieniach: {{ r.reserved }} · }Dostępne do sprzedaży: {{ r.onHand - r.reserved }}</p>
             </div>
             <div class="text-right">
-              <p class="text-[11.5px] uppercase tracking-[0.05em] text-ink-muted">Na stanie</p>
+              <p class="text-[12px] text-ink-muted">Na stanie</p>
               <p class="text-[22px] font-semibold tabular-nums leading-7 text-ink">{{ r.onHand }}</p>
             </div>
           </div>
@@ -125,7 +125,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
                   [class]="mode() === m.id ? 'border-ink bg-canvas' : 'border-line hover:border-ink/30'">
                   <input type="radio" class="sr-only" name="mode" [value]="m.id" [checked]="mode() === m.id" (change)="setMode(m.id)" />
                   <span class="flex items-center gap-1.5 text-[13px] font-semibold text-ink"><svg [lucideIcon]="icons[m.icon]" [size]="15" />{{ m.label }}</span>
-                  <span class="text-[11.5px] leading-4 text-ink-muted">{{ m.hint }}</span>
+                  <span class="text-[12px] leading-4 text-ink-muted">{{ m.hint }}</span>
                 </label>
               }
             </div>
@@ -151,7 +151,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
               <legend class="mb-2 text-[13px] font-medium text-ink">Powód</legend>
               <div class="flex flex-wrap gap-1.5">
                 @for (o of reasonsFor(); track o) {
-                  <label class="cursor-pointer rounded-full border px-3 py-1.5 text-[12.5px] transition-colors"
+                  <label class="cursor-pointer rounded-full border px-3 py-1.5 text-[13px] transition-colors"
                     [class]="reason === o ? 'border-ink bg-ink text-card' : 'border-line text-ink-soft hover:border-ink/30'">
                     <input type="radio" class="sr-only" name="reason" [value]="o" [(ngModel)]="reason" />{{ reasons[o] }}</label>
                 }
@@ -163,7 +163,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
           <details class="group rounded-[12px] border border-line px-4 py-3" [open]="thresholdOpen">
             <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-[13px] text-ink">
               <span class="flex items-center gap-2"><svg [lucideIcon]="icons.bell" [size]="15" class="text-ink-muted" />Alert o niskim stanie</span>
-              <span class="text-[12.5px] text-ink-muted">przy {{ threshold }} szt. i mniej</span>
+              <span class="text-[13px] text-ink-muted">przy {{ threshold }} szt. i mniej</span>
             </summary>
             <div class="mt-3 flex items-center gap-3">
               <input id="adj-threshold" name="threshold" type="number" min="0" class="sv-input w-24" aria-label="Próg niskiego stanu" [(ngModel)]="threshold" />

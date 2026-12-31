@@ -17,7 +17,7 @@ import { StoreContext } from '../store/store-context';
   template: `
     <section [class.mt-7]="heading()" id="faktury" [attr.aria-labelledby]="heading() ? 'inv-h' : null">
       @if (heading()) {
-      <h2 id="inv-h" class="text-[14.5px] font-semibold text-ink">Faktury do zamówień — Fakturownia</h2>
+      <h2 id="inv-h" class="text-[15px] font-semibold text-ink">Faktury do zamówień — Fakturownia</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Faktury VAT wystawiają się same w Twoim koncie Fakturowni, gdy zamówienie zostanie opłacone,
         i trafiają do klienta e-mailem. Do każdego zamówienia najwyżej jedna faktura. KSeF obsługuje Fakturownia, jeśli masz go tam włączonego.</p>
       }

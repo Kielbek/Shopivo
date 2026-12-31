@@ -62,7 +62,7 @@ export function shortUrl(url: string): string {
       <section class="mt-6" aria-labelledby="keys-h">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="keys-h" class="text-[14.5px] font-semibold text-ink">Klucze API</h2>
+            <h2 id="keys-h" class="text-[15px] font-semibold text-ink">Klucze API</h2>
             <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Własny program, hurtownia lub system ERP odczytuje i zmienia dane sklepu przez API.
               Każdy klucz ma tylko wybrane uprawnienia i działa w imieniu osoby, która go utworzyła.</p>
           </div>
@@ -120,7 +120,7 @@ Authorization: Bearer shpk_…</pre>
       <section class="mt-10" aria-labelledby="hooks-h">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="hooks-h" class="text-[14.5px] font-semibold text-ink">Webhooki</h2>
+            <h2 id="hooks-h" class="text-[15px] font-semibold text-ink">Webhooki</h2>
             <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Po nowym, opłaconym, wysłanym lub anulowanym zamówieniu wyślemy na Twój serwer podpisane powiadomienie.
               Twój program nie musi co chwilę pytać sklepu o zmiany.</p>
           </div>
@@ -240,7 +240,7 @@ Authorization: Bearer shpk_…</pre>
               <label class="flex items-center gap-2 text-[13px] text-ink">
                 <input type="checkbox" class="sv-checkbox" [name]="'ev-' + e.type" [attr.data-event]="e.type"
                   [ngModel]="hookEvents().includes(e.type)" (ngModelChange)="toggleEvent(e.type, $event)" />{{ e.label }}
-                <span class="font-mono text-[11.5px] text-ink-muted">{{ e.type }}</span></label>
+                <span class="font-mono text-[12px] text-ink-muted">{{ e.type }}</span></label>
             }
           </div>
         </fieldset>
@@ -270,7 +270,7 @@ Authorization: Bearer shpk_…</pre>
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     <p class="flex items-center gap-1.5 text-ink"><span class="size-2 shrink-0 rounded-full" [class]="dot[d.status]" aria-hidden="true"></span>
-                      <span class="font-mono text-[12.5px]">{{ d.eventType }}</span> · <span data-delivery-status>{{ status[d.status] }}</span></p>
+                      <span class="font-mono text-[13px]">{{ d.eventType }}</span> · <span data-delivery-status>{{ status[d.status] }}</span></p>
                     <p class="text-[12px] text-ink-muted">{{ date(d.createdAt) }}{{ outcome(d) ? ' · ' + outcome(d) : '' }}{{ d.nextAttemptAt ? ' · następna próba ' + date(d.nextAttemptAt) : '' }}</p>
                     @if (d.lastError && d.lastStatus != null) {<p class="text-[12px] text-ink-muted">{{ d.lastError }}</p>}
                   </div>

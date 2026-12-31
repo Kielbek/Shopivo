@@ -64,7 +64,7 @@ interface Form {
                 <input class="sv-input mt-1.5" maxlength="200" [value]="f.shippingTime" (input)="set('shippingTime', $event)" placeholder="np. do 2 dni roboczych od zaksięgowania płatności" /></label>
               <div class="mt-2 flex flex-wrap gap-1.5">
                 @for (p of shippingPresets; track p) {
-                  <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft hover:border-primary hover:text-primary-strong" (click)="patch({ shippingTime: p })">{{ p }}</button>
+                  <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft hover:border-field-hover hover:text-ink" (click)="patch({ shippingTime: p })">{{ p }}</button>
                 }
               </div>
             </div>

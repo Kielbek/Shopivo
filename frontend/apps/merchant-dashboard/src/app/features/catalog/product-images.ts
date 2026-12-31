@@ -107,8 +107,7 @@ interface Tile { key: string; url: string; alt: string; saved: ProductImage | nu
           }
           @if (canWrite() && count() + uploading() < max) {
             <li>
-              <button type="button" class="flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[10px] border-2 border-dashed border-line-strong
-                text-[12px] text-ink-muted transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary-strong"
+              <button type="button" class="flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-[10px] border-2 border-dashed border-line-strong text-[12px] text-ink-muted transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary-strong"
                 (click)="picker.click()">
                 <svg [lucideIcon]="icons.plus" [size]="20" />Dodaj zdjęcie
               </button>
@@ -121,8 +120,7 @@ interface Tile { key: string; url: string; alt: string; saved: ProductImage | nu
     @if (fileDrag() && canWrite()) {
       <!-- The rest of the page blurs; the photos card itself becomes the drop target with a dashed frame. -->
       <div class="fixed inset-0 z-[-1] bg-ink/15 backdrop-blur-[3px]" aria-hidden="true" (dragover)="$event.preventDefault()" (drop)="overlayDrop($event)"></div>
-      <div class="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[var(--radius-card,14px)] border-2 border-dashed border-primary
-        bg-primary-soft/90 text-center" [class.!bg-primary-soft]="overCard()"
+      <div class="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[var(--radius-card)] border-2 border-dashed border-primary bg-primary-soft/90 text-center" [class.!bg-primary-soft]="overCard()"
         (dragenter)="overCard.set(true)" (dragleave)="overCard.set(false)" (dragover)="$event.preventDefault()" (drop)="overlayDrop($event)">
         <span class="pointer-events-none flex size-12 items-center justify-center rounded-full bg-card text-primary shadow-sm"
           [class.scale-110]="overCard()"><svg [lucideIcon]="icons.upload" [size]="22" /></span>

@@ -16,7 +16,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mt-7" aria-labelledby="fgf-h">
-      <h2 id="fgf-h" class="text-[14.5px] font-semibold text-ink">Zamówienia w panelu Furgonetki (integracja „Własne”)</h2>
+      <h2 id="fgf-h" class="text-[15px] font-semibold text-ink">Zamówienia w panelu Furgonetki (integracja „Własne”)</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Furgonetka sama pobiera zamówienia do wysłania (opłacone i za pobraniem) do zakładki <b>Sprzedaż</b>.
         Gdy wygenerujesz tam etykietę, numer przesyłki wraca do zamówienia w sklepie.</p>
 
@@ -39,14 +39,14 @@ import { LucideDynamicIcon } from '@lucide/angular';
               <div>
                 <dt class="font-semibold text-ink">Adres sklepu</dt>
                 <dd class="mt-1 flex flex-wrap items-center gap-2">
-                  <code class="min-w-0 flex-1 break-all rounded-[8px] bg-canvas px-3 py-2 text-[12.5px] text-ink">{{ s.url }}</code>
+                  <code class="min-w-0 flex-1 break-all rounded-[8px] bg-canvas px-3 py-2 text-[13px] text-ink">{{ s.url }}</code>
                   <button sv-button variant="secondary" size="sm" type="button" (click)="copy(s.url, 'adres')">@if (copied() === 'adres') {<svg [lucideIcon]="icons.check" [size]="14" />Skopiowano} @else {<svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj}</button>
                 </dd>
               </div>
               <div>
                 <dt class="font-semibold text-ink">Token</dt>
                 <dd class="mt-1 flex flex-wrap items-center gap-2">
-                  <code class="min-w-0 flex-1 break-all rounded-[8px] bg-canvas px-3 py-2 text-[12.5px] text-ink">{{ shown() ? s.token : '••••••••••••••••••••••••' }}</code>
+                  <code class="min-w-0 flex-1 break-all rounded-[8px] bg-canvas px-3 py-2 text-[13px] text-ink">{{ shown() ? s.token : '••••••••••••••••••••••••' }}</code>
                   <button sv-button variant="ghost" size="sm" type="button" (click)="shown.set(!shown())">{{ shown() ? 'Ukryj' : 'Pokaż' }}</button>
                   <button sv-button variant="secondary" size="sm" type="button" (click)="copy(s.token ?? '', 'token')">@if (copied() === 'token') {<svg [lucideIcon]="icons.check" [size]="14" />Skopiowano} @else {<svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj}</button>
                 </dd>
@@ -65,7 +65,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
               <p class="mt-2">Furgonetka musi mieć dostęp do adresu przez internet. Adres <code>localhost</code> działa tylko na Twoim komputerze, więc do testów lokalnych potrzebny jest publiczny adres API (np. tunel).</p>
             </details>
 
-            <p class="mt-4 rounded-[10px] bg-canvas px-3 py-2.5 text-[12.5px] text-ink-soft" role="status">
+            <p class="mt-4 rounded-[10px] bg-canvas px-3 py-2.5 text-[13px] text-ink-soft" role="status">
               @if (s.lastPullAt) {
                 Ostatnie pobranie przez Furgonetkę: {{ s.lastPullAt | svDate: 'datetime' }} (zamówień: {{ s.lastPullCount ?? 0 }})
               } @else {

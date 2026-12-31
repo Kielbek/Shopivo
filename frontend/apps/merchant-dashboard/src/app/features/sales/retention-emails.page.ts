@@ -131,7 +131,7 @@ export function sameSettings(a: RetentionInput, b: RetentionInput): boolean {
           }
         </section>
 
-        <div class="sv-card p-4 text-[13px] leading-relaxed text-ink-soft">
+        <div class="sv-card p-5 text-[13px] leading-relaxed text-ink-soft">
           <p class="flex items-center gap-2 font-medium text-ink"><svg [lucideIcon]="icons.shieldCheck" [size]="15" />Kto dostaje te wiadomości</p>
           <p class="mt-1.5">Tylko osoby ze zgodą na informacje handlowe: potwierdzony zapis na newsletter albo zgoda zaznaczona przy zamówieniu, której nie wycofały.
             Każda wiadomość ma link „Wypisz się”. Kody nie pojawiają się na liście rabatów — w statystykach marketingu są zebrane w jednym wierszu.</p>

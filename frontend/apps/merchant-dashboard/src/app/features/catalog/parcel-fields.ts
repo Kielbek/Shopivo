@@ -41,7 +41,7 @@ export function toDisplay(value: number | null, divisor: number): string {
             @if (p.id === suggested()) {<span class="absolute -top-2 right-2 rounded-full bg-night px-1.5 text-[10px] font-medium leading-4 text-neon">typowa</span>}
             <span class="block truncate text-[13px] font-medium text-ink">{{ p.label }}</span>
             <span class="mt-1 block text-[12px] font-medium leading-4 tabular-nums text-ink-soft">do {{ kg(p.weightGrams) }} kg</span>
-            <span class="block whitespace-nowrap text-[11.5px] leading-4 tabular-nums text-ink-muted">{{ cm(p.lengthMm) }}×{{ cm(p.widthMm) }}×{{ cm(p.heightMm) }} cm</span>
+            <span class="block whitespace-nowrap text-[12px] leading-4 tabular-nums text-ink-muted">{{ cm(p.lengthMm) }}×{{ cm(p.widthMm) }}×{{ cm(p.heightMm) }} cm</span>
           </button>
         }
       </div>

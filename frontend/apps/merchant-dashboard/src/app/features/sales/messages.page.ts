@@ -32,7 +32,7 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustrat
     <sv-page-header title="Wiadomości" description="Pytania klientów z formularza kontaktowego w sklepie. Odpowiedź trafia do klienta e-mailem." />
     <sv-section-tabs section="klienci" />
 
-    <div class="mt-5 grid min-h-[560px] overflow-hidden rounded-[16px] border border-line bg-card lg:grid-cols-[380px_minmax(0,1fr)]">
+    <div class="mt-5 grid min-h-[560px] overflow-hidden rounded-[var(--radius-card)] border border-line bg-card lg:grid-cols-[380px_minmax(0,1fr)]">
       <!-- List -->
       <section class="flex min-w-0 flex-col border-line lg:border-r" [class.hidden]="!!messageId()" [class.lg:flex]="true" aria-label="Lista wiadomości">
         <div class="space-y-3 border-b border-line p-4">
@@ -64,10 +64,10 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustrat
                   <span class="min-w-0 flex-1">
                     <span class="flex items-baseline gap-2">
                       <span class="min-w-0 flex-1 truncate text-[13.5px]" [class.font-semibold]="!m.readAt" [class.text-ink]="true">{{ m.name }}</span>
-                      <span class="shrink-0 text-[11.5px] text-ink-muted"><time [attr.datetime]="m.createdAt" [title]="m.createdAt | svDate">{{ m.createdAt | svDate: 'relative' }}</time></span>
+                      <span class="shrink-0 text-[12px] text-ink-muted"><time [attr.datetime]="m.createdAt" [title]="m.createdAt | svDate">{{ m.createdAt | svDate: 'relative' }}</time></span>
                     </span>
                     <span class="block truncate text-[13px]" [class]="m.readAt ? 'text-ink-soft' : 'font-medium text-ink'">{{ m.subject || 'Bez tematu' }}</span>
-                    <span class="mt-0.5 line-clamp-2 text-[12.5px] leading-5 text-ink-muted">{{ m.preview }}</span>
+                    <span class="mt-0.5 line-clamp-2 text-[13px] leading-5 text-ink-muted">{{ m.preview }}</span>
                     @if (m.repliedAt || m.archivedAt) {
                       <span class="mt-1.5 flex gap-1.5">
                         @if (m.repliedAt) {<sv-badge tone="success">Odpowiedziano</sv-badge>}
@@ -110,8 +110,8 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustrat
             <a class="-ml-1 rounded-[8px] p-1.5 text-ink-soft hover:bg-hover hover:text-ink lg:hidden" [routerLink]="['/sklep', ctx.tenantId(), 'wiadomosci']" [queryParams]="keep()" aria-label="Wszystkie wiadomości">
               <svg [lucideIcon]="icons.chevronLeft" [size]="18" /></a>
             <div class="min-w-0 flex-1">
-              <h2 class="text-[16px] font-semibold text-ink">{{ m.subject || 'Bez tematu' }}</h2>
-              <p class="mt-0.5 text-[12.5px] text-ink-muted">Otrzymano {{ m.createdAt | svDate }}</p>
+              <h2 class="text-[15px] font-semibold text-ink">{{ m.subject || 'Bez tematu' }}</h2>
+              <p class="mt-0.5 text-[13px] text-ink-muted">Otrzymano {{ m.createdAt | svDate }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
               @if (canWrite) {
@@ -141,13 +141,13 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustrat
 
             <article class="max-w-[640px]">
               <p class="mb-1.5 text-[12px] text-ink-muted">{{ m.name }} · {{ m.createdAt | svDate }}</p>
-              <div class="whitespace-pre-line break-words rounded-[14px] rounded-tl-[4px] border border-line bg-card px-4 py-3 text-[13.5px] leading-6 text-ink">{{ m.message }}</div>
+              <div class="whitespace-pre-line break-words rounded-[12] rounded-tl-[4px] border border-line bg-card px-4 py-3 text-[13.5px] leading-6 text-ink">{{ m.message }}</div>
             </article>
 
             @for (r of m.replies; track r.id) {
               <article class="ml-auto max-w-[640px]">
                 <p class="mb-1.5 text-right text-[12px] text-ink-muted">{{ r.sentByName || 'Sklep' }} · {{ r.createdAt | svDate }} · wysłano e-mailem</p>
-                <div class="whitespace-pre-line break-words rounded-[14px] rounded-tr-[4px] bg-primary-soft px-4 py-3 text-[13.5px] leading-6 text-ink">{{ r.body }}</div>
+                <div class="whitespace-pre-line break-words rounded-[12] rounded-tr-[4px] bg-primary-soft px-4 py-3 text-[13.5px] leading-6 text-ink">{{ r.body }}</div>
               </article>
             }
           </div>

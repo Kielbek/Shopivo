@@ -32,7 +32,7 @@ const PNG_SIZE = 512;
           </span>
           <div class="flex min-w-0 flex-1 items-center gap-2 rounded-t-lg bg-card px-3 py-2 text-xs">
             @if (icon(); as f) {
-              <img [src]="f.src" alt="" class="size-4 shrink-0 rounded-[3px] object-contain" />
+              <img [src]="f.src" alt="" class="size-4 shrink-0 rounded-[4] object-contain" />
             } @else {
               <svg [lucideIcon]="icons.domains" [size]="16" class="shrink-0 text-ink-soft" />
             }
@@ -46,7 +46,7 @@ const PNG_SIZE = 512;
       @if (canEdit) {
         <p class="text-[13px] text-ink-soft">Wybierz kwadratowy plik SVG, PNG lub JPEG. Zalecany rozmiar to 512 × 512 px.</p>
         @if (notSquare()) {
-          <p class="mt-1 text-[12.5px] text-warning-ink">Ten obraz nie jest kwadratowy — przeglądarka go zwęzi lub przytnie.</p>
+          <p class="mt-1 text-[13px] text-warning-ink">Ten obraz nie jest kwadratowy — przeglądarka go zwęzi lub przytnie.</p>
         }
         <div class="relative mt-3 flex flex-wrap gap-2">
           <button sv-button size="sm" type="button" [disabled]="busy()" (click)="makerOpen.set(true)">Utwórz ikonę</button>
@@ -82,7 +82,7 @@ const PNG_SIZE = 512;
           }
         </div>
         @if (preview(); as p) {
-          <div class="flex items-end gap-5 rounded-[14px] bg-canvas px-4 py-3" aria-label="Podgląd">
+          <div class="flex items-end gap-5 rounded-[12] bg-canvas px-4 py-3" aria-label="Podgląd">
             @for (s of [16, 32, 64]; track s) {
               <figure class="grid justify-items-center gap-1">
                 <img [src]="p" alt="" [style.width.px]="s" [style.height.px]="s" class="object-contain" />

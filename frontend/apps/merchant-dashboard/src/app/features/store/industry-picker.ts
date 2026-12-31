@@ -51,14 +51,14 @@ export function industryArtId(id: StoreIndustry): string {
       <input type="search" class="sv-input !bg-card pl-9" placeholder="Szukaj branży, np. buty, kosmetyki…" aria-label="Szukaj branży"
         [value]="query()" (input)="query.set($any($event.target).value)" />
     </div>
-    <div class="mt-3 flex min-h-8 flex-wrap items-center gap-1.5 text-[12.5px]" aria-live="polite">
+    <div class="mt-3 flex min-h-8 flex-wrap items-center gap-1.5 text-[13px]" aria-live="polite">
       @if (value().length) {
         <span class="text-ink-muted">Wybrane:</span>
         @for (id of value(); track id; let first = $first) {
           <span class="inline-flex items-center gap-1 rounded-full py-1 pl-2.5 pr-1" [class]="first ? 'bg-ink text-card' : 'bg-canvas text-ink'">
             {{ name(id) }}@if (first) {<span class="text-white/60">· główna</span>}
             @if (!first) {
-              <button type="button" class="rounded-full px-1.5 text-[11.5px] text-ink-muted hover:bg-black/5 hover:text-ink" (click)="makePrimary(id)"
+              <button type="button" class="rounded-full px-1.5 text-[12px] text-ink-muted hover:bg-black/5 hover:text-ink" (click)="makePrimary(id)"
                 [attr.aria-label]="'Ustaw ' + name(id) + ' jako główną'">ustaw główną</button>
             }
             <button type="button" class="flex size-5 items-center justify-center rounded-full hover:bg-black/10" [attr.aria-label]="'Usuń ' + name(id)" (click)="toggle(id)">
@@ -73,8 +73,7 @@ export function industryArtId(id: StoreIndustry): string {
     <div role="group" [class.shortlist]="onboarding()" [attr.aria-label]="label()" class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3" [class.lg:grid-cols-4]="wide()">
       @for (i of filtered(); track i.id) {
         <button type="button" role="checkbox" [attr.aria-checked]="isOn(i.id)" [tabIndex]="tabIndexOf(i.id)"
-          class="group relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border text-left transition-[border-color,box-shadow]
-            focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="group relative flex min-w-0 flex-col overflow-hidden rounded-[12] border text-left transition-[border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           [class]="isOn(i.id) ? 'border-ink shadow-[0_0_0_1px_var(--color-ink)]' : 'border-line bg-card hover:border-line-strong'"
           (click)="toggle(i.id)" (keydown)="key($event, i.id)">
           <span class="art" aria-hidden="true" [style.background-position]="photoPosition(i.id)"></span>

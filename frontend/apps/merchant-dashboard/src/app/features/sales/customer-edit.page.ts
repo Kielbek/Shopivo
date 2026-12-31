@@ -52,9 +52,9 @@ const EMPTY: Form = {
         <div class="min-w-0 space-y-5">
           @if (current(); as c) {
             <section class="sv-card grid grid-cols-3 divide-x divide-line p-0" aria-label="Podsumowanie">
-              <div class="px-5 py-4"><p class="text-[12.5px] text-ink-muted">Wydana kwota</p><p class="mt-1 text-[18px] font-semibold tabular-nums text-ink">{{ c.totalSpentMinor | svMoney }}</p></div>
-              <div class="px-5 py-4"><p class="text-[12.5px] text-ink-muted">Zamówienia</p><p class="mt-1 text-[18px] font-semibold tabular-nums text-ink">{{ c.ordersCount }}</p></div>
-              <div class="px-5 py-4"><p class="text-[12.5px] text-ink-muted">Ostatnie zamówienie</p>
+              <div class="px-5 py-4"><p class="text-[13px] text-ink-muted">Wydana kwota</p><p class="mt-1 text-[18px] font-semibold tabular-nums text-ink">{{ c.totalSpentMinor | svMoney }}</p></div>
+              <div class="px-5 py-4"><p class="text-[13px] text-ink-muted">Zamówienia</p><p class="mt-1 text-[18px] font-semibold tabular-nums text-ink">{{ c.ordersCount }}</p></div>
+              <div class="px-5 py-4"><p class="text-[13px] text-ink-muted">Ostatnie zamówienie</p>
                 <p class="mt-1 text-[15px] font-medium text-ink">@if (c.lastOrderAt) {<time [attr.datetime]="c.lastOrderAt" [title]="c.lastOrderAt | svDate">{{ c.lastOrderAt | svDate: 'relative' }}</time>} @else {—}</p></div>
             </section>
             <nav class="-mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]" aria-label="Powiązane">
@@ -65,7 +65,7 @@ const EMPTY: Form = {
           }
 
           <section aria-labelledby="c-overview">
-            <h2 id="c-overview" class="mb-2.5 text-[14.5px] font-semibold text-ink">Przegląd klienta</h2>
+            <h2 id="c-overview" class="mb-2.5 text-[15px] font-semibold text-ink">Przegląd klienta</h2>
             <div class="sv-card overflow-hidden p-0">
               <div class="grid gap-4 p-5 md:grid-cols-2">
                 <sv-field label="Imię" for="c-first"><input id="c-first" name="firstName" class="sv-input" maxlength="100" autocomplete="off" [(ngModel)]="form.firstName" [disabled]="!canWrite" /></sv-field>
@@ -83,7 +83,7 @@ const EMPTY: Form = {
                   Klient wyraził zgodę na otrzymywanie e-maili marketingowych.
                 </label>
               </div>
-              <p class="border-t border-line bg-canvas px-5 py-3 text-[12.5px] text-ink-soft">
+              <p class="border-t border-line bg-canvas px-5 py-3 text-[13px] text-ink-soft">
                 @if (current()?.acceptsMarketing && current()!.marketingConsentAt) {
                   Zgoda z {{ current()!.marketingConsentAt | svDate: 'date' }}@if (current()!.marketingConsentSource; as src) { ({{ sourceLabels[src] }})}.
                   Odznaczenie pola wycofa zgodę.
@@ -95,7 +95,7 @@ const EMPTY: Form = {
           </section>
 
           <section aria-labelledby="c-address">
-            <h2 id="c-address" class="text-[14.5px] font-semibold text-ink">Adres domyślny</h2>
+            <h2 id="c-address" class="text-[15px] font-semibold text-ink">Adres domyślny</h2>
             <p class="mb-2.5 mt-0.5 text-[13px] text-ink-soft">Główny adres tego klienta. Przy pierwszym zamówieniu uzupełniamy go adresem dostawy.</p>
             @if (form.hasAddress) {
               <div class="sv-card grid gap-4 p-5 md:grid-cols-2">
@@ -123,7 +123,7 @@ const EMPTY: Form = {
 
           @if (current()) {
             <section aria-labelledby="c-orders">
-              <h2 id="c-orders" class="mb-2.5 text-[14.5px] font-semibold text-ink">Zamówienia</h2>
+              <h2 id="c-orders" class="mb-2.5 text-[15px] font-semibold text-ink">Zamówienia</h2>
               <div class="sv-card p-0">
                 @if (orders.isLoading() && !orders.value()) {<sv-loading variant="table" [rows]="3" />}
                 @else {
@@ -146,7 +146,7 @@ const EMPTY: Form = {
             </section>
 
             <section aria-labelledby="c-activity">
-              <h2 id="c-activity" class="mb-2.5 text-[14.5px] font-semibold text-ink">Aktywność</h2>
+              <h2 id="c-activity" class="mb-2.5 text-[15px] font-semibold text-ink">Aktywność</h2>
               <div class="sv-card px-5 py-4">
                 @if ((orders.isLoading() && !orders.value()) || (messages.isLoading() && !messages.value())) {<sv-loading [rows]="3" />}
                 @else {
@@ -172,13 +172,13 @@ const EMPTY: Form = {
         <aside class="space-y-5">
           <section class="sv-card p-5" aria-labelledby="c-notes">
             <h2 id="c-notes" class="text-[14px] font-semibold text-ink">Notatki</h2>
-            <p class="mt-0.5 text-[12.5px] text-ink-muted">Prywatne — widzi je tylko Twój zespół.</p>
+            <p class="mt-0.5 text-[13px] text-ink-muted">Prywatne — widzi je tylko Twój zespół.</p>
             <textarea name="note" class="sv-input mt-3 min-h-24 py-2.5" maxlength="2000" aria-labelledby="c-notes" [(ngModel)]="form.note" [disabled]="!canWrite"></textarea>
           </section>
 
           <section class="sv-card p-5" aria-labelledby="c-tags">
             <h2 id="c-tags" class="text-[14px] font-semibold text-ink">Tagi</h2>
-            <p class="mt-0.5 text-[12.5px] text-ink-muted">Np. VIP, hurt — do wyszukiwania i filtrowania.</p>
+            <p class="mt-0.5 text-[13px] text-ink-muted">Np. VIP, hurt — do wyszukiwania i filtrowania.</p>
             @if (form.tags.length) {
               <ul class="mt-3 flex flex-wrap gap-1.5">
                 @for (t of form.tags; track t) {
@@ -201,7 +201,7 @@ const EMPTY: Form = {
           @if (current() && canWrite) {
             <section class="sv-card p-5" aria-labelledby="c-privacy">
               <h2 id="c-privacy" class="flex items-center gap-2 text-[14px] font-semibold text-ink"><svg [lucideIcon]="icons.shield" [size]="15" class="text-ink-muted" />Dane osobowe (RODO)</h2>
-              <p class="mt-0.5 text-[12.5px] text-ink-muted">Gdy klient poprosi o kopię swoich danych albo o ich usunięcie.</p>
+              <p class="mt-0.5 text-[13px] text-ink-muted">Gdy klient poprosi o kopię swoich danych albo o ich usunięcie.</p>
               <div class="mt-3 flex flex-col gap-2">
                 <button sv-button variant="secondary" type="button" class="w-full" [loading]="exporting()" (click)="exportData()">
                   <svg [lucideIcon]="icons.download" [size]="15" />Pobierz dane klienta</button>

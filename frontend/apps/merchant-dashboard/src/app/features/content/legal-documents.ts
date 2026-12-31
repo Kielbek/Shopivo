@@ -28,7 +28,7 @@ import { StoreContext } from '../store/store-context';
               text="Sklep internetowy w Polsce musi mieć regulamin i politykę prywatności (prawa konsumenta, RODO). Wzory wypełniamy Twoimi danymi — przeczytaj je i dostosuj, najlepiej z prawnikiem. Każda opublikowana wersja jest zapisywana, a zamówienie pamięta, którą wersję zaakceptował klient." /></h2>
           <p class="mt-0.5 text-[13px] text-ink-soft">Regulamin i polityka prywatności są wymagane, aby opublikować sklep.</p>
         </div>
-        @if (docs().length) {<span class="text-[12.5px] text-ink-muted tabular-nums">Gotowe: {{ ready() }} z {{ docs().length }}</span>}
+        @if (docs().length) {<span class="text-[13px] text-ink-muted tabular-nums">Gotowe: {{ ready() }} z {{ docs().length }}</span>}
       </div>
       <div class="sv-card mt-3 overflow-hidden">
       @if (legal.isLoading() && !legal.hasValue()) {
@@ -45,9 +45,9 @@ import { StoreContext } from '../store/store-context';
                   @if (l.entry) {
                     <a [routerLink]="[l.entry.id]" class="text-[13.5px] font-medium text-ink after:absolute after:inset-0">{{ l.title }}</a>
                   } @else {<span class="text-[13.5px] font-medium text-ink">{{ l.title }}</span>}
-                  @if (l.requiredForPublish) {<span class="text-[11.5px] text-ink-muted">wymagany</span>}
+                  @if (l.requiredForPublish) {<span class="text-[12px] text-ink-muted">wymagany</span>}
                 </p>
-                <p class="mt-0.5 truncate text-[12.5px] text-ink-muted">
+                <p class="mt-0.5 truncate text-[13px] text-ink-muted">
                   @if (!l.entry) {Wzór uzupełnimy danymi Twojej firmy}
                   @else {{{ l.entry.path }}}
                 </p>
@@ -55,9 +55,9 @@ import { StoreContext } from '../store/store-context';
               @if (!l.entry) {
                 @if (canWrite) {
                   <button sv-button variant="secondary" size="sm" class="relative z-[1]" [loading]="creating() === l.key" (click)="create(l.key)">Utwórz ze wzoru</button>
-                } @else {<span class="text-[12.5px] text-ink-muted">Nie utworzono</span>}
+                } @else {<span class="text-[13px] text-ink-muted">Nie utworzono</span>}
               } @else {
-                <span class="flex items-center gap-2 whitespace-nowrap text-[12.5px] text-ink-soft">
+                <span class="flex items-center gap-2 whitespace-nowrap text-[13px] text-ink-soft">
                   <span class="lg-dot" [style.background]="dot(l)"></span>{{ state(l) }}
                 </span>
                 <svg [lucideIcon]="icons.chevronRight" [size]="16" class="text-ink-muted" aria-hidden="true" />

@@ -27,7 +27,7 @@ import { firstValueFrom } from 'rxjs';
             <h3 class="text-[14px] font-semibold text-ink">Zdjęcie profilu</h3>
             <p class="mt-0.5 text-[13px] text-ink-soft">{{ sourceText() }}</p>
             <p class="mt-1 text-[12px] text-ink-muted">JPEG lub PNG, do 10 MB. Możesz też przeciągnąć plik na tę kartę.</p>
-            @if (photoError(); as e) {<p class="mt-1.5 text-[12.5px] text-danger-ink" role="alert">{{ e }}</p>}
+            @if (photoError(); as e) {<p class="mt-1.5 text-[13px] text-danger-ink" role="alert">{{ e }}</p>}
             <div class="mt-3 flex flex-wrap gap-2">
               <input #photoInput type="file" accept="image/jpeg,image/png" class="hidden" (change)="pickPhoto(photoInput)" />
               <button sv-button type="button" variant="secondary" size="sm" [loading]="photoBusy() && !cropFile()" (click)="photoInput.click()">
@@ -60,7 +60,7 @@ import { firstValueFrom } from 'rxjs';
         <div class="flex items-center gap-3 rounded-[12px] border border-line px-4 py-3">
           <svg [lucideIcon]="icons.mail" [size]="17" class="shrink-0 text-ink-soft" />
           <span class="min-w-0 flex-1 truncate text-[13.5px] text-ink">{{ session.user()?.email }}</span>
-          <span class="inline-flex shrink-0 items-center gap-1 text-[12.5px] text-ink-soft"><svg [lucideIcon]="icons.check" [size]="13" />Potwierdzony</span>
+          <span class="inline-flex shrink-0 items-center gap-1 text-[13px] text-ink-soft"><svg [lucideIcon]="icons.check" [size]="13" />Potwierdzony</span>
         </div>
       </sv-acc-card>
     </sv-acc-page>

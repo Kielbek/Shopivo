@@ -123,7 +123,7 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
             <ul class="mt-2 grid gap-2 sm:grid-cols-2">
               @for (e of examples; track e.title) {
                 <li><button type="button" class="example" (click)="openExample(e.form())">
-                  <span class="block font-medium text-ink">{{ e.title }}</span><span class="block text-[12.5px] text-ink-muted">{{ e.text }}</span></button></li>
+                  <span class="block font-medium text-ink">{{ e.title }}</span><span class="block text-[13px] text-ink-muted">{{ e.text }}</span></button></li>
               }
             </ul>
           </div>
@@ -141,7 +141,7 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
                   @if (!r.enabled) { · wyłączona}
                 </p>
               </div>
-              <label class="relative z-[1] flex shrink-0 items-center gap-2 text-[12.5px] text-ink-soft">
+              <label class="relative z-[1] flex shrink-0 items-center gap-2 text-[13px] text-ink-soft">
                 <input type="checkbox" role="switch" class="sv-switch" [checked]="r.enabled" [disabled]="!canWrite || toggling() === r.id"
                   [attr.aria-label]="(r.enabled ? 'Wyłącz regułę ' : 'Włącz regułę ') + r.name" (change)="toggle(r, $any($event.target).checked)" />
                 <span class="hidden sm:inline">{{ r.enabled ? 'Włączona' : 'Wyłączona' }}</span>
@@ -235,7 +235,7 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
                   </li>
                 }
               </ul>
-              @if (hasNotify(f)) {<p class="mt-2 text-[12.5px] text-ink-muted">E-mail dostają osoby z zespołu, które mają dostęp do zamówień.</p>}
+              @if (hasNotify(f)) {<p class="mt-2 text-[13px] text-ink-muted">E-mail dostają osoby z zespołu, które mają dostęp do zamówień.</p>}
             </section>
           </fieldset>
 
@@ -277,7 +277,7 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
     .stage h3 { font-size: 14px; font-weight: 600; color: var(--color-ink); }
     .stage h3 span {
       position: absolute; left: 0; display: grid; place-items: center; width: 34px; height: 34px;
-      border-radius: 11px; color: #2456aa; background: #eaf1ff;
+      border-radius: 10px; color: #2456aa; background: #eaf1ff;
     }
     #if-h span { color: #965409; background: #fff3df; }
     #then-h span { color: #147361; background: #e3f6ef; }
@@ -286,7 +286,7 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
     .row {
       display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
       align-items: start; gap: 8px; padding: 10px; border: 1px solid var(--color-line);
-      background: var(--color-hover); border-radius: 14px;
+      background: var(--color-hover); border-radius: 12px;
     }
     .row > * { min-width: 0; }
     .row > span { align-self: center; }

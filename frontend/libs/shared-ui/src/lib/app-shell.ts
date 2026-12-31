@@ -88,7 +88,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
         </aside>
       }
 
-      <div #panel [attr.inert]="!isDesktop() && drawerOpen() ? '' : null" [class.sv-workspace]="sidebarOnly()" class="flex min-w-0 flex-1 flex-col bg-card lg:my-2.5 lg:mr-2.5 lg:overflow-y-auto lg:rounded-[18px]">
+      <div #panel [attr.inert]="!isDesktop() && drawerOpen() ? '' : null" [class.sv-workspace]="sidebarOnly()" class="flex min-w-0 flex-1 flex-col bg-card lg:my-2.5 lg:mr-2.5 lg:overflow-y-auto lg:rounded-[var(--radius-card)]">
         @if (mobileLinks(); as links) {
           <nav class="merchant-dock lg:hidden" aria-label="Skróty panelu">
             @for (it of links; track it.link) {
@@ -192,7 +192,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
           (focus)="searchFocused.set(true)" (keydown)="onSearchKey($event)" (blur)="closeSearchSoon()" role="combobox" aria-autocomplete="list"
           [attr.aria-expanded]="showResults()" [attr.aria-controls]="showResults() ? 'sv-nav-results' : null"
           [attr.aria-activedescendant]="showResults() && results()[activeIndex()] ? 'sv-nav-result-' + activeIndex() : null" />
-        <kbd class="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded-[5px] border border-nav-line px-1.5 text-[10px] font-medium text-nav-muted sm:block">/</kbd>
+        <kbd class="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded-[6] border border-nav-line px-1.5 text-[10px] font-medium text-nav-muted sm:block">/</kbd>
         @if (showResults()) {
           <ul id="sv-nav-results" role="listbox" class="absolute left-3 top-11 z-40 max-h-[min(26rem,calc(100dvh-8rem))] w-[min(28rem,calc(100vw-1.5rem))] overflow-auto rounded-[12px] border border-line bg-card p-1.5 text-ink shadow-[var(--shadow-pop)]">
             @for (r of results(); track $index; let i = $index) {
@@ -203,7 +203,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
                   <svg [lucideIcon]="icons[r.icon]" [size]="16" class="shrink-0 text-ink-muted" />
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-ink">{{ r.label }}</span>
-                    @if (r.detail) {<span class="block truncate text-[11.5px] text-ink-muted">{{ r.detail }}</span>}
+                    @if (r.detail) {<span class="block truncate text-[12px] text-ink-muted">{{ r.detail }}</span>}
                   </span>
                   @if (r.section) {<span class="shrink-0 text-[11px] text-ink-muted">{{ r.section }}</span>}
                 </button>
@@ -216,7 +216,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
                 <button type="button" class="sv-link" (mousedown)="$event.preventDefault()" (click)="retrySearch()">Ponów</button>
               </li>
             }
-            @if (searching() && results().length) {<li class="px-3 py-2 text-[11.5px] text-ink-muted" aria-live="polite">Szukam w zamówieniach, klientach i produktach…</li>}
+            @if (searching() && results().length) {<li class="px-3 py-2 text-[12px] text-ink-muted" aria-live="polite">Szukam w zamówieniach, klientach i produktach…</li>}
           </ul>
         }
       </div>
@@ -230,7 +230,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
           @for (section of visibleSections(); track $index) {
             <div [class.max-lg:hidden]="hasSubnav()">
             @if (section.title) {
-              <p class="mb-1 mt-5 px-3 text-[11.5px] font-medium uppercase tracking-[0.06em] text-nav-muted" [class.lg:hidden]="rail()">{{ section.title }}</p>
+              <p class="mb-1 mt-5 px-3 text-[12px] font-medium text-nav-muted" [class.lg:hidden]="rail()">{{ section.title }}</p>
               @if (rail()) {<div class="mx-2 my-3 hidden h-px bg-nav-line lg:block" aria-hidden="true"></div>}
             }
             <ul class="space-y-0.5">

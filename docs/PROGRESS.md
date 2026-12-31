@@ -80,6 +80,66 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+
+
+
+
+
+
+
+## Jedna skala tekstu i odstępów w kartach (31.12.2026)
+
+- Rozmiary tekstu bez połówek: 12,5 → 13 px (263 miejsca), 11,5 → 12, 14,5 → 14 (nagłówki 15), 10,5 → 11, 9,5 → 10, 15,5 → 15, 17 → 18, 23/25 → 24, 26 → 28. Skala w panelu: 10, 11, 12, 13, 13,5 (przyciski i pola), 14, 15, 18, 20, 22, 24, 28 px. Także w stylach CSS komponentów.
+- Nagłówki kart: 15 px półgrube wszędzie, także nagłówek `sv-section` (było 14,5) i pojedyncze nagłówki 13,5 / 16 px.
+- Bez WIELKICH LITER: nagłówki kart w zamówieniu („Klient”, „Adres dostawy”, „Faktura”, „Pliki do pobrania”) mają ten sam styl co „Realizacja”. Etykiety grup (menu boczne, kategorie integracji, FAQ, kalendarz okazji, przegląd itd.) są pisane zwykłymi literami, 12 px, bez rozstrzelenia.
+- Odstęp wewnątrz kart: 20 px (`p-4` i `p-6` na `sv-card` → `p-5`).
+- Bez zmian: wydruk i podgląd karty rabatowej, podgląd urządzeń, podgląd treści.
+- Testy: panel 229/229, admin 5/5 i build, witryna 174/174. Sprawdzone na zrzutach.
+## Powrót z edytora: „← Produkty” zamiast strzałki w kwadracie (31.12.2026)
+
+- `sv-edit-header` (produkt, zamówienie, klient, promocja, kampania, wpis, strona i inne edytory): zamiast kwadratu z obramowaniem i strzałką, ikony sekcji i okruszków „Produkty / Kubek…” jest jeden link „← Produkty” bez ramki. Po najechaniu ma delikatne tło, a strzałka przesuwa się lekko w lewo. Tytuł jest bezpośrednio pod nim, więc nazwa bieżącej strony nie powtarza się w okruszkach.
+- Nowa klasa `.sv-back` w `theme.css`. Na telefonie link ma 40 px wysokości.
+- Edytor rabatu ma ten sam link („← Rabaty”). Nowy produkt: okrągła strzałka obok tytułu bez obramowania, z tłem po najechaniu.
+- Usunięte stare reguły CSS pod kwadrat na telefonie.
+- Testy: panel 229/229, admin 5/5, witryna 174/174. Sprawdzone na zrzutach (komputer i iPhone 13).
+## Jedna skala zaokrągleń i obramowań w panelu (31.12.2026)
+
+- Skala zaokrągleń: przyciski, etykiety i zakładki — pełne; karty, okna i panel powiadomień — 16 px (`--radius-card`); pola i bloki wewnątrz kart, menu — 12 px; pola formularzy i przełączniki — 10 px (`--radius-control`); miniatury i małe ikony — 8 px; drobne elementy — 6 i 4 px.
+- Podmienione wartości spoza skali w szablonach i stylach panelu oraz `shared-ui` (3, 5, 7, 9, 11, 13, 14, 15, 17, 18, 20 px). Bez zmian: ramki urządzeń w podglądzie, ikona sklepu (22%) i wydruk kart rabatowych.
+- Edytor rabatu: karty mają promień kart jak w reszcie panelu (wcześniej 12 px).
+- Obramowania: przyciski „Więcej” w zamówieniu, produkcie i kampanii mają to samo obramowanie, wysokość i cień co przyciski drugorzędne (wcześniej ciemniejsze obramowanie i 40 px). Małe przyciski-etykiety mają jeden kolor obramowania po najechaniu. Pole wyszukiwania w Zespole ma obramowanie pola formularza.
+- Testy: panel 229/229, admin 5/5 i build, witryna 174/174. Sprawdzone na zrzutach (komputer i iPhone 13).
+## Przyciski w edytorach na telefonie (31.12.2026)
+
+- Edytor produktu: zamiast trzech obrysowanych przycisków (Podgląd, Duplikuj, Usuń) jest „Podgląd” i menu „Więcej” z „Duplikuj” i „Usuń produkt”, tak jak „Więcej” w zamówieniu. Tak samo na komputerze. „Opublikuj” przy szkicu bez zmian.
+- Nowy produkt na telefonie: bez dwóch dużych przycisków na całą szerokość pod tytułem. Zapis jest na dolnym pasku („Odrzuć · Zapisz szkic · Opublikuj”), który pojawia się od pierwszego wpisanego znaku. Na komputerze przyciski w nagłówku zostają.
+- Edytor rabatu: przycisk „wstecz” ma ten sam kształt i rozmiar co w pozostałych edytorach.
+- Sprawdzone na zrzutach (iPhone 13): menu „Więcej” otwiera się, dolny pasek pojawia się po wpisaniu nazwy. Testy: panel 229/229.
+## Zakładki w Opiniach, Treściach, Wiadomościach, Integracjach i Kampaniach na telefonie (31.12.2026)
+
+- Na telefonie zakładki (np. Do moderacji / Opublikowane / Odrzucone, Wszystkie / Nieprzeczytane / Bez odpowiedzi, kategorie integracji, statusy kampanii) nie są już szarą siatką kafelków. Mają ten sam wygląd co na komputerze, w jednym rzędzie przewijanym w bok.
+- `sv-tabs`: po wyświetleniu wybrana zakładka przewija się do widoku, gdy rząd się nie mieści.
+- Testy: panel 229/229, witryna 174/174. Sprawdzone na zrzutach (iPhone 13).
+## Zakładki raportów w Statystykach na telefonie (31.12.2026)
+
+- Zakładki Sprzedaż / Produkty / Klienci / Marketing / Realizacja / Ruch i konwersja na telefonie nie są już szarą siatką kafelków. To jeden pasek z podkreśleniem aktywnej zakładki, jak na komputerze, przewijany w bok od krawędzi do krawędzi ekranu.
+- Po wejściu na raport jego zakładka przewija się do widoku (np. „Ruch i konwersja” na końcu paska).
+- Przycisk „CSV” ma tę samą wysokość co wybór okresu (36 px).
+- Testy: panel 229/229. Sprawdzone na zrzutach (iPhone 13).
+## Nagłówki widoków na telefonie (31.12.2026)
+
+- Na telefonie tytuł widoku i przyciski stoją w jednej linii (tytuł po lewej, przyciski po prawej), opis pod spodem. Wcześniej przyciski spadały pod opis i były rozciągnięte do 44 px wysokości.
+- Przyciski w nagłówku na telefonie mają 36 px wysokości, napis w jednej linii. Długi tytuł łamie się na dwie linie, a przyciski zostają obok.
+- Statystyki (6 zakładek): wybór okresu i przycisk „CSV” w jednej linii zamiast dwóch pełnej szerokości.
+- Klienci: na telefonie „Dodaj” zamiast „Dodaj klienta” (jak „Dodaj” w Produktach), pełna nazwa w aria-label.
+- Usunięte jednorazowe reguły nagłówka listy produktów.
+- Sprawdzone na zrzutach 20 widoków (iPhone 13). Testy: panel 229/229.
+## Przegląd panelu na telefonie (31.12.2026)
+
+- Automatyczny przegląd 66 widoków panelu na iPhone 13 (390 px): przewijanie strony w bok i elementy wychodzące poza ekran. Wynik: żaden widok nie wychodzi poza ekran. Zrzuty 14 kluczowych widoków obejrzane ręcznie.
+- Poprawka: na liście produktów przyciski „CSV” i „Dodaj” stały na środku pod tytułem, w innych widokach są do lewej. Usunięte `align-items: center` z reguły dla telefonu.
+- Testy: panel 228/228.
 ## Nowy produkt: „Zapisz szkic” i „Opublikuj” na pasku zmian (29.12.2026)
 
 - Przy nowym produkcie pasek niezapisanych zmian u góry ma „Odrzuć”, „Zapisz szkic” i „Opublikuj”. „Opublikuj” przechodzi przez to samo sprawdzenie braków („Opublikować z brakami?”) co przycisk w nagłówku. Po zapisie wraca do listy produktów. Przy istniejącym produkcie pasek ma jak dotąd „Zapisz”.

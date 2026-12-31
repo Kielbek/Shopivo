@@ -7,7 +7,7 @@ import { parseScan, ScanKind, ScanResult } from './scan-code';
   styles: `
     :host { display:inline-flex; flex:none }
     button { cursor:pointer; font:inherit; font-weight:550; min-height:44px }
-    .trigger,.close { min-width:44px; display:inline-flex; align-items:center; justify-content:center; gap:7px; color:#204fa7; background:#edf3ff; border-radius:14px; font-size:13px }
+    .trigger,.close { min-width:44px; display:inline-flex; align-items:center; justify-content:center; gap:7px; color:#204fa7; background:#edf3ff; border-radius:12px; font-size:13px }
     .trigger:has(span) { padding-inline:15px; border-radius:24px }
     .trigger:hover { background:#e2edff }
     dialog {

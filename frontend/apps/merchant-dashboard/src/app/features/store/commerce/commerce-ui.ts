@@ -56,7 +56,7 @@ export class CommerceHeaderComponent {
     <header class="flex items-center gap-3 px-5 py-4">
       <span class="symbol"><svg [lucideIcon]="icons[icon()]" [size]="19" /></span>
       <div>
-        <h2 [id]="id() + '-h'" class="text-[16px] font-semibold tracking-[-0.02em] text-ink">{{ title() }}</h2>
+        <h2 [id]="id() + '-h'" class="text-[15px] font-semibold tracking-[-0.02em] text-ink">{{ title() }}</h2>
         @if (description()) {<p class="mt-0.5 text-[13px] text-ink-soft">{{ description() }}</p>}
       </div>
     </header>
@@ -65,7 +65,7 @@ export class CommerceHeaderComponent {
   styles: `
     :host { container: card / inline-size; }
     .symbol { display:grid; place-items:center; width:35px; height:35px; flex:none;
-      border-radius:11px; color:var(--color-primary); background:var(--color-primary-soft); }
+      border-radius:10px; color:var(--color-primary); background:var(--color-primary-soft); }
     .rows { margin-inline:20px; border-top:1px solid var(--color-line); }
     @container card (max-width:520px) {
       header { padding:16px; }

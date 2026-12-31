@@ -104,7 +104,7 @@ const MAX_DAYS = 731;
     </button>
 
     @if (open()) {
-      <div class="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-[16px] bg-card shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-11 sm:w-[640px] sm:max-w-[calc(100vw-32px)] sm:rounded-[14px]"
+      <div class="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-[var(--radius-card)] bg-card shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-11 sm:w-[640px] sm:max-w-[calc(100vw-32px)] sm:rounded-[12]"
         role="dialog" aria-label="Wybierz okres">
         <div class="grid sm:grid-cols-[180px_minmax(0,1fr)]">
           <ul class="flex gap-1 overflow-x-auto border-b border-line p-2 sm:block sm:space-y-0.5 sm:border-b-0 sm:border-r" aria-label="Gotowe okresy">
@@ -145,7 +145,7 @@ const MAX_DAYS = 731;
             <p class="mt-2 text-[12px] text-ink-muted" aria-live="polite">{{ picking() ? 'Wybierz dzień końca okresu.' : daysText() }}</p>
 
             <fieldset class="mt-4 border-t border-line pt-3">
-              <legend class="mb-2 pt-3 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-muted">Porównaj z</legend>
+              <legend class="mb-2 pt-3 text-[12px] font-medium text-ink-muted">Porównaj z</legend>
               <div class="grid gap-1">
                 @for (o of compares; track o.id) {
                   <label class="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-[13px] hover:bg-hover">

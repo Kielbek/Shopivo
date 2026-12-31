@@ -14,7 +14,7 @@ import { ParcelFieldsComponent, parcelError } from './parcel-fields';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mt-7" aria-labelledby="parcel-h">
-      <h2 id="parcel-h" class="text-[14.5px] font-semibold text-ink">Paczki i etykiety</h2>
+      <h2 id="parcel-h" class="text-[15px] font-semibold text-ink">Paczki i etykiety</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Domyślna paczka wypełnia formularz przesyłki w zamówieniu. Używamy jej też,
         gdy na liście zamówień tworzysz przesyłki dla wielu zamówień naraz.</p>
       @if (form(); as f) {
@@ -24,7 +24,7 @@ import { ParcelFieldsComponent, parcelError } from './parcel-fields';
               [ngModel]="f.autoCreate" (ngModelChange)="patch({ autoCreate: $event })" />
             <span>
               <span class="block text-[13.5px] font-medium text-ink">Twórz przesyłkę automatycznie</span>
-              <span id="auto-hint" class="mt-0.5 block text-[12.5px] text-ink-muted">Po opłaceniu zamówienia, a przy płatności za pobraniem od razu po złożeniu.
+              <span id="auto-hint" class="mt-0.5 block text-[13px] text-ink-muted">Po opłaceniu zamówienia, a przy płatności za pobraniem od razu po złożeniu.
                 Etykieta czeka w zamówieniu. Jeśli przewoźnik odrzuci paczkę, powód zobaczysz w zamówieniu.</span>
             </span>
           </label>

@@ -27,7 +27,7 @@ type Msg = { tone: 'success' | 'error'; text: string } | null;
               <span class="method-icon"><svg [lucideIcon]="icons.lock" [size]="17" [strokeWidth]="1.75" /></span>
               <span class="min-w-0 flex-1 basis-[200px]">
                 <span class="block text-[13.5px] font-medium text-ink">Adres e-mail i hasło</span>
-                <span class="block truncate text-[12.5px] text-ink-muted">
+                <span class="block truncate text-[13px] text-ink-muted">
                   @if (methods.value(); as m) {
                     @if (m.password) {{{ session.user()?.email }}} @else {Nie masz hasła — logujesz się tylko przez Google.}
                   } @else {&nbsp;}
@@ -37,7 +37,7 @@ type Msg = { tone: 'success' | 'error'; text: string } | null;
                 @if (m.password) {
                   @if (!passwordOpen()) {<button sv-button variant="secondary" size="sm" (click)="passwordOpen.set(true)">Zmień hasło</button>}
                 } @else if (resetSent()) {
-                  <span class="text-[12.5px] text-ink-soft">Link wysłany na e-mail</span>
+                  <span class="text-[13px] text-ink-soft">Link wysłany na e-mail</span>
                 } @else {
                   <button sv-button variant="secondary" size="sm" [loading]="sendingReset()" (click)="sendPasswordLink()">Ustaw hasło</button>
                 }
@@ -56,7 +56,7 @@ type Msg = { tone: 'success' | 'error'; text: string } | null;
                   <input id="confirmPassword" type="password" class="sv-input" formControlName="confirmPassword" autocomplete="new-password" />
                 </sv-field>
                 <div class="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
-                  <span class="mr-auto text-[12.5px] text-ink-muted">Po zmianie wylogujemy Cię z pozostałych urządzeń.</span>
+                  <span class="mr-auto text-[13px] text-ink-muted">Po zmianie wylogujemy Cię z pozostałych urządzeń.</span>
                   <button sv-button variant="secondary" type="button" (click)="cancelPassword()">Anuluj</button>
                   <button sv-button type="submit" [loading]="savingPassword()">Zmień hasło</button>
                 </div>
@@ -69,7 +69,7 @@ type Msg = { tone: 'success' | 'error'; text: string } | null;
                 <span class="method-icon"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg></span>
                 <span class="min-w-0 flex-1 basis-[200px]">
                   <span class="block text-[13.5px] font-medium text-ink">Google</span>
-                  <span class="block truncate text-[12.5px] text-ink-muted">
+                  <span class="block truncate text-[13px] text-ink-muted">
                     @if (google(m); as g) {{{ g.email }} · połączone {{ g.connectedAt | svDate }}} @else {Niepołączone — logowanie jednym kliknięciem, także na inny adres niż ten konta.}
                   </span>
                 </span>
@@ -149,7 +149,7 @@ type Msg = { tone: 'success' | 'error'; text: string } | null;
             <div class="flex items-center gap-3 rounded-[12px] border border-line px-4 py-3">
               <svg [lucideIcon]="icons.legal" [size]="17" class="shrink-0 text-ink-soft" />
               <span class="min-w-0 flex-1 text-[13px]"><span class="block font-medium text-ink">Kody zapasowe</span>
-                <span class="block text-[12.5px] text-ink-muted">Na wypadek utraty telefonu. Każdy działa raz.</span></span>
+                <span class="block text-[13px] text-ink-muted">Na wypadek utraty telefonu. Każdy działa raz.</span></span>
               <span class="shrink-0 text-[13px] tabular-nums" [class.text-warning-ink]="(mfa.value()?.remainingRecoveryCodes ?? 0) <= 2"
                 [class.text-ink-soft]="(mfa.value()?.remainingRecoveryCodes ?? 0) > 2">Pozostało {{ mfa.value()?.remainingRecoveryCodes }} z 10</span>
             </div>

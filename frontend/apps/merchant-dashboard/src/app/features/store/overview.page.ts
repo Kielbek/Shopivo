@@ -53,7 +53,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
   styles: [`
     :host { display: block; --ov-line: var(--color-line); --ov-brand: var(--color-primary); }
     .overview-card { border-radius: var(--radius-card); box-shadow: var(--shadow-card); background: var(--color-card); }
-    .overview-heading { color: var(--color-ink); font-weight: 600; letter-spacing: -.01em; font-size: 14.5px; line-height: 1.35; }
+    .overview-heading { color: var(--color-ink); font-weight: 600; letter-spacing: -.01em; font-size: 14px; line-height: 1.35; }
     .overview-kpis { display: grid; grid-template-columns: 1.3fr 1fr 1.1fr; border-bottom: 1px solid var(--ov-line); }
     .overview-kpi { min-width: 0; padding: 18px 20px; text-align: left; overflow-wrap: anywhere; }
     .overview-kpi:hover { background: var(--color-hover); }
@@ -90,7 +90,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
-        <p class="text-[12.5px] font-medium text-ink-muted first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time></p>
+        <p class="text-[13px] font-medium text-ink-muted first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time></p>
         <h1 class="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
       </div>
       @if (canOrders || canCreateOrder || canCreateProduct) {
@@ -122,7 +122,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
       @if (historyLocked()) {
         <sv-plan-lock class="mt-3 block" feature="analytics.advanced" />
       } @else if (compareLocked()) {
-        <p class="mt-2 text-[12.5px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
+        <p class="mt-2 text-[13px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
       }
     }
 
@@ -134,7 +134,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <div class="overview-kpis" role="group" aria-label="Wskaźniki sprzedaży">
             @for (k of kpis(); track k.id) {
               <button type="button" class="overview-kpi" [attr.aria-pressed]="metric() === k.id" (click)="metric.set(k.id)">
-                <span class="overview-kpi-label flex items-center gap-1.5 text-[12.5px] font-medium text-ink-muted">
+                <span class="overview-kpi-label flex items-center gap-1.5 text-[13px] font-medium text-ink-muted">
                   <svg [lucideIcon]="k.icon" [size]="16" [strokeWidth]="2" aria-hidden="true" />{{ k.label }}
                 </span>
                 @if (summary.isLoading() && !summary.hasValue()) {
@@ -229,8 +229,8 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                 <p class="mt-0.5 text-[13px] text-ink-soft">Dokończ przygotowania do sprzedaży.</p>
               </div>
               <div class="flex w-full items-center gap-2">
-                <span class="text-[12.5px] font-medium tabular-nums text-ink-soft">{{ doneCount() }} z {{ steps().length }} ukończonych</span>
-                <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas " role="progressbar" [attr.aria-valuenow]="doneCount()"
+                <span class="text-[13px] font-medium tabular-nums text-ink-soft">{{ doneCount() }} z {{ steps().length }} ukończonych</span>
+                <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas" role="progressbar" [attr.aria-valuenow]="doneCount()"
                   aria-valuemin="0" [attr.aria-valuemax]="steps().length" aria-label="Postęp konfiguracji">
                   <span class="overview-progress block h-full rounded-full transition-[width]" [style.width.%]="(doneCount() / steps().length) * 100"></span>
                 </span>
@@ -265,7 +265,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                 }
               </ol>
               @if (doneCount() && !showDone()) {
-                <button type="button" class="flex w-full items-center gap-2 border-t border-line px-5 py-2.5 text-[12.5px] font-medium text-ink-soft hover:bg-hover hover:text-ink" (click)="showDone.set(true)">
+                <button type="button" class="flex w-full items-center gap-2 border-t border-line px-5 py-2.5 text-[13px] font-medium text-ink-soft hover:bg-hover hover:text-ink" (click)="showDone.set(true)">
                   <svg [lucideIcon]="icons.check" [size]="14" />Pokaż ukończone ({{ doneCount() }})</button>
               }
             }
@@ -324,7 +324,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
             } @else if (!recent.value()?.items?.length) {
               <div class="overview-empty"><span class="ov-empty-icon" aria-hidden="true"><svg [lucideIcon]="icons.orders" [size]="16" [strokeWidth]="1.7" /></span><div><strong>Nie masz jeszcze zamówień</strong>Tu pojawią się zamówienia od Twoich klientów.</div></div>
             } @else {
-              <div class="overview-order-row border-t border-line bg-canvas/60 px-5 py-2 text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-muted" aria-hidden="true">
+              <div class="overview-order-row border-t border-line bg-canvas/60 px-5 py-2 text-[12px] font-medium text-ink-muted" aria-hidden="true">
                 <span>Nr</span><span>Klient</span><span class="overview-order-meta">Data</span><span class="overview-order-meta">Status</span><span class="text-right">Kwota</span>
               </div>
               <ul>
@@ -333,7 +333,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                     <a [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia', o.id]" class="overview-order-row border-t border-line px-5 py-3 transition-colors hover:bg-hover">
                       <span class="text-[13px] font-semibold tabular-nums text-ink">#{{ o.number }}</span>
                       <span class="truncate text-[13px] text-ink">{{ o.customerName }}</span>
-                      <span class="overview-order-meta text-[12.5px] text-ink-muted"><time [attr.datetime]="o.createdAt" [title]="o.createdAt | svDate: 'datetime': zone()">{{ o.createdAt | svDate: 'relative' }}</time></span>
+                      <span class="overview-order-meta text-[13px] text-ink-muted"><time [attr.datetime]="o.createdAt" [title]="o.createdAt | svDate: 'datetime': zone()">{{ o.createdAt | svDate: 'relative' }}</time></span>
                       <span class="overview-order-meta"><sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge></span>
                       <span class="text-right text-[13px] font-medium tabular-nums text-ink">{{ o.totalMinor | svMoney: o.currency }}</span>
                     </a>
@@ -369,7 +369,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                         </span>
                         <span class="shrink-0 text-right">
                           <span class="block text-[13px] font-medium tabular-nums text-ink">{{ p.revenueMinor | svMoney: currency() }}</span>
-                          <span class="block text-[11.5px] tabular-nums text-ink-muted">{{ p.quantity }} szt.</span>
+                          <span class="block text-[12px] tabular-nums text-ink-muted">{{ p.quantity }} szt.</span>
                         </span>
                       </a>
                     </li>
@@ -426,7 +426,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <dl class="mt-3 grid grid-cols-2 gap-px border-y border-line bg-line sm:grid-cols-3">
             @for (d of details(); track d.label) {
               <div class="min-w-0 bg-card px-5 py-3.5">
-                <dt class="truncate text-[12.5px] text-ink-muted">{{ d.label }}</dt>
+                <dt class="truncate text-[13px] text-ink-muted">{{ d.label }}</dt>
                 <dd class="mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.02em] text-ink">{{ d.value }}</dd>
                 <dd class="mt-0.5 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
                   @if (d.change; as c) {
@@ -443,7 +443,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           @if (report(); as sm) {
             @if (sm.customers) {
               <div class="px-5 py-4">
-                <p class="flex items-center justify-between text-[12.5px] text-ink-soft"><span>Klienci w okresie: <b class="font-semibold text-ink">{{ sm.customers }}</b></span>
+                <p class="flex items-center justify-between text-[13px] text-ink-soft"><span>Klienci w okresie: <b class="font-semibold text-ink">{{ sm.customers }}</b></span>
                   <span>{{ pct(sm.returningCustomers, sm.customers) }}% wraca po kolejne zakupy</span></p>
                 <div class="mt-2 flex h-2 overflow-hidden rounded-full bg-canvas" role="img"
                   [attr.aria-label]="'Nowi klienci: ' + sm.newCustomers + ', powracający: ' + sm.returningCustomers">
@@ -467,7 +467,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
             } @else {
               @for (g of splits(); track g.title) {
                 <div class="px-5 pt-3 last:pb-4">
-                  <p class="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-ink-muted">{{ g.title }}</p>
+                  <p class="text-[12px] font-medium text-ink-muted">{{ g.title }}</p>
                   <ul class="mt-2 space-y-2.5">
                     @for (r of g.rows; track r.key) {
                       <li>

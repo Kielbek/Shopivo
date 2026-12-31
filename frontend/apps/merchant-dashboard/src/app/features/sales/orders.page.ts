@@ -72,7 +72,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
       <p class="mt-2 text-[13px] text-ink-soft">Anulowane zamówienia z wpłatą. Otwórz zamówienie, sprawdź historię operatora i rozlicz pozostałą kwotę.</p>
     }
     @if (failures().length) {
-      <section class="sv-card mt-4 p-4 text-[13px]" role="alert">
+      <section class="sv-card mt-4 p-5 text-[13px]" role="alert">
         <h2 class="font-semibold">Wymagają sprawdzenia ({{ failures().length }})</h2>
         <ul class="my-2 max-h-52 space-y-1 overflow-auto">
           @for (f of failures(); track f.row.id) {
@@ -162,7 +162,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
         @if (selected().size > 0 && canWrite) {
           <div class="order-bulk mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]" role="region" aria-label="Akcje na zaznaczonych">
             <span class="font-medium text-primary-strong">Zaznaczono łącznie: {{ selected().size }}</span>
-            <button type="button" class="text-[12.5px] text-ink-soft underline-offset-2 hover:underline" [disabled]="!!bulkBusy()" (click)="clearSelected()">Odznacz</button>
+            <button type="button" class="text-[13px] text-ink-soft underline-offset-2 hover:underline" [disabled]="!!bulkBusy()" (click)="clearSelected()">Odznacz</button>
             <button type="button" sv-button size="sm" [disabled]="!!bulkBusy()" (click)="openBatch()">Kompletacja i dokumenty</button>
             <span class="flex-1"></span>
             <sv-orders-shipping-bulk [orderIds]="selectedIds()" [disabled]="!!bulkBusy()" (changed)="rows.reload()" />
@@ -220,24 +220,24 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </table>
         </div>
         @if (preview(); as pv) {
-          <div class="fixed z-50 max-h-[min(280px,90vh)] overflow-auto w-[320px] max-w-[calc(100vw-1rem)] rounded-[14px] border border-line bg-card p-4 text-left shadow-[var(--shadow-pop)]" [style.top.px]="pv.top" [style.left.px]="pv.left" (mouseenter)="keep()" (mouseleave)="unhover()" role="tooltip">
+          <div class="fixed z-50 max-h-[min(280px,90vh)] overflow-auto w-[320px] max-w-[calc(100vw-1rem)] rounded-[12] border border-line bg-card p-4 text-left shadow-[var(--shadow-pop)]" [style.top.px]="pv.top" [style.left.px]="pv.left" (mouseenter)="keep()" (mouseleave)="unhover()" role="tooltip">
             @if (previewOrder(); as d) {
-              <p class="text-[12px] font-medium uppercase tracking-[0.05em] text-ink-muted">Zawartość</p>
+              <p class="text-[12px] font-medium text-ink-muted">Zawartość</p>
               <ul class="mt-2 space-y-1.5">
                 @for (it of d.items.slice(0, 5); track it.id) {
-                  <li class="flex items-center gap-2 text-[12.5px]"><sv-product-photo [size]="34" [src]="it.imageUrl" /><span class="tabular-nums text-ink-muted">{{ it.quantity }}×</span>
+                  <li class="flex items-center gap-2 text-[13px]"><sv-product-photo [size]="34" [src]="it.imageUrl" /><span class="tabular-nums text-ink-muted">{{ it.quantity }}×</span>
                     <span class="min-w-0 flex-1 truncate text-ink">{{ it.name }}@if (it.variantTitle) {<span class="text-ink-muted"> · {{ it.variantTitle }}</span>}</span>
                     <span class="tabular-nums text-ink-soft">{{ it.lineTotalMinor | svMoney: d.currency }}</span></li>
                 }
                 @if (d.items.length > 5) {<li class="text-[12px] text-ink-muted">i {{ d.items.length - 5 }} więcej…</li>}
               </ul>
-              <dl class="mt-3 space-y-1 border-t border-line pt-3 text-[12.5px]">
+              <dl class="mt-3 space-y-1 border-t border-line pt-3 text-[13px]">
                 @if (d.shippingMethodName) {<div class="flex justify-between gap-3"><dt class="text-ink-muted">Dostawa</dt><dd class="truncate text-ink">{{ d.shippingMethodName }}</dd></div>}
                 @if (d.shippingAddress) {<div class="flex justify-between gap-3"><dt class="text-ink-muted">Do</dt><dd class="truncate text-ink">{{ d.shippingAddress.city }}</dd></div>}
                 @if (d.customerNote) {<div class="flex justify-between gap-3"><dt class="text-ink-muted">Uwagi</dt><dd class="truncate text-ink">{{ d.customerNote }}</dd></div>}
               </dl>
             } @else {
-              <p class="text-[12.5px] text-ink-muted">Wczytywanie…</p>
+              <p class="text-[13px] text-ink-muted">Wczytywanie…</p>
             }
           </div>
         }

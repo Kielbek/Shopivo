@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, model } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, input, model } from '@angular/core';
 
 export interface TabOption {
   id: string;
@@ -25,7 +25,7 @@ export interface TabOption {
         [class]="active() === t.id ? 'bg-tonal-hover text-ink' : 'text-ink-soft hover:bg-chip hover:text-ink'">
         {{ t.label }}
         @if (t.count !== undefined) {
-          <span class="min-w-[20px] rounded-full px-1.5 text-center text-[11.5px] font-medium tabular-nums leading-[18px]"
+          <span class="min-w-[20px] rounded-full px-1.5 text-center text-[12px] font-medium tabular-nums leading-[18px]"
             [class]="active() === t.id ? 'bg-card text-ink' : 'bg-chip text-ink-muted'">{{ t.count }}</span>
         }
       </button>
@@ -38,6 +38,15 @@ export class TabsComponent {
   readonly label = input.required<string>();
   readonly active = model.required<string>();
   readonly panels = input(true);
+
+  constructor() {
+    // When the row scrolls sideways (narrow screens), start with the selected tab in view.
+    afterNextRender(() => {
+      const row = this.host.nativeElement as HTMLElement;
+      const tab = row.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (tab && row.scrollWidth > row.clientWidth) row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    });
+  }
 
   protected onKey(event: KeyboardEvent): void {
     const ids = this.tabs().map((t) => t.id);

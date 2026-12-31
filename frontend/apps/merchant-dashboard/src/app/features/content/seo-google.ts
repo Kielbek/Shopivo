@@ -29,7 +29,7 @@ const GOOGLE_FILE = /^google[a-f0-9]{8,32}\.html$/;
           <li class="flex flex-col gap-2 rounded-[10px] border border-line px-4 py-3 sm:flex-row sm:items-center">
             <div class="min-w-0 flex-1">
               <p class="text-[13px] font-medium text-ink">{{ f.label }}</p>
-              <code class="block truncate text-[12.5px] text-ink-soft" [title]="f.url">{{ f.url }}</code>
+              <code class="block truncate text-[13px] text-ink-soft" [title]="f.url">{{ f.url }}</code>
             </div>
             <div class="flex shrink-0 gap-2">
               <button sv-button variant="secondary" size="sm" type="button" (click)="copy(f.url)">@if (copied() === f.url) {<svg [lucideIcon]="icons.check" />Skopiowano} @else {<svg [lucideIcon]="icons.copy" />Kopiuj}</button>
@@ -51,8 +51,8 @@ const GOOGLE_FILE = /^google[a-f0-9]{8,32}\.html$/;
             <li class="flex gap-3"><span class="step">1</span>
               <span>Otwórz <a class="sv-link" href="https://search.google.com/search-console" target="_blank" rel="noopener">Google Search Console</a>,
                 kliknij „Dodaj usługę” i wybierz <strong class="font-medium">Prefiks URL</strong>. Wpisz adres sklepu:
-                <code class="break-all rounded bg-canvas px-1.5 py-0.5 text-[12.5px]">{{ storeUrl() }}</code>
-                <button type="button" class="sv-link ml-1 text-[12.5px]" (click)="copy(storeUrl())">kopiuj</button></span></li>
+                <code class="break-all rounded bg-canvas px-1.5 py-0.5 text-[13px]">{{ storeUrl() }}</code>
+                <button type="button" class="sv-link ml-1 text-[13px]" (click)="copy(storeUrl())">kopiuj</button></span></li>
             <li class="flex gap-3"><span class="step">2</span>
               <span>Google zaproponuje sposoby weryfikacji. Wybierz jeden: <strong class="font-medium">Tag HTML</strong> (skopiuj cały tag) albo
                 <strong class="font-medium">Plik HTML</strong> (pobierz plik). Wklej tag lub wybierz plik poniżej i zapisz.</span></li>
@@ -63,14 +63,14 @@ const GOOGLE_FILE = /^google[a-f0-9]{8,32}\.html$/;
           <div class="mt-5 grid gap-4 border-t border-line pt-5 lg:grid-cols-2">
             <sv-field label="Tag HTML z Google" for="seo-google" [optional]="true" [error]="errors()['google'] ?? null"
               hint="Możesz wkleić cały tag <meta …> — zapiszemy z niego sam kod.">
-              <input id="seo-google" name="google" class="sv-input font-mono text-[12.5px]" maxlength="300" autocomplete="off" spellcheck="false"
+              <input id="seo-google" name="google" class="sv-input font-mono text-[13px]" maxlength="300" autocomplete="off" spellcheck="false"
                 placeholder='<meta name="google-site-verification" content="…" />' [disabled]="!canSeo" [(ngModel)]="google" />
             </sv-field>
             <div>
               <p class="text-[13px] font-medium text-ink">albo plik HTML z Google <span class="font-normal text-ink-muted">(opcjonalnie)</span></p>
               <div class="mt-1.5 flex flex-wrap items-center gap-2">
                 @if (file) {
-                  <span class="inline-flex min-w-0 items-center gap-2 rounded-[8px] bg-canvas px-3 py-2 text-[12.5px] text-ink ring-1 ring-line">
+                  <span class="inline-flex min-w-0 items-center gap-2 rounded-[8px] bg-canvas px-3 py-2 text-[13px] text-ink ring-1 ring-line">
                     <svg [lucideIcon]="icons.check" [size]="14" class="shrink-0 text-success-ink" /><code class="truncate">{{ file }}</code></span>
                   @if (canSeo) {<button sv-button variant="ghost" size="sm" type="button" (click)="file = ''; touched.set(touched() + 1)">Usuń</button>}
                 }
@@ -79,15 +79,15 @@ const GOOGLE_FILE = /^google[a-f0-9]{8,32}\.html$/;
                   <button sv-button variant="secondary" size="sm" type="button" (click)="picker.click()"><svg [lucideIcon]="icons.upload" />{{ file ? 'Wybierz inny' : 'Wybierz plik' }}</button>
                 }
               </div>
-              <p class="mt-1.5 text-[12.5px]" [class]="errors()['file'] ? 'text-danger-ink' : 'text-ink-muted'">
+              <p class="mt-1.5 text-[13px]" [class]="errors()['file'] ? 'text-danger-ink' : 'text-ink-muted'">
                 {{ errors()['file'] ?? 'Plik w rodzaju google1a2b3c….html. Sklep udostępni go pod adresem, którego szuka Google.' }}</p>
               @if (file && published()) {
-                <a class="sv-link mt-1 inline-flex items-center gap-1 text-[12.5px]" [href]="storeUrl() + '/' + file" target="_blank" rel="noopener">Sprawdź plik w sklepie</a>
+                <a class="sv-link mt-1 inline-flex items-center gap-1 text-[13px]" [href]="storeUrl() + '/' + file" target="_blank" rel="noopener">Sprawdź plik w sklepie</a>
               }
             </div>
           </div>
           @if (domainNote()) {
-            <p class="mt-4 text-[12.5px] text-ink-muted">Masz własną domenę? Dodaj w Search Console prefiks URL z tą domeną — weryfikacja tagiem lub plikiem działa tak samo.
+            <p class="mt-4 text-[13px] text-ink-muted">Masz własną domenę? Dodaj w Search Console prefiks URL z tą domeną — weryfikacja tagiem lub plikiem działa tak samo.
               Usługa typu „Domena” wymaga rekordu DNS u rejestratora domeny.</p>
           }
         </sv-card>
@@ -95,7 +95,7 @@ const GOOGLE_FILE = /^google[a-f0-9]{8,32}\.html$/;
         <sv-card class="mt-4" heading="Bing Webmaster Tools" subheading="Bing zasila też wyniki m.in. DuckDuckGo i Ecosii. Jeśli sklep jest już zweryfikowany w Google, Bing pozwala zaimportować go z Search Console bez kodu.">
           <sv-field label="Kod z Bing (msvalidate.01)" for="seo-bing" [optional]="true" [error]="errors()['bing'] ?? null"
             hint="W Bing Webmaster Tools wybierz weryfikację „HTML Meta Tag” i wklej cały tag.">
-            <input id="seo-bing" name="bing" class="sv-input font-mono text-[12.5px] lg:max-w-[560px]" maxlength="300" autocomplete="off" spellcheck="false"
+            <input id="seo-bing" name="bing" class="sv-input font-mono text-[13px] lg:max-w-[560px]" maxlength="300" autocomplete="off" spellcheck="false"
               placeholder='<meta name="msvalidate.01" content="…" />' [disabled]="!canSeo" [(ngModel)]="bing" />
           </sv-field>
           <a class="sv-link mt-3 inline-flex items-center gap-1.5 text-[13px]" href="https://www.bing.com/webmasters" target="_blank" rel="noopener">
@@ -104,16 +104,16 @@ const GOOGLE_FILE = /^google[a-f0-9]{8,32}\.html$/;
 
         @if (canSeo) {
           <div class="mt-4 flex items-center justify-end gap-3">
-            @if (changed()) {<span class="text-[12.5px] text-ink-muted">Niezapisane zmiany</span>}
+            @if (changed()) {<span class="text-[13px] text-ink-muted">Niezapisane zmiany</span>}
             <button sv-button type="submit" [disabled]="!changed()" [loading]="saving()">Zapisz</button>
           </div>
         } @else {
-          <p class="mt-4 text-[12.5px] text-ink-muted">Zmiany może zapisać osoba z uprawnieniem do SEO.</p>
+          <p class="mt-4 text-[13px] text-ink-muted">Zmiany może zapisać osoba z uprawnieniem do SEO.</p>
         }
       </form>
     }
 
-    <p class="mt-6 text-[12.5px] text-ink-muted">
+    <p class="mt-6 text-[13px] text-ink-muted">
       Tytuły i opisy dla wyszukiwarek ustawisz przy każdym <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'produkty']">produkcie</a>,
       kategorii, stronie i wpisie. Stare adresy przekierujesz w zakładce <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'przekierowania']">Przekierowania</a>.
     </p>

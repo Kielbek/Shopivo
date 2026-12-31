@@ -67,7 +67,7 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
     .link:hover { text-decoration:underline }
     .presets { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
     .browse { max-height:290px; overflow:auto; padding:3px }
-    .presets button, .values button, .choice { border:1px solid var(--color-line); border-radius:11px; background:var(--color-card); padding:11px 14px; text-align:left }
+    .presets button, .values button, .choice { border:1px solid var(--color-line); border-radius:10px; background:var(--color-card); padding:11px 14px; text-align:left }
     .presets button:disabled { opacity:.55 }
     .presets button:enabled:hover, .values button:hover { border-color:var(--color-primary) }
     .examples { margin-top:4px; min-height:18px; font-size:12px; color:var(--color-ink-muted); gap:5px; overflow-wrap:anywhere }
@@ -165,8 +165,7 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
             <button sv-button type="button" variant="ghost" size="icon" [attr.aria-label]="'Usuń opcję ' + (o.name || i + 1)" (click)="remove(i)">
               <svg [lucideIcon]="icons.trash" /></button>
           </div>
-          <div class="mt-2 flex min-h-10 flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-card px-2 py-1.5
-            focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--color-primary-soft)]">
+          <div class="mt-2 flex min-h-10 flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-card px-2 py-1.5 focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--color-primary-soft)]">
             @for (v of o.values; track v; let j = $index) {
               <span class="inline-flex max-w-full items-center gap-1.5 [overflow-wrap:anywhere] rounded-[6px] bg-canvas py-0.5 pl-2 pr-1 text-[13px] text-ink">
                 @if (isColor(o)) {
@@ -192,7 +191,7 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
                 <summary class="cursor-pointer text-ink-muted hover:text-ink">Podpowiedzi</summary>
                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
                   @for (s of sug; track s) {
-                  <button type="button" class="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-ink-soft hover:border-primary hover:text-primary-strong"
+                  <button type="button" class="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-ink-soft hover:border-field-hover hover:text-ink"
                     (click)="addValues(i, [s])">
                     @if (isColor(o) && swatch(s, o); as sw) {<span class="size-2.5 rounded-full border border-black/10" [style.background]="sw" aria-hidden="true"></span>}
                     {{ s }}</button>

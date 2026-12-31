@@ -23,7 +23,7 @@ interface Tile { occasion: Occasion; art: string; when: string; running: boolean
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 class="text-[15px] font-semibold text-ink">Kalendarz okazji</h2>
-          <p class="mt-0.5 text-[12.5px] text-ink-soft">Najpopularniejsze okazje w roku — z gotowym terminem i grafiką. Rabat wybierasz sam.</p>
+          <p class="mt-0.5 text-[13px] text-ink-soft">Najpopularniejsze okazje w roku — z gotowym terminem i grafiką. Rabat wybierasz sam.</p>
         </div>
         <button sv-button variant="secondary" size="sm" type="button" (click)="all.set(true)">
           <svg [lucideIcon]="icons.calendar" [size]="15" />Wszystkie okazje ({{ total }})</button>
@@ -34,7 +34,7 @@ interface Tile { occasion: Occasion; art: string; when: string; running: boolean
       <sv-dialog heading="Kalendarz okazji" [open]="all()" [width]="1080" (closed)="all.set(false)">
         <p>Każda okazja ma swój termin i grafikę do promocji — kliknij „Zaplanuj promocję”, a termin i grafika uzupełnią się same.</p>
         @for (group of groups(); track group.title) {
-          <p class="mb-2 mt-5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{{ group.title }}</p>
+          <p class="mb-2 mt-5 text-[12px] font-medium text-ink-muted">{{ group.title }}</p>
           <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             @for (t of group.tiles; track t.occasion.key) {<li class="min-w-0"><ng-container *ngTemplateOutlet="card; context: { $implicit: t, pitch: true }" /></li>}
           </ul>
@@ -45,7 +45,7 @@ interface Tile { occasion: Occasion; art: string; when: string; running: boolean
       </sv-dialog>
     } @else {
       @for (group of groups(); track group.title) {
-        <p class="mb-2 mt-5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{{ group.title }}</p>
+        <p class="mb-2 mt-5 text-[12px] font-medium text-ink-muted">{{ group.title }}</p>
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           @for (t of group.tiles; track t.occasion.key) {
             <li class="min-w-0">
@@ -76,10 +76,10 @@ interface Tile { occasion: Occasion; art: string; when: string; running: boolean
           @if (pitch) {<p class="mt-1 text-[12px] leading-snug text-ink-muted">{{ t.occasion.pitch }}</p>}
           <div class="mt-auto pt-2">
             @if (t.existing; as e) {
-              <a [routerLink]="[e.id]" class="inline-flex items-center gap-1 text-[12.5px] font-medium text-success-ink hover:underline">
+              <a [routerLink]="[e.id]" class="inline-flex items-center gap-1 text-[13px] font-medium text-success-ink hover:underline">
                 <svg [lucideIcon]="icons.check" [size]="14" />{{ e.status === 'ACTIVE' ? 'Promocja trwa' : 'Zaplanowana' }}</a>
             } @else if (canWrite()) {
-              <a routerLink="nowa" [queryParams]="{ okazja: t.occasion.key }" class="inline-flex items-center gap-1 text-[12.5px] font-medium text-primary-strong hover:underline">
+              <a routerLink="nowa" [queryParams]="{ okazja: t.occasion.key }" class="inline-flex items-center gap-1 text-[13px] font-medium text-primary-strong hover:underline">
                 <svg [lucideIcon]="icons.plus" [size]="14" />Zaplanuj promocję</a>
             }
           </div>

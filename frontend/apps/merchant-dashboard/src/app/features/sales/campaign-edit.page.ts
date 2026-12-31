@@ -69,7 +69,7 @@ export function testAddresses(text: string): string[] {
       }
       @if (campaign(); as c) {
         @if (canWrite) {
-          <sv-menu edit-actions label="Więcej akcji" triggerClass="h-10 gap-1.5 rounded-full border border-line-strong bg-card px-4 text-[13.5px] font-medium text-ink hover:bg-hover">
+          <sv-menu edit-actions label="Więcej akcji" triggerClass="h-9 gap-1.5 rounded-full border border-field-line bg-card px-4 text-[13.5px] font-medium text-ink shadow-[0_1px_0_rgba(15,18,16,0.05)] hover:border-field-hover hover:bg-hover">
             <span menu-trigger class="flex items-center gap-1.5">Więcej<svg [lucideIcon]="icons.chevronDown" [size]="15" /></span>
             <button sv-menu-item type="button" (click)="duplicate()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
             @if (c.status !== 'SENDING') {
@@ -116,9 +116,9 @@ export function testAddresses(text: string): string[] {
               <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-canvas" role="progressbar" [attr.aria-valuenow]="c.sentCount" aria-valuemin="0" [attr.aria-valuemax]="c.recipientsCount">
                 <div class="h-full rounded-full bg-primary transition-all" [style.width.%]="c.recipientsCount ? (100 * (c.sentCount + c.failedCount)) / c.recipientsCount : 0"></div>
               </div>
-              <p class="mt-2 text-[12.5px] text-ink-muted">Wysyłamy partiami w tle — możesz zamknąć tę stronę.</p>
+              <p class="mt-2 text-[13px] text-ink-muted">Wysyłamy partiami w tle — możesz zamknąć tę stronę.</p>
             }
-            <p class="mt-3 text-[12.5px] text-ink-muted">Odbiorcy: {{ groupName() }}</p>
+            <p class="mt-3 text-[13px] text-ink-muted">Odbiorcy: {{ groupName() }}</p>
           </section>
           @if (c.stats; as st) {
             <section class="sv-card mt-6 p-5" aria-labelledby="h-results">
@@ -192,13 +192,13 @@ export function testAddresses(text: string): string[] {
             </div>
             <div class="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
-                <span class="text-[12.5px] font-medium text-ink-soft">Grupa</span>
+                <span class="text-[13px] font-medium text-ink-soft">Grupa</span>
                 <sv-select class="mt-1 block" inputId="c-audience" ariaLabel="Grupa odbiorców" leadingIcon="users" [disabled]="locked()"
                   [options]="audienceOptions" [value]="form().audience" (valueChange)="setAudience($event)" />
               </div>
               @if (form().audience === 'CATEGORY_BUYERS') {
                 <div>
-                  <span class="text-[12.5px] font-medium text-ink-soft">Kategoria <span class="font-normal text-ink-muted">(z podkategoriami)</span></span>
+                  <span class="text-[13px] font-medium text-ink-soft">Kategoria <span class="font-normal text-ink-muted">(z podkategoriami)</span></span>
                   <sv-select class="mt-1 block" inputId="c-audience-cat" ariaLabel="Kategoria" leadingIcon="categories" [disabled]="locked()"
                     placeholder="Wybierz kategorię" [options]="categoryOptions()" [value]="form().audienceCategoryId" (valueChange)="setAudienceCategory($event)" />
                 </div>
@@ -231,7 +231,7 @@ export function testAddresses(text: string): string[] {
               <div class="grid gap-1 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-center">
                 <span class="text-[13px] font-medium text-ink">Nadawca</span>
                 <p class="text-[13.5px] text-ink">{{ storeName() }}
-                  <span class="text-[12.5px] text-ink-muted"> · odpowiedzi trafią na adres kontaktowy sklepu</span></p>
+                  <span class="text-[13px] text-ink-muted"> · odpowiedzi trafią na adres kontaktowy sklepu</span></p>
               </div>
               <div class="grid gap-1 sm:grid-cols-[120px_minmax(0,1fr)]">
                 <label for="c-subject" class="pt-2 text-[13px] font-medium text-ink">Temat</label>
@@ -286,7 +286,7 @@ export function testAddresses(text: string): string[] {
                     }
                   </div>
                   <div class="border-t border-line px-3.5 py-3">
-                    <label for="c-alt" class="text-[12.5px] font-medium text-ink">Opis zdjęcia <span class="font-normal text-ink-muted">— pokazuje się, gdy program pocztowy blokuje obrazy</span></label>
+                    <label for="c-alt" class="text-[13px] font-medium text-ink">Opis zdjęcia <span class="font-normal text-ink-muted">— pokazuje się, gdy program pocztowy blokuje obrazy</span></label>
                     <input id="c-alt" name="alt" class="sv-input mt-1 !h-9" maxlength="200" placeholder="np. Nowe swetry z wełny na wieszaku" [disabled]="locked()"
                       [(ngModel)]="photoAlt" (blur)="savePhotoAlt()" (keydown.enter)="$event.preventDefault(); savePhotoAlt()" />
                   </div>
@@ -299,7 +299,7 @@ export function testAddresses(text: string): string[] {
                   } @else {
                     <span class="grid size-10 place-items-center rounded-full bg-card text-ink-soft ring-1 ring-line"><svg [lucideIcon]="icons.imagePlus" [size]="18" /></span>
                     <span class="text-[13.5px] font-medium text-ink">Dodaj zdjęcie główne <span class="font-normal text-ink-muted">(opcjonalnie)</span></span>
-                    <span class="text-[12.5px] text-ink-muted">Przeciągnij albo kliknij · JPG lub PNG do 10 MB · najlepiej poziome, ok. 1200 × 675 px</span>
+                    <span class="text-[13px] text-ink-muted">Przeciągnij albo kliknij · JPG lub PNG do 10 MB · najlepiej poziome, ok. 1200 × 675 px</span>
                   }
                 </button>
               }
@@ -345,7 +345,7 @@ export function testAddresses(text: string): string[] {
                   placeholder="Napisz, co nowego — krótko, jak do stałego klienta. Pusta linia zaczyna nowy akapit."
                   [ngModel]="form().body" (ngModelChange)="set('body', $event)"></textarea>
                 @if (linkError(); as e) {
-                  <p class="mt-1 text-[12.5px] text-danger-ink" role="alert">{{ e }}</p>
+                  <p class="mt-1 text-[13px] text-danger-ink" role="alert">{{ e }}</p>
                 } @else {
                   <p class="mt-1 text-[12px] text-ink-muted">Pogrubienie: <code class="text-ink-soft">**tekst**</code> · link: <code class="text-ink-soft">[tekst](/adres)</code>.
                     Poza tym wysyłamy prosty tekst — tak wiadomość pewniej trafia do skrzynki, a nie do spamu.</p>
@@ -355,24 +355,24 @@ export function testAddresses(text: string): string[] {
                 <p class="text-[13px] font-medium text-ink">Przycisk <span class="font-normal text-ink-muted">(opcjonalnie)</span></p>
                 <div class="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label for="c-btn" class="text-[12.5px] font-medium text-ink-soft">Tekst przycisku</label>
+                    <label for="c-btn" class="text-[13px] font-medium text-ink-soft">Tekst przycisku</label>
                     <input id="c-btn" name="buttonLabel" class="sv-input mt-1" maxlength="60" placeholder="np. Zobacz nowości"
                       [ngModel]="form().buttonLabel" (ngModelChange)="set('buttonLabel', $event)" />
                   </div>
                   <div>
-                    <span class="text-[12.5px] font-medium text-ink-soft" id="c-target-label">Prowadzi do</span>
+                    <span class="text-[13px] font-medium text-ink-soft" id="c-target-label">Prowadzi do</span>
                     <sv-select class="mt-1 block" inputId="c-target" ariaLabel="Prowadzi do" leadingIcon="link" [disabled]="locked()"
                       [options]="targetOptions()" [value]="target()" (valueChange)="setTarget($event ?? '')" />
                   </div>
                 </div>
                 @if (target() === custom) {
                   <div class="mt-3">
-                    <label for="c-url" class="text-[12.5px] font-medium text-ink-soft">Adres</label>
+                    <label for="c-url" class="text-[13px] font-medium text-ink-soft">Adres</label>
                     <input id="c-url" name="buttonUrl" class="sv-input mt-1" maxlength="500" placeholder="/produkt/nazwa albo https://…"
                       [ngModel]="form().buttonUrl" (ngModelChange)="set('buttonUrl', $event)" />
                   </div>
                 }
-                @if (urlError(); as e) {<p class="mt-2 text-[12.5px] text-danger-ink" role="alert">{{ e }}</p>}
+                @if (urlError(); as e) {<p class="mt-2 text-[13px] text-danger-ink" role="alert">{{ e }}</p>}
               </div>
             </fieldset>
           </section>
@@ -402,7 +402,7 @@ export function testAddresses(text: string): string[] {
                 <p class="mt-1 text-[13px] text-ink-soft">Uzupełnij temat i tekst, a potem zapisz szkic — wtedy wyślesz test do siebie i kampanię.</p>
                 <button sv-button type="button" class="mt-4 w-full" [loading]="saving()" [disabled]="!valid()" (click)="save()">Zapisz szkic</button>
               } @else {
-                <label for="t-to" class="mt-3 block text-[12.5px] font-medium text-ink-soft">Test na adres</label>
+                <label for="t-to" class="mt-3 block text-[13px] font-medium text-ink-soft">Test na adres</label>
                 <div class="mt-1 flex gap-2">
                   <input id="t-to" class="sv-input !h-9 min-w-0 flex-1" autocomplete="off" [placeholder]="myEmail() || 'twoj@adres.pl'"
                     [ngModel]="testTo()" (ngModelChange)="testTo.set($event)" (keydown.enter)="$event.preventDefault(); test()" />
@@ -419,7 +419,7 @@ export function testAddresses(text: string): string[] {
                   <div class="grid grid-cols-2 gap-1 rounded-[10px] bg-canvas p-1" role="radiogroup" aria-label="Kiedy wysłać">
                     @for (o of whenOptions; track o.value) {
                       <button type="button" role="radio" [attr.aria-checked]="when() === o.value"
-                        class="rounded-[8px] px-2 py-1.5 text-[12.5px] font-medium transition-colors"
+                        class="rounded-[8px] px-2 py-1.5 text-[13px] font-medium transition-colors"
                         [class]="when() === o.value ? 'bg-card text-ink shadow-sm' : 'text-ink-soft hover:text-ink'" (click)="when.set(o.value)">{{ o.label }}</button>
                     }
                   </div>
@@ -432,13 +432,13 @@ export function testAddresses(text: string): string[] {
                     </div>
                     <div class="mt-2 flex flex-wrap gap-1.5">
                       @for (q of quickPicks; track q.label) {
-                        <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft hover:border-ink-muted hover:text-ink" (click)="pick(q.days, q.time)">{{ q.label }}</button>
+                        <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft hover:border-field-hover hover:text-ink" (click)="pick(q.days, q.time)">{{ q.label }}</button>
                       }
                     </div>
                     <p class="mt-2 text-[12px]" [class]="scheduleError() ? 'text-danger-ink' : 'text-ink-muted'" aria-live="polite">
                       {{ scheduleError() ?? ('Wyślemy ' + scheduleSummary() + '. Czas polski.') }}</p>
                   }
-                  @if (dirty()) {<p class="mt-3 text-[12.5px] text-warning-ink">Zapisz zmiany, zanim wyślesz kampanię.</p>}
+                  @if (dirty()) {<p class="mt-3 text-[13px] text-warning-ink">Zapisz zmiany, zanim wyślesz kampanię.</p>}
                   <button sv-button type="button" class="mt-3 w-full" [disabled]="!canSend() || (when() === 'later' && !!scheduleError())" (click)="confirming.set(true)">
                     @if (when() === 'later') {<svg [lucideIcon]="icons.schedule" />Zaplanuj wysyłkę} @else {<svg [lucideIcon]="icons.mail" />Wyślij do subskrybentów}
                   </button>
@@ -450,7 +450,7 @@ export function testAddresses(text: string): string[] {
 
           <section aria-label="Podgląd wiadomości">
             <div class="mb-2 flex items-center justify-between gap-3">
-              <p class="text-[12px] font-medium uppercase tracking-wide text-ink-muted">Podgląd wiadomości</p>
+              <p class="text-[12px] font-medium text-ink-muted">Podgląd wiadomości</p>
               <div class="flex gap-0.5 rounded-[8px] bg-canvas p-0.5" role="radiogroup" aria-label="Urządzenie">
                 <button type="button" role="radio" class="grid size-7 place-items-center rounded-[6px]" [attr.aria-checked]="device() === 'desktop'" aria-label="Komputer"
                   [class]="device() === 'desktop' ? 'bg-card text-ink shadow-sm' : 'text-ink-muted hover:text-ink'" (click)="device.set('desktop')"><svg [lucideIcon]="icons.monitor" [size]="14" /></button>
@@ -461,8 +461,8 @@ export function testAddresses(text: string): string[] {
             <div class="overflow-hidden rounded-[12px] border border-line bg-canvas">
               <div class="mx-auto transition-[max-width] duration-200" [style.max-width.px]="device() === 'phone' ? 340 : 580"
                 [class]="device() === 'phone' ? 'px-3 py-5' : 'px-4 py-7'">
-                <p class="mb-4 px-1 text-[17px] font-bold tracking-[-0.01em] text-ink">{{ storeName() }}</p>
-                <div class="overflow-hidden rounded-[14px] border border-line bg-white">
+                <p class="mb-4 px-1 text-[18px] font-bold tracking-[-0.01em] text-ink">{{ storeName() }}</p>
+                <div class="overflow-hidden rounded-[12] border border-line bg-white">
                   <div class="h-1 bg-[#161916]"></div>
                   <div class="text-[14px] leading-[1.6] text-ink" [class]="device() === 'phone' ? 'px-5 pb-6 pt-5' : 'px-7 pb-7 pt-6'">
                     @if (campaign()?.image; as img) {
@@ -491,7 +491,7 @@ export function testAddresses(text: string): string[] {
                     }
                   </div>
                 </div>
-                <p class="mt-5 px-2 text-center text-[11.5px] leading-relaxed text-ink-muted">Wiadomość od sklepu <strong class="text-ink-soft">{{ storeName() }}</strong>,
+                <p class="mt-5 px-2 text-center text-[12px] leading-relaxed text-ink-muted">Wiadomość od sklepu <strong class="text-ink-soft">{{ storeName() }}</strong>,
                   wysłana za pośrednictwem platformy Sklepoo.<br />Otrzymujesz tę wiadomość, bo zgodziłeś(-aś) się na informacje handlowe od tego sklepu.
                   <span class="underline">Wypisz się</span></p>
               </div>

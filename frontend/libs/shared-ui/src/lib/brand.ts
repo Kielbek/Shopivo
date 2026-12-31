@@ -13,7 +13,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     @if (mark()) {
       <span class="sv-logo-mark size-[24px]" aria-hidden="true"></span>
     } @else {
-      <span class="inline-flex items-center gap-[7px] text-[23px] font-extrabold leading-none tracking-[-0.03em]" aria-hidden="true"><span
+      <span class="inline-flex items-center gap-[7px] text-[24px] font-extrabold leading-none tracking-[-0.03em]" aria-hidden="true"><span
         class="sv-logo-mark size-[22px]"></span><span>sklepoo<span class="sv-logo-dot">.</span></span></span>
       @if (suffix()) {<span class="rounded-full bg-neon px-2 py-0.5 text-[11px] font-semibold text-on-neon">{{ suffix() }}</span>}
     }

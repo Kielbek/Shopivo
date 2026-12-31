@@ -31,7 +31,7 @@ import { StoreContext } from './store-context';
 
       <ol class="mt-6 grid max-w-3xl gap-3">
         @for (m of t.messages; track m.id) {
-          <li class="sv-card p-4 sm:p-5" [class.!border-primary-soft]="m.fromStaff">
+          <li class="sv-card p-5 sm:p-5" [class.!border-primary-soft]="m.fromStaff">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <p class="text-[13px] font-medium text-ink">{{ m.fromStaff ? (m.authorName ? m.authorName + ' · zespół Sklepoo' : 'Zespół Sklepoo') : (m.authorName ?? 'Ty') }}</p>
               <time class="text-[12px] text-ink-muted">{{ m.createdAt | svDate: 'datetime' }}</time>
@@ -41,7 +41,7 @@ import { StoreContext } from './store-context';
         }
       </ol>
 
-      <form class="sv-card mt-4 max-w-3xl p-4 sm:p-5" (ngSubmit)="send()">
+      <form class="sv-card mt-4 max-w-3xl p-5 sm:p-5" (ngSubmit)="send()">
         <label for="ticket-reply" class="sv-label">{{ t.status === 'CLOSED' ? 'Napisz, aby otworzyć zgłoszenie ponownie' : 'Odpowiedz' }}</label>
         <textarea id="ticket-reply" name="reply" class="sv-input mt-1.5 min-h-[110px] !py-2.5 leading-6" maxlength="5000" rows="4" [(ngModel)]="reply"></textarea>
         <div class="mt-3 flex justify-end"><button sv-button type="submit" [disabled]="reply.trim().length < 2" [loading]="sending()">Wyślij</button></div>

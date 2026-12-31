@@ -16,12 +16,12 @@ import { ButtonComponent, DialogComponent, icons } from '@shopivo/shared-ui';
       @if (to(); as next) {
         <div class="flex items-center gap-3">
           <div class="min-w-0 flex-1 rounded-[10px] border border-line p-2.5 text-center">
-            <p class="text-[11.5px] text-ink-muted">Teraz</p>
+            <p class="text-[12px] text-ink-muted">Teraz</p>
             <p class="truncate text-[14px] font-semibold text-ink">{{ from() }}</p>
           </div>
           <svg [lucideIcon]="icons.arrowRight" [size]="16" class="shrink-0 text-ink-muted" aria-hidden="true" />
           <div class="min-w-0 flex-1 rounded-[10px] border border-primary/40 bg-primary-soft p-2.5 text-center">
-            <p class="text-[11.5px] text-primary-strong">Nowy szablon</p>
+            <p class="text-[12px] text-primary-strong">Nowy szablon</p>
             <p class="truncate text-[14px] font-semibold text-ink">{{ next }}</p>
           </div>
         </div>

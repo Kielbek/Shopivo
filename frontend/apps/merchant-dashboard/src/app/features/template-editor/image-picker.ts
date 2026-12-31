@@ -26,7 +26,7 @@ const TYPES = ['image/jpeg', 'image/png'];
         <input #file type="file" class="sr-only" tabindex="-1" aria-hidden="true" accept="image/jpeg,image/png" multiple (change)="picked($event)" />
       </div>
       @if (templateImages().length) {
-        <p class="mt-4 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">Zdjęcia szablonu</p>
+        <p class="mt-4 text-[12px] font-medium text-ink-muted">Zdjęcia szablonu</p>
         <ul class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="Zdjęcia szablonu">
           @for (img of templateImages(); track img.ref) {
             <li>
@@ -38,7 +38,7 @@ const TYPES = ['image/jpeg', 'image/png'];
             </li>
           }
         </ul>
-        <p class="mt-4 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">Twoje zdjęcia</p>
+        <p class="mt-4 text-[12px] font-medium text-ink-muted">Twoje zdjęcia</p>
       }
       @if (loading()) {
         <div class="mt-4 grid grid-cols-3 gap-2">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block aspect-square rounded-[8px]"></span>}</div>

@@ -144,7 +144,7 @@ import { StoreContext } from './store-context';
     .main .state { margin-left:auto; }
     h2 { font-size:15px; font-weight:600; }
     h2 a:hover { text-decoration:underline; }
-    small, .progress, .help p { color:var(--color-ink-soft); font-size:12.5px; }
+    small, .progress, .help p { color:var(--color-ink-soft); font-size:13px; }
     .language { display:grid; grid-template-columns: minmax(155px,1fr) minmax(220px,1.35fr) 120px auto;
       grid-template-areas:"name progress status actions"; align-items:center; gap:18px; border-top:1px solid var(--color-line); }
     .identity { grid-area:name; }
@@ -158,9 +158,9 @@ import { StoreContext } from './store-context';
     .progress { grid-area:progress; }
     .summary { justify-content:space-between; gap:6px; }
     .summary b { font-weight:550; color:var(--color-ink); }
-    progress { display:block; width:100%; height:6px; margin-top:8px; border-radius:5px; overflow:hidden; accent-color:#3063c6; }
+    progress { display:block; width:100%; height:6px; margin-top:8px; border-radius:6px; overflow:hidden; accent-color:#3063c6; }
     progress::-webkit-progress-bar { background:var(--color-chip); }
-    progress::-webkit-progress-value { background:var(--color-primary); border-radius:5px; }
+    progress::-webkit-progress-value { background:var(--color-primary); border-radius:6px; }
     .help { align-items:start; }
     .help svg { flex:none; margin-top:2px; }
     .help p { margin-top:6px; font-size:13px; line-height:1.55; }

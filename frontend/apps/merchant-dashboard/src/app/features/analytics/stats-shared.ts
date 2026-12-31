@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { PeriodValue, refreshPeriod, todayPl } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
@@ -26,6 +26,18 @@ import { StoreContext } from '../store/store-context';
 })
 export class StatsTabs {
   protected readonly ctx = inject(StoreContext);
+
+  constructor() {
+    // On a phone the tab row scrolls sideways: keep the current report's tab in view.
+    const host = inject(ElementRef<HTMLElement>);
+    afterNextRender(() => setTimeout(() => {
+      const nav = host.nativeElement.querySelector('nav') as HTMLElement | null;
+      const active = nav?.querySelector('a.is-active') as HTMLElement | null;
+      if (nav && active && nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+      }
+    }));
+  }
   protected readonly tabs = [
     { path: 'sprzedaz', label: 'Sprzedaż' },
     { path: 'produkty', label: 'Produkty' },
@@ -84,7 +96,7 @@ export function saveStatsPeriod(v: PeriodValue): void {
 export const STATS_STYLES = `
   :host { display: block; }
   .st-card { border-radius: var(--radius-card); box-shadow: var(--shadow-card); background: var(--color-card); min-width: 0; }
-  .st-h { color: var(--color-ink); font-weight: 600; letter-spacing: -.01em; font-size: 14.5px; line-height: 1.35; display: flex; align-items: center; gap: 4px; }
+  .st-h { color: var(--color-ink); font-weight: 600; letter-spacing: -.01em; font-size: 14px; line-height: 1.35; display: flex; align-items: center; gap: 4px; }
   .st-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--color-line); }
   .st-kpi { min-width: 0; padding: 16px 18px; text-align: left; border-right: 1px solid var(--color-line); }
   .st-kpi:last-child { border-right: 0; }
@@ -103,12 +115,12 @@ export const STATS_STYLES = `
   .st-table th:last-child, .st-table td:last-child { padding-right: 20px; }
   .st-table td { text-align: right; padding: 9px 12px; border-bottom: 1px solid var(--color-line); font-variant-numeric: tabular-nums; }
   .st-table tr:last-child td { border-bottom: 0; }
-  .st-table .st-sub td { padding-top: 6px; padding-bottom: 6px; color: var(--color-ink-soft); font-size: 12.5px; }
+  .st-table .st-sub td { padding-top: 6px; padding-bottom: 6px; color: var(--color-ink-soft); font-size: 13px; }
   .st-scroll { overflow-x: auto; }
   .st-bar { height: 6px; border-radius: 999px; background: var(--color-chip); overflow: hidden; }
   .st-bar > span { display: block; height: 100%; border-radius: 999px; }
   .st-empty { padding: 18px 20px 20px; font-size: 13px; color: var(--color-ink-muted); border-top: 1px solid var(--color-line); }
-  .st-tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .st-tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .st-tag.warn { background: var(--color-warning-soft); color: var(--color-warning-ink); }
   .st-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
   .st-card a:focus-visible, .st-card button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }

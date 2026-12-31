@@ -48,7 +48,7 @@ const RETURN_PRESETS = [14, 30, 60, 100];
               </div>
             }
           </sv-field-row>
-          <p class="border-t border-line py-3 text-[12.5px] leading-relaxed text-ink-soft">
+          <p class="border-t border-line py-3 text-[13px] leading-relaxed text-ink-soft">
             Zgłoszenia trafiają do <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'zwroty']">Zwrotów i reklamacji</a>.
             Sprawdź, czy termin w regulaminie uwzględnia prawo konsumenta do odstąpienia od umowy od dnia odbioru towaru.
           </p>

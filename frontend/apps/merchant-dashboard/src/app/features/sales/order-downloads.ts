@@ -16,8 +16,8 @@ import { StoreContext } from '../store/store-context';
   template: `
     @if (data.value(); as d) {
       <section class="sv-card p-5" aria-label="Pliki do pobrania">
-        <h2 class="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">Pliki do pobrania</h2>
-        <p class="mt-2 text-[12.5px] text-ink-soft">
+        <h2 class="text-[15px] font-semibold text-ink">Pliki do pobrania</h2>
+        <p class="mt-2 text-[13px] text-ink-soft">
           @if (!d.sentAt) {
             {{ paid() ? 'Link wysyłamy zaraz po opłaceniu.' : 'Link wyślemy klientowi po opłaceniu zamówienia.' }}
           } @else if (d.expired) {

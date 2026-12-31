@@ -30,7 +30,7 @@ interface Form { id: string | null; name: string; description: string; type: Shi
     <section class="mt-7" aria-labelledby="ship-methods">
       <div class="mb-3 flex items-end justify-between gap-3">
         <div>
-          <h2 id="ship-methods" class="text-[14.5px] font-semibold text-ink">Sposoby dostawy</h2>
+          <h2 id="ship-methods" class="text-[15px] font-semibold text-ink">Sposoby dostawy</h2>
           <p class="mt-0.5 text-[13px] text-ink-soft">Ceny brutto. Kurierzy zaznaczeni w Integracjach pojawiają się tu sami; możesz też dodać własny sposób, np. odbiór osobisty.</p>
         </div>
         @if (canWrite && methods.value()?.length) {<button sv-button variant="tonal" size="sm" (click)="open(null)"><svg [lucideIcon]="icons.plus" />Dodaj</button>}
@@ -70,7 +70,7 @@ interface Form { id: string | null; name: string; description: string; type: Shi
     <!-- One free-shipping rule for the store: threshold + the methods it covers -->
     @if (methods.value()?.length) {
       <section class="mt-7" aria-labelledby="free-h">
-        <h2 id="free-h" class="text-[14.5px] font-semibold text-ink">Darmowa dostawa</h2>
+        <h2 id="free-h" class="text-[15px] font-semibold text-ink">Darmowa dostawa</h2>
         <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Jeden próg dla całego sklepu. Klient widzi go w koszyku („brakuje Ci 23 zł do darmowej dostawy”),
           a pasek w sklepie pokazuje się sam. Darmową dostawę na czas promocji lub z kodem ustawisz w
           <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']">Rabatach</a>.</p>
@@ -105,7 +105,7 @@ interface Form { id: string | null; name: string; description: string; type: Shi
             <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
               <button sv-button type="submit" [disabled]="!freeDirty()" [loading]="freeSaving()">Zapisz darmową dostawę</button>
             @if (freeDirty()) {<button sv-button type="button" variant="secondary" (click)="discardFree()">Odrzuć zmiany</button>}
-              @if (!freeDirty() && freeFrom() !== null) {<span class="text-[12.5px] text-ink-muted">Teraz: darmowa od {{ freeFrom()! | svMoney }}.</span>}
+              @if (!freeDirty() && freeFrom() !== null) {<span class="text-[13px] text-ink-muted">Teraz: darmowa od {{ freeFrom()! | svMoney }}.</span>}
             </div>
           }
         </form>
@@ -163,8 +163,8 @@ interface Form { id: string | null; name: string; description: string; type: Shi
             } @else {
               <div class="flex items-start gap-3 rounded-[10px] border border-line px-3.5 py-3">
                 <svg [lucideIcon]="icons.integrations" [size]="16" class="mt-0.5 shrink-0 text-ink-muted" />
-                <p class="flex-1 text-[12.5px] leading-5 text-ink-soft">Bez połączonego przewoźnika numer przesyłki wpiszesz ręcznie. Połącz konto kurierskie, aby tworzyć etykiety i śledzić paczki prosto z zamówienia.</p>
-                <a class="shrink-0 text-[12.5px] font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje']" [queryParams]="{ kategoria: 'wysylka' }" (click)="form.set(null)">Połącz</a>
+                <p class="flex-1 text-[13px] leading-5 text-ink-soft">Bez połączonego przewoźnika numer przesyłki wpiszesz ręcznie. Połącz konto kurierskie, aby tworzyć etykiety i śledzić paczki prosto z zamówienia.</p>
+                <a class="shrink-0 text-[13px] font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje']" [queryParams]="{ kategoria: 'wysylka' }" (click)="form.set(null)">Połącz</a>
               </div>
             }
           }
@@ -180,7 +180,7 @@ interface Form { id: string | null; name: string; description: string; type: Shi
                 <fieldset class="border-t border-line px-3.5 py-3">
                   <div class="flex items-center justify-between gap-3">
                     <legend class="text-[13px] font-medium text-ink">Kraje dostawy</legend>
-                    <button type="button" class="text-[12.5px] font-medium text-primary-strong hover:underline" (click)="toggleAllCountries(f)">
+                    <button type="button" class="text-[13px] font-medium text-primary-strong hover:underline" (click)="toggleAllCountries(f)">
                       {{ f.countries.length === countryList().length ? 'Odznacz wszystkie' : 'Zaznacz wszystkie' }}</button>
                   </div>
                   <div class="mt-2.5 grid max-h-56 gap-x-4 gap-y-2 overflow-y-auto sm:grid-cols-3">

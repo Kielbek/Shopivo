@@ -33,7 +33,7 @@ import { AccountPageComponent } from './account-ui';
                   } @else {
                     <span class="block truncate text-[13.5px] font-medium text-ink">{{ st.name }}</span>
                   }
-                  <span class="block truncate text-[12.5px] text-ink-muted">{{ st.primaryHostname || st.slug }} · {{ roleLabels[st.role] }}</span>
+                  <span class="block truncate text-[13px] text-ink-muted">{{ st.primaryHostname || st.slug }} · {{ roleLabels[st.role] }}</span>
                 </span>
                 <sv-badge [tone]="st.tenantStatus !== 'ACTIVE' ? 'danger' : st.status === 'PUBLISHED' ? 'success' : 'neutral'">{{ storeStatus(st) }}</sv-badge>
                 @if (st.tenantStatus === 'ACTIVE') {

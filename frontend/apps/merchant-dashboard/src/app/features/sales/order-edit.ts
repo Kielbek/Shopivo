@@ -30,7 +30,7 @@ interface EditRow { key: string; itemId: string | null; variantId: string | null
               @if (problem(r); as p) {<p class="mt-1 text-[12px] font-medium text-danger-ink">{{ p }}</p>}
             </div>
             @if (r.quantity === 0) {
-              <span class="text-[12.5px] text-ink-muted">Usunięty</span>
+              <span class="text-[13px] text-ink-muted">Usunięty</span>
               <button sv-button type="button" size="sm" variant="ghost" (click)="setQty(i, 1)">Przywróć</button>
             } @else {
               <input class="sv-input !h-9 w-20" type="number" min="1" max="999" [name]="'eq' + i" [attr.aria-label]="'Ilość ' + r.name"

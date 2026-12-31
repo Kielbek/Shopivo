@@ -46,7 +46,7 @@ export function offerReason(s: Subscription): { badge: string; title: string } {
       </div>
 
       <header class="mx-auto mt-6 max-w-[620px] text-center sm:mt-10">
-        <span class="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-[12.5px] font-medium text-ink-soft">
+        <span class="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-[13px] font-medium text-ink-soft">
           <span class="size-1.5 rounded-full bg-danger" aria-hidden="true"></span>{{ reason.badge }}
         </span>
         <h1 id="sv-offer-title" class="mt-4 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[36px]">{{ reason.title }}</h1>
@@ -73,20 +73,20 @@ export function offerReason(s: Subscription): { badge: string; title: string } {
           @for (plan of p.plans; track plan.id) {
             @let price = priceFor(plan);
             @let featured = plan.id === featuredId();
-            <section class="sv-card relative flex flex-col p-6" [class.ring-2]="featured" [class.ring-ink]="featured" [attr.aria-label]="'Plan ' + plan.name">
+            <section class="sv-card relative flex flex-col p-5" [class.ring-2]="featured" [class.ring-ink]="featured" [attr.aria-label]="'Plan ' + plan.name">
               @if (featured) {
-                <span class="absolute -top-3 left-6 rounded-full bg-ink px-2.5 py-0.5 text-[11.5px] font-medium text-page">
+                <span class="absolute -top-3 left-6 rounded-full bg-ink px-2.5 py-0.5 text-[12px] font-medium text-page">
                   {{ s.plan?.id === plan.id ? 'Twój dotychczasowy plan' : 'Polecany' }}
                 </span>
               }
-              <h2 class="text-[17px] font-semibold text-ink">{{ plan.name }}</h2>
+              <h2 class="text-[18px] font-semibold text-ink">{{ plan.name }}</h2>
               @if (plan.description) {<p class="mt-1 min-h-10 text-[13px] leading-5 text-ink-muted">{{ plan.description }}</p>}
               @if (price) {
                 <p class="mt-5 flex items-baseline gap-1.5">
                   <span class="text-[32px] font-semibold leading-none tracking-[-0.03em] text-ink tabular-nums">{{ price.monthlyAmountMinor | svMoney }}</span>
                   <span class="text-[13px] text-ink-muted">netto / mies.</span>
                 </p>
-                <p class="mt-2 text-[12.5px] text-ink-muted">
+                <p class="mt-2 text-[13px] text-ink-muted">
                   @if (price.interval === 'YEAR') {Płatne raz w roku: {{ price.amountMinor | svMoney }} netto} @else {Płatne co miesiąc}
                 </p>
               } @else {
@@ -113,7 +113,7 @@ export function offerReason(s: Subscription): { badge: string; title: string } {
             </section>
           }
         </div>
-        <p class="mt-5 text-center text-[12.5px] text-ink-muted">
+        <p class="mt-5 text-center text-[13px] text-ink-muted">
           Ceny netto, do których doliczamy {{ vatPercent() }}% VAT. Płacisz BLIK-iem, przelewem lub kartą.
           <a class="font-medium text-ink underline underline-offset-2" [routerLink]="subscriptionLink()" (click)="chosen.emit()">Porównaj wszystkie limity</a>
         </p>

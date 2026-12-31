@@ -24,7 +24,7 @@ interface Pick { on: boolean; price: string; name: string; }
   template: `
     <section [class.mt-7]="!only()" [attr.aria-labelledby]="only() ? null : 'carriers-h'">
       @if (!only()) {
-      <h2 id="carriers-h" class="text-[14.5px] font-semibold text-ink">Przewoźnicy</h2>
+      <h2 id="carriers-h" class="text-[15px] font-semibold text-ink">Przewoźnicy</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Połącz konto, zaznacz kurierów, z których korzystasz, i ustal ceny — resztą zajmiemy się my:
         klient wybierze dostawę lub paczkomat, a Ty utworzysz przesyłkę i etykietę jednym kliknięciem w zamówieniu.</p>
       }
@@ -51,7 +51,7 @@ interface Pick { on: boolean; price: string; name: string; }
                     @if (acc?.sandbox) {<span class="settings-pill !bg-warning-soft !text-warning-ink">Sandbox</span>}
                     @if (!acc && only()) {<span class="settings-pill">Nie połączono</span>}
                   </h3>
-                  @if (!only()) {<p class="mt-1 text-[12.5px] leading-5 text-ink-soft">{{ c.description }}</p>}
+                  @if (!only()) {<p class="mt-1 text-[13px] leading-5 text-ink-soft">{{ c.description }}</p>}
                 </div>
               </div>
               @if (c.aggregator) {
@@ -60,14 +60,14 @@ interface Pick { on: boolean; price: string; name: string; }
                 </div>
               }
               @if (acc?.services?.length) {
-                <p class="mt-3 text-[12.5px] text-ink-soft">Zaznaczone usługi: <span class="font-medium text-ink">{{ serviceNames(acc!) }}</span></p>
+                <p class="mt-3 text-[13px] text-ink-soft">Zaznaczone usługi: <span class="font-medium text-ink">{{ serviceNames(acc!) }}</span></p>
               }
               <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-4" [class.mt-4]="true">
                 @if (!canWrite) {
-                  <span class="text-[12.5px] text-ink-muted">Podgląd — zmiany wymagają uprawnień do ustawień.</span>
+                  <span class="text-[13px] text-ink-muted">Podgląd — zmiany wymagają uprawnień do ustawień.</span>
                 } @else if (c.oauth) {
                   @if (!c.available) {
-                    <span class="text-[12.5px] text-ink-muted">Wymaga skonfigurowania aplikacji {{ c.name }} na platformie Sklepoo.</span>
+                    <span class="text-[13px] text-ink-muted">Wymaga skonfigurowania aplikacji {{ c.name }} na platformie Sklepoo.</span>
                   } @else {
                     <button sv-button size="sm" [variant]="acc ? 'secondary' : 'primary'" [loading]="busy() === c.id + ':connect'" (click)="connect(c)">
                       {{ acc ? 'Połącz ponownie' : 'Połącz konto' }} <svg [lucideIcon]="icons.external" /></button>
@@ -104,7 +104,7 @@ interface Pick { on: boolean; price: string; name: string; }
               @if (!only()) {<sv-brand-logo [brand]="c.id" [name]="c.name" class="h-9 w-20" />}
               <h3 class="flex-1 text-[14px] font-semibold text-ink">Dane konta {{ c.name }}</h3>
               @if (!only()) {<button type="button" class="text-[13px] text-ink-muted hover:text-ink" (click)="openId.set(null)">Zamknij</button>}
-              @else if (c.docsUrl) {<a class="text-[12.5px] text-ink-muted hover:text-ink" [href]="c.docsUrl" target="_blank" rel="noopener">Dokumentacja ↗</a>}
+              @else if (c.docsUrl) {<a class="text-[13px] text-ink-muted hover:text-ink" [href]="c.docsUrl" target="_blank" rel="noopener">Dokumentacja ↗</a>}
             </div>
             <fieldset class="mt-4 grid gap-4 sm:grid-cols-2">
               @for (f of c.credentials; track f.key) {
@@ -132,7 +132,7 @@ interface Pick { on: boolean; price: string; name: string; }
               @if (!only()) {<sv-brand-logo [brand]="c.id" [name]="c.name" class="h-9 w-20" />}
               <div class="min-w-0 flex-1">
                 <h3 class="text-[14px] font-semibold text-ink">Kurierzy z konta {{ c.name }}</h3>
-                <p class="text-[12.5px] text-ink-muted">Zaznacz, z czego korzystasz, i podaj cenę dla klienta (brutto). Każda pozycja to gotowy sposób dostawy w sklepie; darmową dostawę od kwoty ustawiasz raz w Wysyłce.</p>
+                <p class="text-[13px] text-ink-muted">Zaznacz, z czego korzystasz, i podaj cenę dla klienta (brutto). Każda pozycja to gotowy sposób dostawy w sklepie; darmową dostawę od kwoty ustawiasz raz w Wysyłce.</p>
               </div>
               <button type="button" class="text-[13px] text-ink-muted hover:text-ink" (click)="openId.set(null)">Zamknij</button>
             </div>
@@ -175,7 +175,7 @@ interface Pick { on: boolean; price: string; name: string; }
               </ul>
               @if (errors()[c.id]; as e) {<div class="px-5 pb-3"><sv-alert tone="error">{{ e }}</sv-alert></div>}
               <div class="flex flex-wrap items-center justify-end gap-3 border-t border-line bg-canvas px-5 py-3">
-                <span class="mr-auto text-[12.5px] text-ink-muted">Zaznaczone: {{ pickedCount() }}</span>
+                <span class="mr-auto text-[13px] text-ink-muted">Zaznaczone: {{ pickedCount() }}</span>
                 <button sv-button [loading]="busy() === c.id + ':services'" (click)="saveServices(c)">Zapisz kurierów</button>
               </div>
             }

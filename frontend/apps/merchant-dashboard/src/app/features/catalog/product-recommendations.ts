@@ -35,7 +35,7 @@ const MAX_RELATED = 8;
       <label class="mt-4 flex items-start justify-between gap-4 border-t border-line pt-4">
         <span>
           <span class="block text-[13.5px] font-medium text-ink">Nie polecaj tego produktu</span>
-          <span class="block text-[12.5px] leading-snug text-ink-muted">Nie pojawi się w bestsellerach, promocjach, podobnych ani w koszyku. Strona produktu działa normalnie.</span>
+          <span class="block text-[13px] leading-snug text-ink-muted">Nie pojawi się w bestsellerach, promocjach, podobnych ani w koszyku. Strona produktu działa normalnie.</span>
         </span>
         <input type="checkbox" role="switch" class="sv-switch mt-0.5 shrink-0" [checked]="excluded()" [disabled]="!canWrite || saving()"
           (change)="setExcluded($any($event.target).checked)" />

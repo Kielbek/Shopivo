@@ -35,7 +35,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
   styles: `
     .sec { margin-top: 28px; }
     .sec > h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--color-ink); }
-    .crd { border-radius: 12px; background: var(--color-card); box-shadow: var(--shadow-card); padding: 16px; font-size: 13px; color: var(--color-ink); }
+    .crd { border-radius: var(--radius-card); background: var(--color-card); box-shadow: var(--shadow-card); padding: 16px; font-size: 13px; color: var(--color-ink); }
     .lbl { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--color-ink); }
     .hlp { margin-top: 6px; font-size: 12px; color: var(--color-ink-muted); }
     .opt { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
@@ -47,7 +47,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
     input[type='radio'] { width: 15px; height: 15px; accent-color: var(--color-ink); }
     .divider { margin: 16px -16px; border-top: 1px solid var(--color-line); }
     .side h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--color-ink); }
-    .side { border-radius: 12px; background: var(--color-card); box-shadow: var(--shadow-card); padding: 4px 16px; }
+    .side { border-radius: var(--radius-card); background: var(--color-card); box-shadow: var(--shadow-card); padding: 4px 16px; }
     .side section { padding: 14px 0; border-bottom: 1px solid var(--color-line); }
     .side section:last-child { border-bottom: 0; }
   `,
@@ -60,15 +60,13 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
       <sv-plan-lock class="mt-2 block" feature="marketing.tools" />
       <sv-unsaved-bar [dirty]="canWrite && dirty()" [saving]="saving()" [label]="isNew() ? 'Niezapisany rabat' : 'Niezapisane zmiany'" (save)="save()" (discard)="discard()" />
 
-      <nav class="flex items-center gap-2 text-[13px] text-ink-muted" aria-label="Okruszki">
-        <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" class="flex size-7 items-center justify-center rounded-full border border-line bg-card text-ink hover:bg-hover" aria-label="Wróć do rabatów">
-          <svg [lucideIcon]="icons.chevronLeft" [size]="15" /></a>
-        <svg [lucideIcon]="icons[kindInfo().icon]" [size]="14" />
-        <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" class="hover:text-ink">Rabaty</a>
-        <span aria-hidden="true">/</span><span class="text-ink">{{ isNew() ? 'Utwórz rabat' : (saved()?.code ?? saved()?.title) }}</span>
+      <nav aria-label="Ścieżka nawigacji">
+        <a class="sv-back group" [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" title="Wróć: Rabaty">
+          <svg [lucideIcon]="icons.arrowLeft" [size]="16" aria-hidden="true" class="transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none" />
+          <span><span class="sr-only">Wróć: </span>Rabaty</span></a>
       </nav>
 
-      <form (ngSubmit)="save()" novalidate class="mx-auto mt-5 grid max-w-[1080px] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <form (ngSubmit)="save()" novalidate class="mx-auto mt-2 grid max-w-[1080px] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
         <fieldset class="min-w-0" [disabled]="!canWrite">
           <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-[22px] font-semibold tracking-[-0.01em] text-ink">{{ isNew() ? 'Utwórz rabat' : (saved()?.code ?? saved()?.title) }}</h1>
@@ -88,7 +86,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
               @if (method() === 'CODE') {
                 <div class="mt-4 flex items-baseline justify-between"><label class="lbl" for="dc-code">Kod rabatowy</label>
                   <button type="button" class="text-[13px] text-primary-strong hover:underline" (click)="code.set(generate())">Generuj losowy kod</button></div>
-                <input id="dc-code" name="code" class="sv-input in font-mono uppercase" maxlength="40" autocomplete="off" spellcheck="false"
+                <input id="dc-code" name="code" class="sv-input in font-mono" maxlength="40" autocomplete="off" spellcheck="false"
                   [ngModel]="code()" (ngModelChange)="code.set($event)" (blur)="code.set(normalize(code()))" />
                 <p class="hlp" [class.!text-danger-ink]="!!codeError()">{{ codeError() ?? 'Klienci muszą wprowadzić ten kod przy kasie.' }}</p>
               } @else {
@@ -256,7 +254,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
                     <input name="end-time" type="time" step="60" class="sv-input in w-28" aria-label="Godzina zakończenia" [ngModel]="endTime()" (ngModelChange)="endTime.set($event)" />
                     <button type="button" class="rounded-[6px] p-1 text-ink-muted hover:bg-hover hover:text-ink" aria-label="Usuń datę zakończenia" (click)="endOn.set(false)"><svg [lucideIcon]="icons.close" [size]="14" /></button></div>
                 } @else {
-                  <button type="button" class="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1.5 text-[12.5px] font-medium text-ink hover:bg-hover" (click)="startEnd()">
+                  <button type="button" class="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1.5 text-[13px] font-medium text-ink hover:bg-hover" (click)="startEnd()">
                     <svg [lucideIcon]="icons.plus" [size]="13" />Ustaw datę zakończenia</button>
                 }
               </div>

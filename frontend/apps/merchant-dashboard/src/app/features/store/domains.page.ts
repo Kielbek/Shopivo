@@ -240,13 +240,13 @@ const POLL_MS = 30_000;
     article + article { margin-top:12px; }
     .address { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:14px; padding:19px 21px; }
     .symbol { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:var(--color-chip); color:var(--color-ink-soft); }
-    .main .symbol { width:46px; height:46px; color:var(--color-primary); background:var(--color-primary-soft); border-radius:14px; }
+    .main .symbol { width:46px; height:46px; color:var(--color-primary); background:var(--color-primary-soft); border-radius:12px; }
     h3 { font-weight:550; font-size:14px; }
     .main h3 { font-size:17px; letter-spacing:-.02em; }
     h3 svg { display:inline; margin-left:3px; color:var(--color-ink-soft); }
     h3 a:hover { text-decoration:underline; }
     p, h3, code, .choice, .note { overflow-wrap:anywhere; }
-    .name p, small, .limit { font-size:12.5px; color:var(--color-ink-soft); }
+    .name p, small, .limit { font-size:13px; color:var(--color-ink-soft); }
     .name p { margin-top:3px; }
     .secure { display:inline-flex; gap:4px; align-items:center; margin-left:9px; vertical-align:middle; }
     .state { border-radius:30px; background:var(--color-chip); font-size:12px; font-weight:500; gap:6px; padding:4px 10px; }
@@ -265,17 +265,17 @@ const POLL_MS = 30_000;
       border-radius:12px; padding:12px 15px; background:var(--color-table-head); }
     dt { font-size:12px; margin-bottom:2px; }
     dd { min-height:32px; font-weight:500; justify-content:space-between; color:var(--color-ink); }
-    code { font-size:12.5px; user-select:all; }
-    .hint { font-size:12.5px; }
+    code { font-size:13px; user-select:all; }
+    .hint { font-size:13px; }
     summary { cursor:pointer; font-weight:500; color:var(--color-ink); margin:16px 0 6px; }
     summary:before { content:''; width:7px; height:7px; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(-45deg); }
     details[open] summary:before { transform:rotate(45deg); }
     summary span { color:var(--color-ink-muted); font-weight:400; font-size:12px; }
     .verify { margin-top:17px; padding-top:16px; border-top:1px solid var(--color-line); }
-    .verify p { color:var(--color-ink); font-size:12.5px; }
+    .verify p { color:var(--color-ink); font-size:13px; }
     .limit { margin:14px 0; }
     .note, .problem { padding:12px; border-radius:10px; margin-top:12px; }
-    .choice { padding:12px; margin-top:10px; border:1px solid var(--color-line); border-radius:11px; cursor:pointer; color:var(--color-ink); }
+    .choice { padding:12px; margin-top:10px; border:1px solid var(--color-line); border-radius:10px; cursor:pointer; color:var(--color-ink); }
     .choice:has(:checked) { border-color:var(--color-primary); background:var(--color-primary-soft); }
     .choice input { accent-color:#245ab8; }
     ol { list-style:decimal; padding-left:19px; color:var(--color-ink-soft); font-size:13px; }

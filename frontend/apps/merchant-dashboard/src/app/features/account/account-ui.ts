@@ -9,7 +9,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     <section [attr.aria-label]="heading()">
       <header class="flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-[17px] font-semibold tracking-[-0.01em] text-ink">{{ heading() }}</h2>
+          <h2 class="text-[18px] font-semibold tracking-[-0.01em] text-ink">{{ heading() }}</h2>
           @if (description()) {<p class="mt-0.5 text-[13px] leading-[1.55] text-ink-soft">{{ description() }}</p>}
         </div>
         <ng-content select="[page-actions]" />
