@@ -204,23 +204,20 @@ public class Returns {
         return get(id);
     }
 
-    /** Requests for these orders (a customer's own), newest first. */
+    /** Load only the customer's actual claims, irrespective of how many purchases followed. */
     @Transactional(readOnly = true)
-    public List<ReturnView> forCustomerOrders(List<OrderView> customerOrders) {
-        if (customerOrders.isEmpty()) return List.of();
-        List<UUID> orderIds = customerOrders.stream().map(OrderView::id).toList();
-        // Reuse the order photos, keyed by line ID so variants with identical names stay distinct.
-        Map<UUID, String> photos = new HashMap<>();
-        for (OrderView order : customerOrders) {
-            for (var item : order.items()) {
-                if (item.imageUrl() != null) photos.put(item.id(), item.imageUrl());
-            }
-        }
-        String in = String.join(",", orderIds.stream().map(x -> "?").toList());
-        List<Object> args = new ArrayList<>(orderIds);
-        args.addFirst(TenantContext.requireTenantId());
-        return jdbc.query(SELECT + " where r.tenant_id = ? and r.order_id in (" + in + ") order by r.created_at desc",
-                (rs, row) -> mapWithPhotos(rs, photos), args.toArray());
+    public List<ReturnView> forCustomerEmail(String email) {
+        UUID tenant = TenantContext.requireTenantId();
+        List<UUID> ids = jdbc.queryForList("""
+                select r.id from return_requests r join orders o on o.id = r.order_id and o.tenant_id = r.tenant_id
+                where r.tenant_id = ? and lower(o.email) = lower(?)
+                """, UUID.class, tenant, email);
+        if (ids.isEmpty()) return List.of();
+        var lines = itemsForReturns(ids, true);
+        return jdbc.query(SELECT + """
+                 where r.tenant_id = ? and r.id = any(?) and lower(o.email) = lower(?)
+                 order by r.created_at desc, r.number desc
+                """, (rs, row) -> mapWithItems(rs, lines), tenant, ids.toArray(UUID[]::new), email);
     }
 
     // ------------------------------------------------------------------------------------------------ merchant
@@ -333,16 +330,16 @@ public class Returns {
             """;
 
     private ReturnView map(ResultSet rs, int row) throws SQLException {
-        return mapWithPhotos(rs, Map.of());
+        return mapWithItems(rs, itemsForReturns(List.of(rs.getObject("id", UUID.class)), false));
     }
 
-    private ReturnView mapWithPhotos(ResultSet rs, Map<UUID, String> photos) throws SQLException {
-        UUID id = rs.getObject("id", UUID.class);
-        List<Item> items = jdbc.query("""
+    private Map<UUID, List<Item>> itemsForReturns(List<UUID> ids, boolean includePhotos) {
+        record Line(UUID claim, UUID product, Item item) {}
+        var rows = jdbc.query("""
                 select i.order_item_id, oi.name, oi.variant_title, i.quantity,
                        round(p.net / oi.quantity)::bigint,
                        (round(p.net * (p.prior + i.quantity) / oi.quantity)
-                         - round(p.net * p.prior / oi.quantity))::bigint
+                         - round(p.net * p.prior / oi.quantity))::bigint, i.return_id, oi.product_id
                 from return_request_items i join order_items oi on oi.id = i.order_item_id
                 join return_requests rr on rr.id = i.return_id
                 cross join lateral (
@@ -352,11 +349,27 @@ public class Returns {
                       and earlier.status = 'COMPLETED' and earlier.id <> rr.id
                       and (rr.completed_at is null or (earlier.completed_at, earlier.number) < (rr.completed_at, rr.number))
                 ) p
-                where i.return_id = ? order by oi.name
-                """, (r, i) -> {
-                    UUID lineId = r.getObject(1, UUID.class);
-                    return new Item(lineId, r.getString(2), r.getString(3), r.getInt(4), r.getLong(5), r.getLong(6), photos.get(lineId));
-                }, id);
+                where i.tenant_id = ? and rr.tenant_id = i.tenant_id and oi.tenant_id = i.tenant_id
+                  and oi.order_id = rr.order_id and i.return_id = any(?) order by oi.name, oi.position
+                """, (r, index) -> new Line(r.getObject(7, UUID.class), r.getObject(8, UUID.class),
+                new Item(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getInt(4), r.getLong(5), r.getLong(6), null)),
+                TenantContext.requireTenantId(), ids.toArray(UUID[]::new));
+        Map<UUID, String> photos = includePhotos ? orders.productPhotos(rows.stream().map(Line::product)
+                .filter(java.util.Objects::nonNull).distinct().toList()) : Map.of();
+        Map<UUID, List<Item>> result = new HashMap<>();
+        for (Line row : rows) {
+            Item item = row.item();
+            String photo = row.product() == null ? null : photos.get(row.product());
+            result.computeIfAbsent(row.claim(), ignored -> new ArrayList<>()).add(photo == null ? item :
+                    new Item(item.orderItemId(), item.name(), item.variantTitle(), item.quantity(), item.unitPriceMinor(),
+                            item.lineValueMinor(), photo));
+        }
+        return result;
+    }
+
+    private ReturnView mapWithItems(ResultSet rs, Map<UUID, List<Item>> lines) throws SQLException {
+        UUID id = rs.getObject("id", UUID.class);
+        List<Item> items = lines.getOrDefault(id, List.of());
         long value = items.stream().mapToLong(Item::lineValueMinor).sum();
         String name = ((rs.getString("first_name") == null ? "" : rs.getString("first_name")) + " "
                 + (rs.getString("last_name") == null ? "" : rs.getString("last_name"))).strip();

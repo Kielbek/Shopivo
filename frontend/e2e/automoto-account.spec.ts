@@ -610,6 +610,43 @@ test('AutoMoto: historia ponad 50 zakupów i powrót z ostatniej strony', async 
     await expect(pager).toContainText('Strona 5');
     await shop.goto(origin + '/konto?strona=7');
     await expect(shop).toHaveURL(origin + '/konto');
+
+    // The completed purchase is now older than the 50 newest orders.
+    const oldest = created[50];
+    await shop.goto(origin + '/konto?zakladka=opinie');
+    const tasks = shop.locator('[data-review-list] > li');
+    await expect(tasks).toHaveCount(1);
+    await expect(tasks).toContainText(String(oldest));
+    await expect(tasks).toContainText('Filtr oleju 1.6 TDI');
+
+    for (const kind of ['COMPLAINT', 'WITHDRAWAL']) {
+      await shop.goto(origin + '/konto/zamowienia/' + oldest);
+      await shop.locator('[data-account-open=return]').click();
+      const form = shop.locator('[data-shop-form=return]');
+      await form.locator('[value=' + kind + ']').check();
+      await form.locator('[data-return-more]').click();
+      if (kind === 'COMPLAINT') await form.locator('textarea').fill('Uszkodzona uszczelka filtra.');
+      await form.locator('[type=submit]').click();
+      await expect(shop.locator('.sp-return + [data-shop-done]')).toBeVisible();
+    }
+    await shop.goto(origin + '/konto?zakladka=zwroty');
+    const cases = shop.locator('.sp-case');
+    await expect(cases).toHaveCount(2);
+    await expect(cases.first()).toContainText('Zwrot nr');
+    await expect(cases.last()).toContainText('Reklamacja nr');
+    for (const entry of await cases.all()) {
+      await expect(entry).toContainText('49,00 zł');
+      await expect(entry.locator('.sp-case-head a')).toHaveAttribute('href', '/konto/zamowienia/' + oldest);
+    }
+
+    await shop.goto(origin + '/konto?zakladka=opinie');
+    await tasks.getByRole('button', { name: 'Oceń produkt' }).click();
+    const dialog = shop.locator('dialog[open]');
+    await selectFourStars(dialog);
+    await dialog.getByRole('button', { name: 'Wyślij opinię' }).click();
+    await expect(tasks.locator('[data-shop-done]')).toContainText('Ocena 4 na 5');
+    await shop.reload();
+    await expect(shop.locator('main')).toContainText('Nie masz produktów do oceny');
   } finally {
     await shop.close();
   }

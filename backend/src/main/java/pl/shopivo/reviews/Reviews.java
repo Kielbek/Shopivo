@@ -143,18 +143,27 @@ public class Reviews {
     public record Reviewable(long orderNumber, UUID productId, String name, Instant completedAt, String imageUrl) {
     }
 
-    /** Products from verified purchases among these orders that the customer has not reviewed yet. */
+    /** Same eligibility as isVerifiedPurchase. One row per purchase and product, even for multiple variants. */
     @Transactional(readOnly = true)
-    public List<Reviewable> reviewable(List<OrderView> orders) {
-        List<Reviewable> result = new ArrayList<>();
-        for (OrderView o : orders) {
-            if (!isVerifiedPurchase(o)) continue;
-            Set<UUID> done = reviewedProducts(o.id());
-            Set<UUID> seen = new java.util.HashSet<>();
-            o.items().stream().filter(i -> i.productId() != null && !done.contains(i.productId()) && seen.add(i.productId()))
-                    .forEach(i -> result.add(new Reviewable(o.number(), i.productId(), i.name(), o.completedAt(), i.imageUrl())));
-        }
-        return result;
+    public List<Reviewable> reviewableForEmail(String email) {
+        if (!enabled()) return List.of();
+        var pending = jdbc.query("""
+                select distinct on (o.created_at, o.number, i.product_id)
+                       o.number, i.product_id, i.name, o.completed_at
+                from orders o join order_items i on i.order_id = o.id and i.tenant_id = o.tenant_id
+                where o.tenant_id = ? and lower(o.email) = lower(?)
+                  and o.status = 'COMPLETED' and o.payment_status <> 'REFUNDED'
+                  and (o.payment_status = 'PAID' or o.payment_method = 'COD')
+                  and i.product_id is not null
+                  and not exists (select 1 from product_reviews r where r.tenant_id = o.tenant_id
+                                  and r.order_id = o.id and r.product_id = i.product_id)
+                order by o.created_at desc, o.number desc, i.product_id, i.position, i.id
+                """, (rs, row) -> new Reviewable(rs.getLong("number"), rs.getObject("product_id", UUID.class),
+                rs.getString("name"), ts(rs, "completed_at"), null), TenantContext.requireTenantId(), email);
+        if (pending.isEmpty()) return List.of();
+        var photos = orders.productPhotos(pending.stream().map(Reviewable::productId).distinct().toList());
+        return pending.stream().map(r -> new Reviewable(r.orderNumber(), r.productId(), r.name(), r.completedAt(),
+                photos.get(r.productId()))).toList();
     }
 
     private void store(OrderView order, ReviewInput in) {

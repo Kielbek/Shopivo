@@ -627,6 +627,16 @@ public class Orders {
                 UuidV7.generate(), tenant, orderId, type, message, internal, actor);
     }
 
+    /** Current main photos for products in order history, including reviews and returns. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> productPhotos(List<UUID> productIds) {
+        Map<UUID, String> result = new java.util.HashMap<>();
+        media.list(pl.shopivo.catalog.Products.IMAGE_OWNER, productIds).forEach((id, images) -> {
+            if (!images.isEmpty()) result.put(id, images.getFirst().urls().get("w400"));
+        });
+        return result;
+    }
+
     private List<OrderItemView> items(UUID orderId) {
         List<OrderItemView> items = jdbc.query("select * from order_items where order_id = ? and tenant_id = ? order by position", (rs, i) -> new OrderItemView(
                 rs.getObject("id", UUID.class), rs.getObject("product_id", UUID.class), rs.getObject("variant_id", UUID.class),
@@ -637,11 +647,10 @@ public class Orders {
         // and what goes into each set of a bundle
         var ids = items.stream().map(OrderItemView::productId).filter(java.util.Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) return items;
-        var images = media.list(pl.shopivo.catalog.Products.IMAGE_OWNER, ids);
+        var images = productPhotos(ids);
         var parts = bundles.packParts(items.stream().map(OrderItemView::variantId).filter(java.util.Objects::nonNull).distinct().toList());
         return items.stream().map(it -> {
-            var list = it.productId() == null ? null : images.get(it.productId());
-            String image = list == null || list.isEmpty() ? null : list.getFirst().urls().get("w400");
+            String image = images.get(it.productId());
             return new OrderItemView(it.id(), it.productId(), it.variantId(), it.name(), it.variantTitle(), it.sku(), it.quantity(),
                     it.unitPriceMinor(), it.vatRateBps(), it.lineTotalMinor(), image, parts.getOrDefault(it.variantId(), List.of()));
         }).toList();

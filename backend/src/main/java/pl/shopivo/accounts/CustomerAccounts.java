@@ -401,7 +401,7 @@ public class CustomerAccounts {
 
     @Transactional(readOnly = true)
     public List<pl.shopivo.orders.Returns.ReturnView> returns(UUID accountId) {
-        return returns.forCustomerOrders(orders(accountId));
+        return returns.forCustomerEmail(verifiedEmail(accountId));
     }
 
     // ------------------------------------------------------------------------------------------------ favourites
@@ -442,7 +442,7 @@ public class CustomerAccounts {
 
     @Transactional(readOnly = true)
     public List<Reviews.Reviewable> reviewable(UUID accountId) {
-        return reviews.reviewable(orders(accountId));
+        return reviews.reviewableForEmail(verifiedEmail(accountId));
     }
 
     /** A review of a product bought in one of the account's own orders (verified purchase). */
