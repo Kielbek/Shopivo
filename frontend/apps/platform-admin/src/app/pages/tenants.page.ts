@@ -30,7 +30,7 @@ import { firstValueFrom } from 'rxjs';
       } @else if (rows.error()) {
         <div class="p-4"><sv-alert tone="error">Nie udało się wczytać listy sklepów.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="rows.reload()">Spróbuj ponownie</button></div>
       } @else if (!rows.value()?.items?.length) {
-        <sv-empty-state title="Brak sklepów spełniających kryteria">@if (query() || status()) {<button sv-button variant="secondary" (click)="queryDraft = ''; query.set(''); status.set(null); page.set(0)">Wyczyść filtry</button>}</sv-empty-state>
+        <sv-empty-state icon="search" title="Brak sklepów spełniających kryteria" description="Zmień nazwę lub status albo wyczyść filtry.">@if (query() || status()) {<button sv-button variant="secondary" (click)="queryDraft = ''; query.set(''); status.set(null); page.set(0)">Wyczyść filtry</button>}</sv-empty-state>
       } @else {
         <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table sv-table--cards min-w-[720px]">
           <thead><tr><th scope="col">Sklep</th><th scope="col">Właściciel</th><th scope="col">Status</th><th scope="col">Utworzono</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>

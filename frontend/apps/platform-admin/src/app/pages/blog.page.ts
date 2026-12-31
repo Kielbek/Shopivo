@@ -28,7 +28,7 @@ const CATEGORY_LABEL = Object.fromEntries(BLOG_CATEGORIES.map((c) => [c.code, c.
       } @else if (list.error()) {
         <div class="p-4"><sv-alert tone="error">Nie udało się wczytać artykułów.</sv-alert></div>
       } @else if (!list.value()?.length) {
-        <sv-empty-state title="Nie ma jeszcze artykułów" description="Strona /blog pokazuje odwiedzającym, że pierwsze poradniki są w przygotowaniu." />
+        <sv-empty-state icon="pen" title="Nie ma jeszcze artykułów" description="Strona /blog pokazuje odwiedzającym, że pierwsze poradniki są w przygotowaniu." />
       } @else {
         <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table min-w-[720px]">
           <thead><tr><th scope="col">Tytuł</th><th scope="col">Kategoria</th><th scope="col">Status</th><th scope="col">Opublikowano</th><th scope="col">Czytanie</th></tr></thead>

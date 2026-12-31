@@ -29,7 +29,7 @@ const TOPICS: Record<ContactMessage['topic'], string> = {
       } @else if (messages.error()) {
         <sv-alert tone="error">Nie udało się wczytać wiadomości.</sv-alert>
       } @else if (!messages.value()?.items?.length) {
-        <div class="sv-card"><sv-empty-state [title]="filter() === false ? 'Brak wiadomości do obsłużenia' : 'Brak wiadomości'" /></div>
+        <div class="sv-card"><sv-empty-state icon="inbox" [title]="filter() === false ? 'Brak wiadomości do obsłużenia' : 'Brak wiadomości'" description="Tu trafiają wiadomości z formularza kontaktowego na stronie Sklepoo." /></div>
       } @else {
         @for (m of messages.value()!.items; track m.id) {
           <article class="sv-card p-5">

@@ -89,6 +89,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Puste stany: jeden wzór w panelu i adminie (31.12.2026)
+
+- Przegląd 56 pustych stanów (`sv-empty-state`) i ręcznie pisanych tekstów „Brak…”. Panel sklepu był w większości spójny (ilustracja, tytuł, opis, przycisk).
+- Panel: wyszukiwanie bez wyników w Programie lojalnościowym i Kartach podarunkowych ma ten sam widok co w Produktach i Klientach (ilustracja lupy, „Brak wyników”, podpowiedź). Wcześniej był tam sam szary tekst. Automatyzacje zamówień bez uprawnień pokazują kartę „Brak uprawnień” z wyjaśnieniem zamiast drobnego tekstu. Tłumaczenia języka: bez wyników wyszukiwania tekst jest wyśrodkowany, z tym samym rozmiarem co gdzie indziej.
+- Admin: ikona pasująca do tematu zamiast ogólnego „i” (dziennik, blog, wiadomości, zespół, wyszukiwanie sklepów i użytkowników). Brakujące opisy dopisane w dzienniku, wiadomościach, fakturach, subskrypcjach (okres próbny zaczyna się przy założeniu sklepu, `TrialProvisioner`) i w wyszukiwaniu.
+- Testy: panel 229/229 i build, admin 5/5 i build. Sprawdzone na zrzutach.
 ## Admin: ta sama skala tekstu, zaokrągleń i nawigacja powrotu co w panelu sklepu (31.12.2026)
 
 - Przegląd 22 widoków listy i 6 stron szczegółów admina na zrzutach: brak wielkich liter i kwadratowych przycisków powrotu.

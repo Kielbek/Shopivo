@@ -46,7 +46,7 @@ const STATUS_LABELS: Record<AdminInvoiceStatus, string> = {
       } @else if (list.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać faktur.</sv-alert></div>
       } @else if (!list.value()?.page?.items?.length) {
-        <sv-empty-state icon="receipt" title="Brak opłaconych płatności" />
+        <sv-empty-state icon="receipt" title="Brak opłaconych płatności" description="Faktura pojawi się tu po opłaceniu subskrypcji przez sklep." />
       } @else {
         <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table min-w-[860px]">
           <thead><tr>

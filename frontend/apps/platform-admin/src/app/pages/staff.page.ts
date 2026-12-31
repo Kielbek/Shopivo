@@ -31,7 +31,7 @@ const ROLE_LABELS: Record<PlatformRole, string> = { PLATFORM_ADMIN: 'Administrat
       } @else if (staff.error()) {
         <div class="p-4"><sv-alert tone="error">Nie udało się wczytać zespołu.</sv-alert></div>
       } @else if (!staff.value()?.length) {
-        <sv-empty-state title="Brak osób w zespole" />
+        <sv-empty-state icon="users" title="Brak osób w zespole" />
       } @else {
         <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table sv-table--cards min-w-[720px]">
           <thead><tr><th scope="col">Osoba</th><th scope="col">Rola</th><th scope="col">Weryfikacja dwuetapowa</th><th scope="col">Ostatnie logowanie</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
