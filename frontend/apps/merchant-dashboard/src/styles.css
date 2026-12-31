@@ -555,7 +555,6 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   }
   sv-store-shell #sv-main .sticky.bottom-0 { bottom: var(--dock-height); }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type ul,
-  sv-store-shell sv-stats-tabs nav,
   sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs,
   sv-theme-gallery-page [role="toolbar"][aria-label="Styl"], sv-campaigns-page [role="tablist"] {
     display: flex; flex-wrap: wrap; gap: 4px; width: 100%; border: 0; overflow: visible;
@@ -563,7 +562,6 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type { margin: 18px 0 0; padding: 0; border: 0; }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type li { flex: 1 1 auto; }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type a,
-  sv-store-shell sv-stats-tabs nav a,
   sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs button,
   sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] button, sv-campaigns-page [role="tablist"] button {
     display: flex; flex: 1 1 auto; align-items: center; justify-content: center;
@@ -572,7 +570,6 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
     border: 0; border-radius: 11px; background: #eceff4; color: #464d58;
   }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type a[aria-current],
-  sv-store-shell sv-stats-tabs nav a.is-active,
   sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs button[aria-selected="true"],
   sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] button[aria-pressed="true"], sv-campaigns-page [role="tablist"] button[aria-selected="true"] {
     background: #dfeaff; color: #204e9d !important; font-weight: 600;
@@ -650,8 +647,6 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-discount-codes-page tbody td:nth-child(5)::before { content: 'Wykorzystano'; }
 }
 @media (width < 40rem) {
-  sv-store-shell sv-stats-tabs nav[aria-label] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
-  sv-store-shell sv-stats-tabs nav[aria-label] a { padding-inline: 5px; }
   sv-store-shell sv-faq-manager sv-card:first-of-type > div > div:first-child {
     display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center;
   }
@@ -696,4 +691,13 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
     height: 36px; min-height: 36px; padding-inline: 14px; font-size: 13.5px; white-space: nowrap;
   }
   sv-store-shell sv-page-header [sv-button] svg { width: 16px; height: 16px; }
+}
+
+/* Report tabs on a phone: one underlined row that scrolls sideways, edge to edge, like the tabs on desktop. */
+@media (width < 40rem) {
+  sv-store-shell sv-stats-tabs nav { --edge: clamp(14px, 4vw, 32px); margin-inline: calc(var(--edge) * -1); padding-inline: calc(var(--edge) - 10px); gap: 0; scroll-padding-inline: var(--edge); }
+  sv-store-shell sv-stats-tabs nav a { display: flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 14px; }
+}
+@media (width < 40rem) {
+  sv-store-shell #sv-main header:has(sv-period-picker) button[sv-button][sv-button] { height: 36px; min-height: 36px; padding-inline: 14px; font-size: 13.5px; }
 }

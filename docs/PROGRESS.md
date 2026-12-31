@@ -82,6 +82,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Zakładki raportów w Statystykach na telefonie (31.12.2026)
+
+- Zakładki Sprzedaż / Produkty / Klienci / Marketing / Realizacja / Ruch i konwersja na telefonie nie są już szarą siatką kafelków. To jeden pasek z podkreśleniem aktywnej zakładki, jak na komputerze, przewijany w bok od krawędzi do krawędzi ekranu.
+- Po wejściu na raport jego zakładka przewija się do widoku (np. „Ruch i konwersja” na końcu paska).
+- Przycisk „CSV” ma tę samą wysokość co wybór okresu (36 px).
+- Testy: panel 229/229. Sprawdzone na zrzutach (iPhone 13).
 ## Nagłówki widoków na telefonie (31.12.2026)
 
 - Na telefonie tytuł widoku i przyciski stoją w jednej linii (tytuł po lewej, przyciski po prawej), opis pod spodem. Wcześniej przyciski spadały pod opis i były rozciągnięte do 44 px wysokości.

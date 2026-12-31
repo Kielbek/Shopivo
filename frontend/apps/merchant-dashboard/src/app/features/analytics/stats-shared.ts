@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { PeriodValue, refreshPeriod, todayPl } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
@@ -26,6 +26,18 @@ import { StoreContext } from '../store/store-context';
 })
 export class StatsTabs {
   protected readonly ctx = inject(StoreContext);
+
+  constructor() {
+    // On a phone the tab row scrolls sideways: keep the current report's tab in view.
+    const host = inject(ElementRef<HTMLElement>);
+    afterNextRender(() => setTimeout(() => {
+      const nav = host.nativeElement.querySelector('nav') as HTMLElement | null;
+      const active = nav?.querySelector('a.is-active') as HTMLElement | null;
+      if (nav && active && nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+      }
+    }));
+  }
   protected readonly tabs = [
     { path: 'sprzedaz', label: 'Sprzedaż' },
     { path: 'produkty', label: 'Produkty' },
