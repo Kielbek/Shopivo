@@ -4,16 +4,17 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { AdminApi } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, icons, rxResource,
+  BackLinkComponent,
 } from '@shopivo/shared-ui';
 import { INTEGRATION_LOGOS } from './integrations.page';
 
 /** One integration: the stores that connected it, those needing attention first. */
 @Component({
   selector: 'sv-admin-integration',
-  imports: [RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent],
+  imports: [BackLinkComponent, RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="inline-flex items-center gap-1 text-[13px] text-ink-soft hover:text-ink" routerLink="/integracje">← Integracje</a>
+    <sv-back-link to="/integracje" label="Integracje" />
 
     @if (data.error()) {
       <sv-alert tone="error" class="mt-6">Nie udało się pobrać integracji.</sv-alert>

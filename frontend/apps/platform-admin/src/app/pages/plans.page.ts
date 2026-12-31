@@ -92,7 +92,7 @@ interface PlanForm {
           <fieldset class="grid gap-4 sm:grid-cols-2" [disabled]="!isAdmin">
             @if (!f.id) {
               <sv-field label="Kod" for="plan-code" hint="Wielkie litery, np. ENTERPRISE. Nie można go później zmienić.">
-                <input id="plan-code" name="code" class="sv-input uppercase" required maxlength="40" [(ngModel)]="f.code" />
+                <input id="plan-code" name="code" class="sv-input" required maxlength="40" [(ngModel)]="f.code" />
               </sv-field>
             }
             <sv-field label="Nazwa" for="plan-name"><input id="plan-name" name="name" class="sv-input" required maxlength="100" [(ngModel)]="f.name" /></sv-field>

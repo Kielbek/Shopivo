@@ -21,8 +21,8 @@ const ROLE_LABELS: Record<PlatformRole, string> = { PLATFORM_ADMIN: 'Administrat
     </sv-page-header>
 
     <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div class="sv-card p-4"><p class="font-medium">Administrator</p><p class="mt-1 text-ink-muted">Widzi wszystko i może zmieniać: zawieszać sklepy i konta, plany, klucze, zespół.</p></div>
-      <div class="sv-card p-4"><p class="font-medium">Wsparcie</p><p class="mt-1 text-ink-muted">Widzi sklepy, konta, subskrypcje i dziennik, ale niczego nie zmienia.</p></div>
+      <div class="sv-card p-5"><p class="font-medium">Administrator</p><p class="mt-1 text-ink-muted">Widzi wszystko i może zmieniać: zawieszać sklepy i konta, plany, klucze, zespół.</p></div>
+      <div class="sv-card p-5"><p class="font-medium">Wsparcie</p><p class="mt-1 text-ink-muted">Widzi sklepy, konta, subskrypcje i dziennik, ale niczego nie zmienia.</p></div>
     </div>
 
     <div class="sv-card mt-4 overflow-hidden">

@@ -93,7 +93,7 @@ import { Observable, firstValueFrom } from 'rxjs';
             <div class="mt-4">
               <p class="text-[12px] font-medium text-ink-muted">Adres webhooka</p>
               <div class="mt-1 flex items-center gap-2">
-                <code class="min-w-0 flex-1 truncate rounded-lg border border-line bg-canvas px-3 py-2 text-[12.5px]">{{ s.webhookUrl ?? s.expectedWebhookUrl }}</code>
+                <code class="min-w-0 flex-1 truncate rounded-lg border border-line bg-canvas px-3 py-2 text-[13px]">{{ s.webhookUrl ?? s.expectedWebhookUrl }}</code>
                 <button sv-button type="button" size="sm" variant="secondary" (click)="copy(s.webhookUrl ?? s.expectedWebhookUrl)" aria-label="Kopiuj adres webhooka">
                   <svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj
                 </button>
@@ -118,7 +118,7 @@ import { Observable, firstValueFrom } from 'rxjs';
             @if (s.keyHint) {
               <div class="flex justify-between gap-4 py-2.5">
                 <dt class="text-ink-muted">Klucz</dt>
-                <dd class="text-right font-mono text-[12.5px] text-ink">{{ s.keyHint }}</dd>
+                <dd class="text-right font-mono text-[13px] text-ink">{{ s.keyHint }}</dd>
               </div>
             }
             @if (s.accountId) {
@@ -136,7 +136,7 @@ import { Observable, firstValueFrom } from 'rxjs';
               <dd class="text-right text-ink">{{ s.connectedStores }}</dd>
             </div>
           </dl>
-          <div class="mt-5 rounded-lg border border-line bg-canvas p-4 text-[12.5px] leading-relaxed text-ink-muted">
+          <div class="mt-5 rounded-lg border border-line bg-canvas p-4 text-[13px] leading-relaxed text-ink-muted">
             <p class="font-medium text-ink">Jak zacząć</p>
             <ol class="mt-2 list-decimal space-y-1.5 pl-5">
               <li>W Stripe włącz Connect (Settings → Connect) i wybierz konta typu „Standard”/pełny dashboard.</li>

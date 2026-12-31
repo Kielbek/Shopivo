@@ -33,7 +33,7 @@ const TARGETS: Record<string, string> = {
     CardComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Dziennik zdarzeń" />
+    <sv-page-header title="Dziennik zdarzeń" description="Logowania, zmiany ustawień i decyzje zespołu platformy: kto, kiedy i skąd." />
 
     <sv-card class="mt-6 block" heading="Okres przechowywania"
       subheading="Starsze wpisy są usuwane co noc. Usunięcie samo trafia do dziennika z liczbą wpisów.">

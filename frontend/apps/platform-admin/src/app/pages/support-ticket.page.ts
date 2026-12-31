@@ -2,17 +2,17 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminHelpdeskApi, ApiError, SUPPORT_CATEGORIES } from '@shopivo/api-client';
-import { AlertComponent, BadgeComponent, ButtonComponent, DatePipe, LoadingComponent, ToastService, rxResource } from '@shopivo/shared-ui';
+import { AlertComponent, BadgeComponent, ButtonComponent, DatePipe, LoadingComponent, ToastService, rxResource, BackLinkComponent } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { STAFF_STATUS } from './support.page';
 
 /** One support ticket for staff: the conversation, an answer (e-mailed to the author) and closing or reopening. */
 @Component({
   selector: 'sv-admin-support-ticket',
-  imports: [FormsModule, RouterLink, AlertComponent, BadgeComponent, ButtonComponent, DatePipe, LoadingComponent],
+  imports: [BackLinkComponent, FormsModule, RouterLink, AlertComponent, BadgeComponent, ButtonComponent, DatePipe, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="inline-flex items-center gap-1 text-[13px] text-ink-soft hover:text-ink" routerLink="/zgloszenia">← Zgłoszenia</a>
+    <sv-back-link to="/zgloszenia" label="Zgłoszenia" />
     @if (ticket.error()) {
       <sv-alert tone="error" class="mt-4 block">Nie znaleziono zgłoszenia.</sv-alert>
     } @else if (ticket.value(); as t) {
@@ -32,7 +32,7 @@ import { STAFF_STATUS } from './support.page';
         <div>
           <ol class="grid gap-3">
             @for (m of t.messages; track m.id) {
-              <li class="sv-card p-4 sm:p-5" [class.bg-hover]="m.fromStaff">
+              <li class="sv-card p-5 sm:p-5" [class.bg-hover]="m.fromStaff">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                   <p class="text-[13px] font-medium text-ink">{{ m.authorName ?? (m.fromStaff ? 'Zespół' : 'Sklep') }}{{ m.fromStaff ? ' · zespół Sklepoo' : '' }}</p>
                   <time class="text-[12px] text-ink-muted">{{ m.createdAt | svDate: 'datetime' }}</time>
@@ -41,7 +41,7 @@ import { STAFF_STATUS } from './support.page';
               </li>
             }
           </ol>
-          <form class="sv-card mt-4 p-4 sm:p-5" (ngSubmit)="send()">
+          <form class="sv-card mt-4 p-5 sm:p-5" (ngSubmit)="send()">
             <label for="staff-reply" class="sv-label">Odpowiedź</label>
             <textarea id="staff-reply" name="reply" class="sv-input mt-1.5 min-h-[120px] !py-2.5 leading-6" maxlength="5000" rows="5" [(ngModel)]="reply"></textarea>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -50,7 +50,7 @@ import { STAFF_STATUS } from './support.page';
             </div>
           </form>
         </div>
-        <aside class="sv-card h-fit p-4 sm:p-5 text-[13px]">
+        <aside class="sv-card h-fit p-5 sm:p-5 text-[13px]">
           <p class="sv-label">Sklep</p>
           <a class="mt-1 block font-medium text-ink hover:underline" [routerLink]="['/sklepy', t.tenantId]">{{ t.storeName }}</a>
           <p class="sv-label mt-4">Autor</p>

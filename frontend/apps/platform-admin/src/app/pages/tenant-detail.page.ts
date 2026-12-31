@@ -5,7 +5,9 @@ import { AdminApi, AdminBillingApi, AdminModerationApi, ApiError, SessionStore }
 import { STORE_ROLE_LABELS, SUBSCRIPTION_STATUS_LABELS } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, LoadingComponent, MoneyPipe,
-  StatCardComponent, ToastService, formatMoney, formatNumber, rxResource } from '@shopivo/shared-ui';
+  StatCardComponent, ToastService, formatMoney, formatNumber, rxResource,
+  BackLinkComponent,
+} from '@shopivo/shared-ui';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { StoreModerationCard } from './store-moderation.card';
 
@@ -16,11 +18,11 @@ const DOMAIN_STATUS: Record<string, string> = {
 /** One store as the platform staff see it: who runs it, what it sells, its plan, team, domains and recent events. */
 @Component({
   selector: 'sv-admin-tenant-detail',
-  imports: [FormsModule, RouterLink, AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent,
+  imports: [BackLinkComponent, FormsModule, RouterLink, AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent,
     LoadingComponent, MoneyPipe, StatCardComponent, StoreModerationCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="/sklepy" class="text-[13px] text-ink-muted hover:text-ink">← Sklepy</a>
+    <sv-back-link to="/sklepy" label="Sklepy" />
     @if (details.isLoading() && !details.value()) {
       <sv-loading class="mt-6 block" variant="table" [rows]="6" />
     } @else if (details.error()) {

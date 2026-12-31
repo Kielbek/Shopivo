@@ -30,6 +30,7 @@ export * from './lib/tooltip';
 export * from './lib/illustration';
 export * from './lib/unsaved';
 export * from './lib/edit-header';
+export * from './lib/back-link';
 export * from './lib/period-picker';
 export * from './lib/pager';
 export * from './lib/resource';

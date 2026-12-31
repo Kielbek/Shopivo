@@ -35,7 +35,7 @@ import { MODERATION_KIND, rulesText, signalText } from './moderation-labels';
                     <tr class="cursor-pointer align-top hover:bg-row-hover" (click)="open(s)">
                       <td>
                         <a class="block truncate font-medium text-ink hover:underline" [routerLink]="['/sklepy', s.tenantId]" (click)="$event.stopPropagation()">{{ s.storeName }}</a>
-                        <p class="text-[12.5px] text-ink-muted">{{ s.publishedAt ? 'Opublikowany ' + (s.publishedAt | svDate: 'date') : 'Nieopublikowany' }}</p>
+                        <p class="text-[13px] text-ink-muted">{{ s.publishedAt ? 'Opublikowany ' + (s.publishedAt | svDate: 'date') : 'Nieopublikowany' }}</p>
                       </td>
                       <td>
                         <ul class="grid gap-1">
@@ -47,7 +47,7 @@ import { MODERATION_KIND, rulesText, signalText } from './moderation-labels';
                       </td>
                       <td class="text-right tabular-nums">
                         {{ num(s.orders) }}
-                        <p class="text-[12.5px] text-ink-muted">{{ d.thresholds.windowDays }} dni</p>
+                        <p class="text-[13px] text-ink-muted">{{ d.thresholds.windowDays }} dni</p>
                       </td>
                       <td class="text-[13px]">
                         @if (s.lastDecision; as last) {
@@ -75,7 +75,7 @@ import { MODERATION_KIND, rulesText, signalText } from './moderation-labels';
                       <span class="text-ink-soft"> · {{ kind[r.kind] }}</span></p>
                     @if (r.body) {<p class="mt-0.5 line-clamp-2 whitespace-pre-line text-[13px] text-ink-muted">{{ r.body }}</p>}
                   </div>
-                  <p class="shrink-0 text-[12.5px] text-ink-muted sm:text-right">{{ r.createdAt | svDate }}@if (r.createdByName) {<br class="hidden sm:inline" /><span class="sm:hidden"> · </span>{{ r.createdByName }}}</p>
+                  <p class="shrink-0 text-[13px] text-ink-muted sm:text-right">{{ r.createdAt | svDate }}@if (r.createdByName) {<br class="hidden sm:inline" /><span class="sm:hidden"> · </span>{{ r.createdByName }}}</p>
                 </li>
               }
             </ul>
@@ -84,7 +84,7 @@ import { MODERATION_KIND, rulesText, signalText } from './moderation-labels';
       }
     </sv-card>
     @if (data.value(); as d) {
-      <p class="mt-3 text-[12.5px] leading-relaxed text-ink-muted">{{ rules(d.thresholds) }} Zgłoszeń od klientów i obciążeń zwrotnych platforma na razie nie zbiera.</p>
+      <p class="mt-3 text-[13px] leading-relaxed text-ink-muted">{{ rules(d.thresholds) }} Zgłoszeń od klientów i obciążeń zwrotnych platforma na razie nie zbiera.</p>
     }
   `,
 })

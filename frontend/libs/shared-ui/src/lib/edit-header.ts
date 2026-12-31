@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { BackLinkComponent } from './back-link';
 import { IconName, icons } from './icons';
 
 /**
@@ -9,16 +8,11 @@ import { IconName, icons } from './icons';
  */
 @Component({
   selector: 'sv-edit-header',
-  imports: [RouterLink, LucideDynamicIcon],
+  imports: [BackLinkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <nav aria-label="Ścieżka nawigacji">
-      <a [routerLink]="back()" class="sv-back group" [title]="'Wróć: ' + parent()">
-        <svg [lucideIcon]="icons.arrowLeft" [size]="16" aria-hidden="true" class="transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none" />
-        <span><span class="sr-only">Wróć: </span>{{ parent() }}</span>
-      </a>
-    </nav>
+    <sv-back-link [to]="back()" [label]="parent()" />
     <div class="mt-2 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div class="flex min-w-0 flex-wrap items-center gap-3">
         <h1 class="min-w-0 [overflow-wrap:anywhere] text-[24px] sm:text-[28px] font-bold tracking-[-0.01em] text-ink">{{ title() }}</h1>

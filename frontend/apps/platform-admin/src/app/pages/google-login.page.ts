@@ -80,7 +80,7 @@ import { firstValueFrom } from 'rxjs';
               <div>
                 <p class="text-[12px] font-medium text-ink-muted">{{ row.label }}</p>
                 <div class="mt-1 flex items-center gap-2">
-                  <code class="min-w-0 flex-1 truncate rounded-lg border border-line bg-canvas px-3 py-2 text-[12.5px]">{{ row.value }}</code>
+                  <code class="min-w-0 flex-1 truncate rounded-lg border border-line bg-canvas px-3 py-2 text-[13px]">{{ row.value }}</code>
                   <button sv-button type="button" size="sm" variant="secondary" (click)="copy(row.value)" [attr.aria-label]="'Kopiuj: ' + row.label">
                     <svg [lucideIcon]="icons.copy" [size]="14" />Kopiuj
                   </button>

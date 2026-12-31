@@ -88,6 +88,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin: ta sama skala tekstu, zaokrągleń i nawigacja powrotu co w panelu sklepu (31.12.2026)
+
+- Przegląd 22 widoków listy i 6 stron szczegółów admina na zrzutach: brak wielkich liter i kwadratowych przycisków powrotu.
+- Skala: połówkowe rozmiary tekstu (12,5 / 14,5 px) i zaokrąglenia 7 / 9 px zamienione na wspólną skalę panelu (18 miejsc tekstu, 2 zaokrąglenia, 3 etykiety bez wielkich liter).
+- Nowy wspólny komponent `sv-back-link` („← Sekcja”, ten sam wygląd co w `sv-edit-header`, który teraz z niego korzysta). Użyty w szczegółach sklepu, użytkownika, zgłoszenia i integracji (zamiast tekstowej strzałki) oraz w edytorach komunikatu i artykułu (zamiast przycisku „Wszystkie komunikaty” / „Wszystkie artykuły” obok tytułu).
+- Dziennik zdarzeń dostał opis pod tytułem, jak pozostałe strony.
+- Testy: admin 5/5 i build, panel 229/229, witryna 174/174.
 ## Jedna skala tekstu i odstępów w kartach (31.12.2026)
 
 - Rozmiary tekstu bez połówek: 12,5 → 13 px (263 miejsca), 11,5 → 12, 14,5 → 14 (nagłówki 15), 10,5 → 11, 9,5 → 10, 15,5 → 15, 17 → 18, 23/25 → 24, 26 → 28. Skala w panelu: 10, 11, 12, 13, 13,5 (przyciski i pola), 14, 15, 18, 20, 22, 24, 28 px. Także w stylach CSS komponentów.

@@ -62,7 +62,7 @@ const DURATIONS: SelectOption[] = [
       @if (form(); as f) {
         <form id="coupon-form" class="grid gap-4 sm:grid-cols-2" (ngSubmit)="save()">
           @if (error(); as e) {<sv-alert tone="error" class="sm:col-span-2">{{ e }}</sv-alert>}
-          <sv-field label="Kod" for="c-code"><input id="c-code" name="code" class="sv-input uppercase" maxlength="40" required [(ngModel)]="f.code" /></sv-field>
+          <sv-field label="Kod" for="c-code"><input id="c-code" name="code" class="sv-input" maxlength="40" required [(ngModel)]="f.code" /></sv-field>
           <sv-field label="Opis" for="c-desc" [optional]="true"><input id="c-desc" name="desc" class="sv-input" maxlength="200" [(ngModel)]="f.description" /></sv-field>
           <sv-field label="Rabat procentowy" for="c-pct" hint="1–100. Zostaw puste dla rabatu kwotowego.">
             <input id="c-pct" name="pct" type="number" min="1" max="100" class="sv-input" [(ngModel)]="f.percent" />
