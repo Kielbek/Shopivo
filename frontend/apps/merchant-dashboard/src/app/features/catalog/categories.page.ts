@@ -441,7 +441,7 @@ export class CategoriesPage {
       await this.uploadImage(id, file);
       this.artOpen.set(false);
     } catch (e) {
-      this.toast.error(e instanceof Error ? e.message : 'Nie udało się dodać grafiki.');
+      this.toast.error(e instanceof ApiError ? e.message : 'Nie udało się dodać grafiki.');
     }
   }
 

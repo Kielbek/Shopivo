@@ -5,7 +5,7 @@ import org.springframework.http.HttpStatus;
 public class NotFoundException extends ApiException {
 
     public NotFoundException() {
-        super(HttpStatus.NOT_FOUND, "NOT_FOUND", "Nie znaleziono zasobu.");
+        super(HttpStatus.NOT_FOUND, "NOT_FOUND", "Nie znaleziono — element mógł zostać usunięty.");
     }
 
     public NotFoundException(String message) {

@@ -139,7 +139,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static String defaultDetail(HttpStatusCode status) {
         return switch (status.value()) {
             case 400 -> "Nieprawidłowe żądanie — sprawdź, czy wysłano wszystkie wymagane dane w poprawnym formacie.";
-            case 404 -> "Nie znaleziono zasobu.";
+            case 404 -> "Nie znaleziono — element mógł zostać usunięty.";
             case 405 -> "Ta operacja nie jest obsługiwana.";
             case 406 -> "Nieobsługiwany format odpowiedzi.";
             case 413 -> "Przesłane dane są za duże.";

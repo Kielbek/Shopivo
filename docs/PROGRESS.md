@@ -90,6 +90,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
+
+- Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.
+- Ogólny błąd 404 „Nie znaleziono zasobu.” → „Nie znaleziono — element mógł zostać usunięty.” (backend i panel). „Unknown charge” → „Nie znaleziono płatności.”.
+- Grafika kategorii: przy błędzie przeglądarki (rysowanie obrazka) toast pokazuje polski tekst zamiast surowego komunikatu technicznego.
+- Przegląd: globalna obsługa błędów ma polskie teksty i nie pokazuje szczegółów technicznych. Komunikaty `ApiException` są po polsku. Teksty od operatorów (Stripe, przewoźnicy) są pokazywane z polskim wstępem.
+- Testy: backend `ValidationMessagesTest` i `GlobalExceptionHandlerTest` OK. Panel 229/229, witryna 176/176, admin 5/5.
 ## Puste stany: jeden wzór w panelu i adminie (31.12.2026)
 
 - Przegląd 56 pustych stanów (`sv-empty-state`) i ręcznie pisanych tekstów „Brak…”. Panel sklepu był w większości spójny (ilustracja, tytuł, opis, przycisk).
