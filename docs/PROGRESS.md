@@ -84,6 +84,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Przyciski w edytorach na telefonie (31.12.2026)
+
+- Edytor produktu: zamiast trzech obrysowanych przycisków (Podgląd, Duplikuj, Usuń) jest „Podgląd” i menu „Więcej” z „Duplikuj” i „Usuń produkt”, tak jak „Więcej” w zamówieniu. Tak samo na komputerze. „Opublikuj” przy szkicu bez zmian.
+- Nowy produkt na telefonie: bez dwóch dużych przycisków na całą szerokość pod tytułem. Zapis jest na dolnym pasku („Odrzuć · Zapisz szkic · Opublikuj”), który pojawia się od pierwszego wpisanego znaku. Na komputerze przyciski w nagłówku zostają.
+- Edytor rabatu: przycisk „wstecz” ma ten sam kształt i rozmiar co w pozostałych edytorach.
+- Sprawdzone na zrzutach (iPhone 13): menu „Więcej” otwiera się, dolny pasek pojawia się po wpisaniu nazwy. Testy: panel 229/229.
 ## Zakładki w Opiniach, Treściach, Wiadomościach, Integracjach i Kampaniach na telefonie (31.12.2026)
 
 - Na telefonie zakładki (np. Do moderacji / Opublikowane / Odrzucone, Wszystkie / Nieprzeczytane / Bez odpowiedzi, kategorie integracji, statusy kampanii) nie są już szarą siatką kafelków. Mają ten sam wygląd co na komputerze, w jednym rzędzie przewijanym w bok.

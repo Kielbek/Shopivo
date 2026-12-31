@@ -61,7 +61,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
       <sv-unsaved-bar [dirty]="canWrite && dirty()" [saving]="saving()" [label]="isNew() ? 'Niezapisany rabat' : 'Niezapisane zmiany'" (save)="save()" (discard)="discard()" />
 
       <nav class="flex items-center gap-2 text-[13px] text-ink-muted" aria-label="Okruszki">
-        <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" class="flex size-7 items-center justify-center rounded-full border border-line bg-card text-ink hover:bg-hover" aria-label="Wróć do rabatów">
+        <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" class="flex size-9 shrink-0 items-center justify-center rounded-[8px] border border-line bg-card text-ink transition-colors hover:bg-hover" aria-label="Wróć do rabatów">
           <svg [lucideIcon]="icons.chevronLeft" [size]="15" /></a>
         <svg [lucideIcon]="icons[kindInfo().icon]" [size]="14" />
         <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" class="hover:text-ink">Rabaty</a>

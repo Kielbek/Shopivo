@@ -101,8 +101,9 @@ function emptyVariant(): VariantRow {
       .preview { display:none }
     }
     @media(max-width:640px) {
-      .actions { width:100% }
-      .actions button { flex:1 0 auto }
+      /* On a phone the bar at the bottom ("Zapisz szkic" / "Opublikuj") appears as soon as anything is typed, so the
+         header keeps only the title and the section menu. */
+      .actions { display:none }
       .create-header { gap:12px; padding-block:10px 12px }
     }
   `],
@@ -151,11 +152,14 @@ function emptyVariant(): VariantRow {
             <sv-badge edit-badge [tone]="status === 'ACTIVE' ? 'success' : status === 'ARCHIVED' ? 'warning' : 'neutral'">{{ statusLabels[status] }}</sv-badge>
             @if (canWrite) {
               <ng-container edit-actions>
-                @if (productUrl(); as u) {<a sv-button variant="secondary" size="sm" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
-                <button sv-button type="button" variant="secondary" size="sm" (click)="duplicate()" [loading]="duplicating()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
-                <button sv-button type="button" variant="secondary" size="sm" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
+                @if (productUrl(); as u) {<a sv-button variant="secondary" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
+                <sv-menu label="Więcej akcji" triggerClass="h-10 gap-1.5 rounded-full border border-line-strong bg-card px-4 text-[13.5px] font-medium text-ink hover:bg-hover">
+                  <span menu-trigger class="flex items-center gap-1.5">Więcej<svg [lucideIcon]="icons.chevronDown" [size]="15" /></span>
+                  <button sv-menu-item type="button" [disabled]="duplicating()" (click)="duplicate()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
+                  <button sv-menu-item type="button" class="!text-danger-ink" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń produkt</button>
+                </sv-menu>
                 @if (saved?.status === 'DRAFT' && !changes.dirty()) {
-                  <button sv-button type="button" size="sm" [loading]="saving()" (click)="saveAs('ACTIVE')"><svg [lucideIcon]="icons.check" />Opublikuj</button>
+                  <button sv-button type="button" [loading]="saving()" (click)="saveAs('ACTIVE')"><svg [lucideIcon]="icons.check" />Opublikuj</button>
                 }
               </ng-container>
             }
