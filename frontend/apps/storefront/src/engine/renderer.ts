@@ -101,6 +101,51 @@ interface Section { id: string; type: string; settings: Record<string, unknown>;
   /** Kind of recommendation the whole section is („Dla Ciebie”, „Ostatnio oglądane”), for CTR and sales from recommendations. */
   rec?: 'FOR_YOU' | 'RECENT'; }
 type TplPostCard = ReturnType<typeof toPostCard>;
+/** Resolve footer navigation once per render. Never mutate the saved Studio document. */
+function footerLinks(store: ApiStore, settings: Record<string, unknown>, blocks: Block[], home: PageDoc, footer: PageDoc) {
+  const legal = new Map<string, string>();
+  const keys = new Map<string, string>();
+  for (const page of store.footerLinks) {
+    if (!page.systemKey || !safeLink(page.path) || !page.title.trim()) continue;
+    keys.set('legal:' + page.systemKey, page.path);
+    legal.set(page.path, page.title);
+  }
+  const seen = new Set<string>();
+  const active = (doc: PageDoc, type: string) => doc.order.some(id => {
+    const section = doc.sections[id];
+    return section?.type === type && !section.disabled && isShown(section.schedule);
+  });
+  const clean = (value: unknown) => {
+    const raw = safeLink(value);
+    const url = raw.startsWith('legal:') ? keys.get(raw) : raw;
+    if (!url || url === '#' || seen.has(url) || emptyCategory(store, url)) return '';
+    if (url === '/#newsletter' && !active(home, 'newsletter') && !active(footer, 'newsletter')) return '';
+    if (url === '/#drop' && !home.order.some(id => {
+      const section = home.sections[id];
+      return section?.type === 'countdown' && !section.disabled && section.settings?.['product'] && isShown(section.schedule);
+    })) return '';
+    seen.add(url);
+    return url;
+  };
+  for (const group of [settings, ...blocks.map(b => b.settings)]) {
+    for (const key of ['button_url', 'link_url']) {
+      if (group[key]) group[key] = clean(group[key]);
+    }
+    if (!Array.isArray(group['links'])) continue;
+    group['links'] = group['links'].flatMap(link => {
+      if (typeof link?.label !== 'string' || !link.label.trim()) return [];
+      const url = clean(link.url);
+      if (!url) return [];
+      if (legal.has(url)) {
+        legal.set(url, link.label);
+        return [];
+      }
+      return [{ url, label: link.label }];
+    });
+  }
+  settings['documents'] = [...legal].map(([url, label]) => ({ url, label }));
+}
+
 interface Block { id: string; type: string; settings: Record<string, unknown>; }
 
 /**
@@ -301,6 +346,7 @@ export class TemplateRenderer {
   private async section(ctx: RenderContext, id: string, doc: SectionDoc): Promise<Section | null> {
     const def = this.pkg.sections.get(doc.type);
     if (!def) return null;
+    if (doc.type === 'newsletter' && (ctx.pageType === 'checkout' || ctx.pageType === 'auth') && !ctx.editing) return null;
     // A fixed main view is the page itself. Ignore stale hidden/scheduled flags from older documents.
     const fixed = doc.type.startsWith('main-');
     if (!fixed && doc.disabled) return null;
@@ -336,6 +382,9 @@ export class TemplateRenderer {
         .then((r) => { posts = r.items.map(toPostCard); }));
     }
     await Promise.all(jobs);
+    if (doc.type === 'footer') {
+      footerLinks(ctx.store, settings, blocks, ctx.docs?.pages?.index ?? this.pkg.pages.index, ctx.docs?.footer ?? this.pkg.groups.footer);
+    }
     // „Ostatnio oglądane” of a visitor who has not viewed anything yet: no empty section (when all its lists are such)
     const lists = def.schema.settings.filter((s) => s.type === 'product_list').map((s) => settings[s.id] as { source?: string; items?: unknown[] } | undefined);
     if (!ctx.editing && lists.length && lists.every((l) => l?.source === 'recently_viewed' && !l.items?.length)) return null;

@@ -1,0 +1,46 @@
+{%- assign compact = false -%}
+{%- if page_type == 'checkout' or page_type == 'auth' -%}{%- assign compact = true -%}{%- endif -%}
+<footer class="shop-foot shop-foot--{{ theme }}{% if compact %} shop-foot--compact{% endif %}" id="contact">
+  <div class="shop-foot__inner">
+    {% unless compact %}
+    <div class="shop-foot__grid">
+      <div class="shop-foot__intro">
+        <a class="shop-foot__name" href="/">{{ wordmark | raw }}</a>
+        {% if section.settings.text != blank %}<p{{ section | edit: 'text' }}>{{ section.settings.text | lines }}</p>{% endif %}
+        {% if section.settings.links.size > 0 %}
+        <div class="shop-foot__shortcuts">
+          {% for link in section.settings.links %}<a href="{{ link.url | link }}">{{ link.label }}</a>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% for block in section.blocks %}
+        {% if block.type == 'links' and block.settings.links.size == 0 and editing == false %}{% continue %}{% endif %}
+        <div class="shop-foot__column"{{ block | block_attrs }}>
+          {% if block.settings.title != blank %}<h2{{ block | edit: 'title' }}>{{ block.settings.title }}</h2>{% endif %}
+          {% if block.type == 'links' %}
+          <ul>
+            {% for link in block.settings.links %}<li><a href="{{ link.url | link }}">{{ link.label }}</a></li>{% endfor %}
+          </ul>
+          {% else %}
+            {% if block.settings.text != blank %}<p{{ block | edit: 'text' }}>{{ block.settings.text | lines }}</p>{% endif %}
+            {% if block.settings.button_label != blank and block.settings.button_url != blank %}
+              <a class="shop-foot__action" href="{{ block.settings.button_url | link }}"{{ block | edit: 'button_label' }}>{{ block.settings.button_label }}</a>
+            {% elsif block.settings.link_label != blank and block.settings.link_url != blank %}
+              <a class="shop-foot__action" href="{{ block.settings.link_url | link }}"{{ block | edit: 'link_label' }}>{{ block.settings.link_label }}</a>
+            {% endif %}
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% endunless %}
+    <div class="shop-foot__base">
+      <span>© {{ 'now' | date: '%Y' }} {{ shop.name }}{% if section.settings.copyright != blank %} · {{ section.settings.copyright }}{% endif %}{% if section.settings.note != blank %} · <span{{ section | edit: 'note' }}>{{ section.settings.note }}</span>{% endif %}</span>
+      {% if section.settings.documents.size > 0 %}
+      <nav aria-label="Informacje prawne">
+        {% for link in section.settings.documents %}<a href="{{ link.url | link }}">{{ link.label }}</a>{% endfor %}
+      </nav>
+      {% endif %}
+      <div class="shop-foot__locale">{% render 'shop-currency-switcher' %}{% if shop.currencies.size < 2 %}<span>{{ shop.currency }}</span>{% endif %}</div>
+    </div>
+  </div>
+</footer>

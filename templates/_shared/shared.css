@@ -1182,10 +1182,69 @@ header :is(.mobile-links,.mobile-nav,.district-info-panel,.am-shop-menu nav) {
   #newsletter img.shop-letter {mix-blend-mode:normal}
 }
 
-/* Newsletter. Theme colours and typography follow the merchant's palette. */
-@media(min-width:960px){
- .footer .footer-grid:has(> :nth-child(3):last-child){grid-template-columns:1.4fr 1fr 1fr}
+/* Footer groups use the same content model, with the shop's own typography and palette. */
+.shop-foot {
+  --paper:var(--c-page,#fff);--ink:var(--c-text,#191919);
+  --rule:color-mix(in srgb,currentColor 20%,transparent);
+  color:var(--ink);background:var(--paper);border-top:1px solid var(--rule);
+  border-image:linear-gradient(var(--paper),var(--paper)) fill 0 / 0 / 0 100vw;
+  text-align:left;overflow-wrap:anywhere;line-height:1.5;font-size:14px;
+  padding-bottom:env(safe-area-inset-bottom,0px);
 }
+.shop-foot--automoto,.shop-foot--volto,.shop-foot--babel,.shop-foot--fala{--paper:var(--c-accent);--ink:var(--c-page)}
+.shop-foot--velmira{--paper:var(--c-text-4,#26332a);--ink:var(--c-surface-1,#faf9f7)}
+.shop-foot--lullora{--paper:var(--c-deep-4,#124b38);--ink:white}
+.shop-foot--nordivo{--paper:var(--c-surface-5,#f8f7f4)}
+.shop-foot--bawiloo{--paper:#fff8ee;--ink:#472f19}
+.shop-foot__inner{max-width:1440px;margin-inline:auto;padding-inline:clamp(16px,4vw,64px);box-sizing:border-box}
+.shop-foot__grid{display:flex;flex-wrap:wrap;gap:32px clamp(22px,4vw,72px);padding-block:clamp(36px,5vw,74px);border-bottom:1px solid var(--rule)}
+.shop-foot__grid>*{min-width:0;flex:1 1 152px}
+.shop-foot__grid .shop-foot__intro{flex:1.6 1 224px}
+.shop-foot a{display:inline-flex;align-items:center;max-width:100%;min-height:34px;color:inherit;text-decoration:none;line-height:1.4;overflow-wrap:anywhere}
+.shop-foot a:hover,.shop-foot .shop-foot__action{text-decoration:underline;text-underline-offset:.24em}
+.shop-foot :is(a,select):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.shop-foot .shop-foot__name{font-size:clamp(24px,2.4vw,38px);font-weight:750;line-height:1.12;letter-spacing:-.035em;gap:.22em}
+.shop-foot--district .shop-foot__name,.shop-foot--rytm .shop-foot__name{font-style:italic;text-transform:uppercase;font-weight:900}
+.shop-foot--lunea .shop-foot__name,.shop-foot--maison .shop-foot__name,.shop-foot--velmira .shop-foot__name,.shop-foot--nordivo .shop-foot__name{font-family:Georgia,serif;font-weight:400;letter-spacing:-.02em}
+.shop-foot--bawiloo .shop-foot__name{font-family:'Baloo 2',sans-serif;color:#92520d}
+.shop-foot--lullora .shop-foot__name svg{width:1em;height:1em;flex:none}
+.shop-foot--rytm .shop-foot__name{color:var(--c-accent)}
+.shop-foot--babel .shop-foot__name{text-transform:lowercase}
+.shop-foot__grid h2{color:inherit;font:inherit;font-weight:700;font-size:14px;letter-spacing:.01em;margin:4px 0 13px}
+.shop-foot--district h2,.shop-foot--automoto h2,.shop-foot--verra h2,.shop-foot--rytm h2{text-transform:uppercase;font-size:12px;letter-spacing:.085em}
+.shop-foot__grid p{margin:10px 0 0;max-width:34ch;font-size:14px;line-height:1.55;color:inherit;opacity:.86}
+.shop-foot__grid ul{padding:0;margin:0;list-style:none}
+.shop-foot__shortcuts,.shop-foot__locale,.shop-foot__base,.shop-foot__base nav{display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px}
+.shop-foot__shortcuts,.shop-foot__action{margin-top:14px;font-weight:600}
+.shop-foot__shortcuts a{border-bottom:1px solid var(--rule)}
+.shop-foot__base{font-size:13px;padding-block:20px;justify-content:space-between;gap:10px 24px}
+.shop-foot--compact .shop-foot__base{padding-block:14px;min-height:44px}
+.shop-foot__base>*{min-width:0}
+.shop-foot__locale select{min-height:38px;padding-inline:10px}
+@media(max-width:900px){
+ .shop-foot__grid .shop-foot__intro{flex-basis:100%}
+ .shop-foot__grid{gap:24px}
+ .shop-foot__base nav{order:-1;flex-basis:100%}
+}
+@media(max-width:800px){
+ body:has(.am-shop-mobile):not(.district-view-checkout,.district-view-order) .shop-foot{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:760px){
+ body:has(.district-mobile-bottom) .shop-foot{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:640px){
+ .shop-foot__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;padding-block:28px 20px}
+ .shop-foot__intro,.shop-foot__column:nth-child(even):last-child{grid-column:1/-1}
+ .shop-foot__intro{border-bottom:1px solid var(--rule);padding-bottom:20px}
+ .shop-foot__grid h2{margin:0 0 6px}
+ .shop-foot__grid a,.shop-foot__locale select{min-height:44px}
+ .shop-foot__base{padding-block:14px 20px}
+ .shop-foot__base nav{gap:0 16px}
+ .shop-foot__base a{min-height:40px}
+ .shop-foot__locale:has(label,nav){flex-basis:100%}
+}
+
+/* Newsletter. Theme colours and typography follow the merchant’s palette. */
 .letter-band{
   --paper:var(--c-surface,#f7f6f3);--ink:var(--c-text,#222);
   --action:var(--c-primary,var(--ink));--label:var(--c-page,#fff);

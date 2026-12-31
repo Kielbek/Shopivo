@@ -159,6 +159,33 @@ describe('eager first images', () => {
 });
 
 describe('rendering', () => {
+  it('keeps footer destinations unique and available across themes, including saved navigation', async () => {
+    for (const pkg of packages.values()) {
+      const renderer = new TemplateRenderer(pkg, '/_t/test/1');
+      const ctx = { pkg, api: fakeApi([]), store: { ...store, faq: false, blogEnabled: false },
+        pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '' };
+      const doc = structuredClone(pkg.groups.footer);
+      const group = Object.values(doc.sections['footer'].blocks ?? {}).find(b => b.type === 'links')!;
+      group.settings = { title: 'Linki', links: [
+        { label: 'Kontakt', url: '/kontakt' }, { label: 'Kopia', url: '/strona/kontakt' },
+        { label: 'Brak dokumentu', url: 'legal:TERMS' }, { label: 'Polityka', url: 'legal:PRIVACY' },
+        { label: 'FAQ', url: '/faq' }, { label: 'Blog', url: '/blog' },
+      ] };
+      const html = (await renderer.renderDoc(ctx, doc)).get('footer')!;
+      const urls = [...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m => m[1]);
+      expect(urls, pkg.code).toContain('/kontakt');
+      expect(urls, pkg.code).toContain('/strona/polityka-prywatnosci');
+      expect(new Set(urls).size, pkg.code).toBe(urls.length);
+      expect(html, pkg.code).not.toMatch(/Brak dokumentu|href="\/(?:blog|faq)"|href=""|Polska ·/);
+      expect(html, pkg.code).toContain('&amp; Duży');
+      const checkout = await renderer.renderDoc({ ...ctx, pageType: 'checkout' }, doc);
+      expect(checkout.get('footer'), pkg.code).toContain('Informacje prawne');
+      expect(checkout.get('footer'), pkg.code).not.toContain('shop-foot__grid');
+      expect(checkout.has('newsletter'), pkg.code).toBe(false);
+      expect(group.settings['links']).toHaveLength(6);
+    }
+  });
+
   it('renders the home page with store data, escaped merchant text and no editor attributes for visitors', async () => {
     const p = packages.get('BAWILOO')!;
     const calls: string[] = [];

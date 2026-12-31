@@ -452,3 +452,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Test porównawczy w frontend/e2e/automoto-account.spec.ts. Ustaw E2E_ORDER_THEMES na kody oddzielone przecinkami, np. VELMIRA,NORDIVO, i wybierz test „Motywy: zdjęcia”. Publikuje kolejne motywy w tym samym sklepie testowym, zachowując koszyk i zamówienie. Sprawdza CSS aktywnego motywu, dekodowanie i pozycję zdjęć, szerokość strony i przejście na stronę starszych zgłoszeń i ocen.
 - [ ] Pełne przejście przez formularz kasy i płatność w każdym motywie osobno. Test wspólnego zamówienia tego nie obejmuje.
 - [x] Velmira, Nordivo, Lullora, Bawiloo, Volto, Fala, Babel, Rytm, Verra, Lunea i Maison. Zaliczone 7 widoków na 13 szerokościach w każdym motywie, 154 pełne zrzuty. Razem z AutoMoto i District archiwum zawiera 192 zdjęcia, w tym 10 dodatkowych ujęć tabletowych. Sprawdzono w Chromium wszystkie 182 odnośniki galerii mobilnej i desktopowej.
+
+### Stopki po d643c29
+
+- [x] Wspólny szablon shop-footer w 13 motywach, zachowane schematy sekcji Studio, ustawienia marki i warianty wizualne. W kasie i logowaniu wersja skrócona. Na telefonie miejsce na dolny pasek AutoMoto, Volto i District.
+- [x] Filtrowanie powtarzających się adresów i niedostępnych stron prawnych. Dokumenty dostępne w jednym miejscu. Nowy układ domyślnych kolumn w dziewięciu motywach, bez migracji zapisanych grup.
+- [x] 144 testy Vitest, 4 testy runtime, TypeScript (aplikacja i testy) i template:check. Lokalny renderer z testowym API, 23 adresy na każdy motyw, kontrola szerokości stopki strony głównej od 320 do 1920 px. Sprawdzenie renderowania nie zastępuje testu zawartości każdej podstrony.
+- [ ] Sprawdzenie publikacji niestandardowych kolumn w Studio na sklepie sprzedawcy.

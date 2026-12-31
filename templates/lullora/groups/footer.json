@@ -18,8 +18,8 @@
                 "url": "/produkty"
               },
               {
-                "label": "Polecane",
-                "url": "/#featured"
+                "label": "Promocje",
+                "url": "/promocje"
               },
               {
                 "label": "Newsletter",
