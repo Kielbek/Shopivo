@@ -259,6 +259,7 @@ export interface ApiAccount { email: string; firstName: string; lastName: string
 export interface ApiAccountFull extends ApiAccount { id: string; emailVerified: boolean; }
 export interface ApiSavedAddress { id: string; name: string; company: string | null; line1: string; line2: string | null; postalCode: string; city: string; phone: string | null; isDefault: boolean; }
 export interface ApiCustomerOrder {
+  cases?: { number: number; kind: string; status: string; hasReply: boolean }[];
   number: number; createdAt: string; status: string; paymentStatus: string; paymentMethod: string; totalMinor: number; currency: string;
   shippingMethodName: string | null; trackingNumber: string | null; subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number;
   giftCardMinor?: number;

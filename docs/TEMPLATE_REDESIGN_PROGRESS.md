@@ -391,3 +391,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Szczegóły zamówienia pokazują zgłoszenia według identyfikatora pozycji, od najnowszego. Każde ma numer, rodzaj, liczbę sztuk, status i osobno rozwijaną odpowiedź, jeśli sklep jej udzielił. API zwraca jedynie dane przeznaczone dla klienta.
 - [x] AutoMoto z lokalnym backendem w Chromium. Dwie reklamacje tego samego produktu (wymiana i odrzucenie) oraz częściowy zwrot dwóch produktów. Oba testy Playwright przeszły. Kontrola szerokości dokumentu na 13 szerokościach 320–1920 px, pełne zrzuty /workspace/sprawy-{reklamacje,zwrot}-{390,1440}.jpg.
 - [x] Testy renderowania dla 13 szablonów, w tym brak odpowiedzi i bezpieczne wyświetlanie treści sklepu. 141 testów Vitest, TypeScript storefrontu i scenariusza oraz kontrola kontraktów przeszły.
+
+### AutoMoto — zgłoszenia na liście zamówień po 58152fb
+
+- [x] Historia zamówień pokazuje rodzaj, numer i status każdego zgłoszenia oraz informację o odpowiedzi. Jedno zapytanie dla zamówień klienta, bez pobierania treści odpowiedzi na liście. Odnośnik rozwija właściwą odpowiedź w szczegółach zamówienia.
+- [x] W Chromium z lokalnym backendem i panelem sprzedawcy sprawdzono dwie reklamacje jednego produktu oraz jedno zgłoszenie dotyczące dwóch produktów. Bez poziomego przewijania na 13 szerokościach 320–1920 px. Pełne zrzuty 390, 820 i 1440 px w /workspace/Zgloszenia-zamowienia.zip.
+- [x] Test renderowania 13 motywów, 141 testów Vitest, 4 testy runtime, TypeScript, kontrola kontraktów i metoda testowa CustomerOrderTest uruchomiona lokalnie.

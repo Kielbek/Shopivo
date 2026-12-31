@@ -43,6 +43,13 @@
 <div class="sp-ord-desc">{% assign first = o.items.first %}<strong>{{ first.name }}</strong><span>{% if o.items.size > 1 or o.more > 0 %}{% assign others = o.items.size | minus: 1 | plus: o.more %}i {{ others }} {% if others == 1 %}inny produkt{% elsif others < 5 %}inne produkty{% else %}innych produktów{% endif %} · {% endif %}{{ o.item_count }} szt.</span></div>
 <a class="sp-button sp-secondary sp-ord-link" href="{{ o.url }}">Szczegóły<span class="sr-only"> zamówienia nr {{ o.name | default: o.number }}</span></a>
 </div>
+{% for claim in o.cases %}
+<a class="sp-case-link" href="{{ o.url }}#zgloszenie-{{ claim.number }}">
+  <span><strong>{{ claim.kind }} nr {{ claim.number }}</strong>{% if claim.has_reply %}<small>Odpowiedź sklepu</small>{% endif %}</span>
+  <span>{{ claim.status }}</span>
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+</a>
+{% endfor %}
 </li>{% endfor %}</ul>
 <p class="sp-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>
 {%- else %}{% render 'platform-empty', text: 'Tutaj znajdziesz swoje zamówienia i sprawdzisz ich status.', icon: 'box' %}{% endif %}

@@ -1452,7 +1452,10 @@ describe('platform account orders', () => {
     const account = {
       tab: 'zamowienia', email: 'klient@example.com', first_name: 'Ala', last_name: '', phone: '', tabs, reviews: [], returns: [], addresses: [],
       orders: [{ number: 1042, url: '/konto/zamowienia/1042', date: '12.12.2026', status: 'Wysłane', payment: 'Opłacone', payment_code: 'PAID',
-        total: 23900, currency: 'PLN', item_count: 3, more: 2, items }],
+        total: 23900, currency: 'PLN', item_count: 3, more: 2, items, cases: [
+          { number: 8, kind: 'Reklamacja', status: 'Odrzucone', has_reply: true },
+          { number: 7, kind: 'Zwrot', status: 'Oczekuje', has_reply: false },
+        ] }],
     };
     const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
     expect(html, p.code).toContain('data-shop-platform-page="account"');
@@ -1461,6 +1464,9 @@ describe('platform account orders', () => {
     expect(html).toContain('<span class="sp-ord-qty">2</span>');
     expect(html).toContain('+2</li>');
     expect(html).toContain('i 3 inne produkty · 3 szt.');
+    expect(html, p.code).toContain('href="/konto/zamowienia/1042#zgloszenie-8"');
+    expect(html, p.code).toContain('href="/konto/zamowienia/1042#zgloszenie-7"');
+    expect(html.match(/<small>Odpowiedź sklepu<\/small>/g), p.code).toHaveLength(1);
     expect(html).toContain('href="/konto/zamowienia/1042"');
     const order = { number: 1042, date: '12.12.2026', status: 'Wysłane', payment: 'Opłacone', currency: 'PLN', subtotal: 23900, total: 23900,
       shipping: 0, payment_fee: 0, items: items.map((i) => ({ ...i, id: 'x', line_total: 100, returnable: 0, choices: [0] })), return_kinds: [] };
@@ -1472,9 +1478,10 @@ describe('platform account orders', () => {
     expect(detail).not.toContain('class="sp-order-case"');
     const withCases = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account_order',
       page: { account_order: { ...order, items: [{ ...order.items[0], cases: [
-        { kind: 'Reklamacja', number: 8, status: 'Odrzucone', quantity: 1, reply: 'Decyzja <sklep>' },
+        { kind: 'Reklamacja', number: 8, anchor: 'zgloszenie-8', status: 'Odrzucone', quantity: 1, reply: 'Decyzja <sklep>' },
         { kind: 'Zwrot', number: 7, status: 'Oczekuje', quantity: 1, reply: null },
       ] }, order.items[1]] } }, cart: toCart(null), head: '', footer: '' });
+    expect(withCases, p.code).toContain('id="zgloszenie-8"');
     expect(withCases.match(/class="sp-order-case"/g), p.code).toHaveLength(2);
     expect(withCases, p.code).toContain('Reklamacja nr 8 · 1 szt.');
     expect(withCases, p.code).toContain('Decyzja &lt;sklep&gt;');

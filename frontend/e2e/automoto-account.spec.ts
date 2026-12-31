@@ -322,6 +322,14 @@ test('AutoMoto: reklamacja jednej sztuki, przyjęcie i wymiana w panelu sprzedaw
     await expect(cases.last().locator('p')).toBeHidden();
     await cases.last().locator('summary').click();
     await expect(cases.last().locator('p')).toHaveText(closed);
+    await shop.goto(origin + '/konto');
+    const links = shop.locator('.sp-case-link');
+    await expect(links).toHaveCount(2);
+    await expect(links.first()).toContainText('Odrzucone');
+    await expect(links.last()).toContainText('Zakończone');
+    await links.last().click();
+    await expect(cases.last().locator('p')).toBeVisible();
+    await expect(cases.first().locator('p')).toBeHidden();
   } finally {
     await shop.close();
   }
@@ -537,6 +545,13 @@ test('AutoMoto: częściowy zwrot dwóch produktów i pozostałe sztuki', async 
     }
     await cases.first().locator('summary').click();
     await expect(cases.first().locator('p')).toHaveText(note);
+    await shop.goto(origin + '/konto');
+    const link = shop.locator('.sp-case-link');
+    await expect(link).toHaveCount(1);
+    await expect(link).toContainText('Odpowiedź sklepu');
+    await link.click();
+    await expect(shop.locator('[id="zgloszenie-' + number + '"]')).toHaveCount(1);
+    await expect(cases.first().locator('p')).toBeVisible();
     await open.click();
     await expect(all).toBeHidden();
     await expect(form.locator('[data-return-item]')).toHaveCount(1);

@@ -368,6 +368,10 @@ public class CustomerAccounts {
 
     // ------------------------------------------------------------------------------------------------ returns
 
+    public java.util.Map<UUID, List<pl.shopivo.orders.Returns.CaseSummary>> caseSummaries(List<OrderView> customerOrders) {
+        return returns.caseSummaries(customerOrders);
+    }
+
     /** What an order allows: the kinds of request still possible and, per order line, how many items can be returned. */
     public record ReturnOptions(List<pl.shopivo.orders.Returns.Kind> kinds, java.util.Map<UUID, Integer> returnable,
             List<pl.shopivo.orders.Returns.LineCase> cases) {

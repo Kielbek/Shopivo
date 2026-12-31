@@ -316,17 +316,17 @@ class StorefrontAccountController {
     record CustomerOrder(long number, Instant createdAt, String status, String paymentStatus, String paymentMethod, long totalMinor,
             String currency, String shippingMethodName, String trackingNumber, Object shippingAddress, long subtotalMinor, long shippingMinor,
             long paymentFeeMinor, List<Line> items, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, long giftCardMinor,
-            long discountMinor, String discountCode, PickupPoint pickupPoint) {
+            long discountMinor, String discountCode, PickupPoint pickupPoint, List<pl.shopivo.orders.Returns.CaseSummary> cases) {
         /** {@code imageUrl}: the product's current main photo (null when it has none or was deleted). */
         record Line(UUID id, UUID productId, String name, String variantTitle, int quantity, long lineTotalMinor, String imageUrl) {
         }
 
-        static CustomerOrder of(OrderView o) {
+        static CustomerOrder of(OrderView o, List<pl.shopivo.orders.Returns.CaseSummary> cases) {
             return new CustomerOrder(o.number(), o.createdAt(), o.status().name(), o.paymentStatus().name(), o.paymentMethod().name(),
                     o.totalMinor(), o.currency(), o.shippingMethodName(), o.trackingNumber(), o.shippingAddress(), o.subtotalMinor(),
                     o.shippingMinor(), o.paymentFeeMinor(), o.items().stream().map(i -> new Line(i.id(), i.productId(), i.name(), i.variantTitle(),
                             i.quantity(), i.lineTotalMinor(), i.imageUrl())).toList(), o.giftFeeMinor(),
-                    o.giftWrap(), o.giftWrapFeeMinor(), o.giftCardMinor(), o.discountMinor(), o.discountCode(), o.pickupPoint());
+                    o.giftWrap(), o.giftWrapFeeMinor(), o.giftCardMinor(), o.discountMinor(), o.discountCode(), o.pickupPoint(), cases);
         }
     }
 
@@ -341,7 +341,11 @@ class StorefrontAccountController {
                         && o.createdAt().isAfter(Instant.now().minus(Duration.ofDays(3))))
                 .limit(5).toList();
         if (!unpaid.isEmpty()) TenantContext.runInTenant(tenant, () -> unpaid.forEach(o -> online.forEach(p -> p.refresh(o))));
-        return noStore(run(tenant, () -> accounts.orders(id).stream().map(CustomerOrder::of).toList()));
+        return noStore(run(tenant, () -> {
+            var orders = accounts.orders(id);
+            var cases = accounts.caseSummaries(orders);
+            return orders.stream().map(o -> CustomerOrder.of(o, cases.getOrDefault(o.id(), List.of()))).toList();
+        }));
     }
 
     @GetMapping("/orders/{number}")
@@ -350,7 +354,7 @@ class StorefrontAccountController {
         UUID id = signedIn(tenant, request).id();
         OrderView o = run(tenant, () -> accounts.order(id, number));
         TenantContext.runInTenant(tenant, () -> online.forEach(p -> p.refresh(o)));
-        return noStore(run(tenant, () -> CustomerOrder.of(accounts.order(id, number))));
+        return noStore(run(tenant, () -> CustomerOrder.of(accounts.order(id, number), List.of())));
     }
 
     record PaymentRedirect(String redirectUrl) {

@@ -85,6 +85,27 @@ public class Returns {
 
     // ------------------------------------------------------------------------------------------------ customer
 
+    public record CaseSummary(long number, Kind kind, Status status, boolean hasReply) {
+    }
+
+    /** Fetch each case once for the verified customer's order list, without loading lines or messages. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<CaseSummary>> caseSummaries(List<OrderView> orders) {
+        if (orders.isEmpty()) return Map.of();
+        Map<UUID, List<CaseSummary>> summaries = new HashMap<>();
+        String in = String.join(",", orders.stream().map(o -> "?").toList());
+        List<UUID> args = new ArrayList<>();
+        args.add(TenantContext.requireTenantId());
+        orders.forEach(o -> args.add(o.id()));
+        jdbc.query("""
+                select order_id, number, kind, status, nullif(trim(coalesce(closing_note, merchant_note)), '') is not null
+                from return_requests where tenant_id = ? and order_id in (""" + in + ") order by created_at desc, number desc", rs -> {
+            summaries.computeIfAbsent(rs.getObject(1, UUID.class), ignored -> new ArrayList<>())
+                    .add(new CaseSummary(rs.getLong(2), Kind.valueOf(rs.getString(3)), Status.valueOf(rs.getString(4)), rs.getBoolean(5)));
+        }, args.toArray());
+        return summaries;
+    }
+
     /** Public status and reply for each line of a single verified customer order. */
     public record LineCase(UUID orderItemId, long number, Kind kind, Status status, int quantity, String reply) {
     }

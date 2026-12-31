@@ -765,6 +765,18 @@
     field.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
+  function revealOrderCase() {
+    if (!/^#zgloszenie-\d+$/.test(location.hash)) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target?.classList.contains('sp-order-case')) return;
+    const reply = target.querySelector('details');
+    if (reply) reply.open = true;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  }
+  revealOrderCase();
+  window.addEventListener?.('hashchange', revealOrderCase);
+
   function revealReviews() {
     const reviews = document.querySelector('details#opinie');
     if (reviews) reviews.open = true;

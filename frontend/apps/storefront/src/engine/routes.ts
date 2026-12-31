@@ -334,6 +334,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             .map(([id, label]) => ({ id, label: id === 'opinie' && reviews.length ? `${label} (${reviews.length})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
           orders: orders.map((o) => ({ number: o.number, name: prefix + o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
             payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
+            cases: (o.cases ?? []).map(c => ({
+              number: c.number, kind: c.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja',
+              status: RETURN_STATUS[c.status] ?? c.status, has_reply: c.hasReply,
+            })),
             item_count: o.items.reduce((n, i) => n + i.quantity, 0), more: Math.max(0, o.items.length - 4),
             items: o.items.slice(0, 4).map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, image: lineImage(i.imageUrl, i.name) })) })),
           reviews: reviews.map((r) => ({ order_number: r.orderNumber, order_name: prefix + r.orderNumber, product_id: r.productId, name: r.name, image: lineImage(r.imageUrl, r.name) })),
@@ -358,6 +362,13 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   };
 
   function accountOrderPage(o: ApiCustomerOrder, options: ReturnOptions, prefix: string, reviewsEnabled: boolean): PageResult {
+    // A return can cover several lines. Only the first occurrence owns the fragment ID.
+    const linkedCases = new Set<number>();
+    function caseAnchor(number: number) {
+      if (linkedCases.has(number)) return null;
+      linkedCases.add(number);
+      return 'zgloszenie-' + number;
+    }
     return {
       type: 'account_order', status: 200, title: `Zamówienie nr ${prefix}${o.number}`, data: {
         account_order: {
@@ -376,6 +387,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             cases: (options.cases ?? []).filter(c => c.orderItemId === i.id).map(c => ({
               number: c.number, kind: c.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja',
               status: RETURN_STATUS[c.status] ?? c.status, quantity: c.quantity, reply: c.reply,
+              anchor: caseAnchor(c.number),
             })),
             returnable: options.returnable[i.id] ?? 0, choices: Array.from({ length: (options.returnable[i.id] ?? 0) + 1 }, (_, n) => n) })),
           return_kinds: options.kinds, can_return: options.kinds.length > 0 && Object.values(options.returnable).some((n) => n > 0),
