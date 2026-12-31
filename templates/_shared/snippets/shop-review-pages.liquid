@@ -1,0 +1,7 @@
+{% if account.review_previous or account.review_next %}
+<nav class="sp-history-pages" aria-label="Produkty do oceny">
+  {% if account.review_previous %}<a href="{{ account.review_previous }}">← Nowsze</a>{% endif %}
+  <span data-review-range aria-live="polite">{{ account.review_offset | plus: 1 }}–{{ account.review_end }} / {{ account.review_total }}</span>
+  {% if account.review_next %}<a data-review-next href="{{ account.review_next }}">Starsze →</a>{% endif %}
+</nav>
+{% endif %}

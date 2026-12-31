@@ -1,0 +1,3 @@
+{% if checkout %}<span class="sp-co-thumb">{% else %}<span class="sp-ord-thumb">{% endif %}
+{% render 'shop-order-image', item: item, label: '' %}
+{% if checkout %}<span class="sp-co-qty" aria-label="Ilość">{{ item.quantity }}</span>{% endif %}</span>

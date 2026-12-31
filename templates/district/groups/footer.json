@@ -30,11 +30,39 @@
         "links-1": {
           "type": "links",
           "settings": {
-            "title": "Pomoc i informacje",
+            "title": "Zakupy",
             "links": [
+              {
+                "label": "Moje konto",
+                "url": "/konto"
+              },
+              {
+                "label": "Ulubione",
+                "url": "/ulubione"
+              },
+              {
+                "label": "Koszyk",
+                "url": "/koszyk"
+              }
+            ]
+          }
+        },
+        "links-2": {
+          "type": "links",
+          "settings": {
+            "title": "Informacje",
+            "links": [
+              {
+                "label": "Kontakt",
+                "url": "/kontakt"
+              },
               {
                 "label": "FAQ",
                 "url": "/faq"
+              },
+              {
+                "label": "Journal",
+                "url": "/blog"
               },
               {
                 "label": "Dostawa i zwroty",
@@ -45,40 +73,8 @@
                 "url": "legal:PRIVACY"
               },
               {
-                "label": "Ulubione",
-                "url": "/ulubione"
-              },
-              {
-                "label": "Moje konto",
-                "url": "/konto"
-              },
-              {
                 "label": "Regulamin",
                 "url": "legal:TERMS"
-              },
-              {
-                "label": "Kontakt",
-                "url": "/kontakt"
-              }
-            ]
-          }
-        },
-        "links-2": {
-          "type": "links",
-          "settings": {
-            "title": "Odkrywaj",
-            "links": [
-              {
-                "label": "Kolekcja",
-                "url": "/produkty"
-              },
-              {
-                "label": "Journal",
-                "url": "/blog"
-              },
-              {
-                "label": "Kontakt",
-                "url": "/kontakt"
               }
             ]
           }

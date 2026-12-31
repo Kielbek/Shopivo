@@ -159,6 +159,33 @@ describe('eager first images', () => {
 });
 
 describe('rendering', () => {
+  it('keeps footer destinations unique and available across themes, including saved navigation', async () => {
+    for (const pkg of packages.values()) {
+      const renderer = new TemplateRenderer(pkg, '/_t/test/1');
+      const ctx = { pkg, api: fakeApi([]), store: { ...store, faq: false, blogEnabled: false },
+        pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '' };
+      const doc = structuredClone(pkg.groups.footer);
+      const group = Object.values(doc.sections['footer'].blocks ?? {}).find(b => b.type === 'links')!;
+      group.settings = { title: 'Linki', links: [
+        { label: 'Kontakt', url: '/kontakt' }, { label: 'Kopia', url: '/strona/kontakt' },
+        { label: 'Brak dokumentu', url: 'legal:TERMS' }, { label: 'Polityka', url: 'legal:PRIVACY' },
+        { label: 'FAQ', url: '/faq' }, { label: 'Blog', url: '/blog' },
+      ] };
+      const html = (await renderer.renderDoc(ctx, doc)).get('footer')!;
+      const urls = [...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m => m[1]);
+      expect(urls, pkg.code).toContain('/kontakt');
+      expect(urls, pkg.code).toContain('/strona/polityka-prywatnosci');
+      expect(new Set(urls).size, pkg.code).toBe(urls.length);
+      expect(html, pkg.code).not.toMatch(/Brak dokumentu|href="\/(?:blog|faq)"|href=""|Polska ·/);
+      expect(html, pkg.code).toContain('&amp; Duży');
+      const checkout = await renderer.renderDoc({ ...ctx, pageType: 'checkout' }, doc);
+      expect(checkout.get('footer'), pkg.code).toContain('Informacje prawne');
+      expect(checkout.get('footer'), pkg.code).not.toContain('shop-foot__grid');
+      expect(checkout.has('newsletter'), pkg.code).toBe(false);
+      expect(group.settings['links']).toHaveLength(6);
+    }
+  });
+
   it('renders the home page with store data, escaped merchant text and no editor attributes for visitors', async () => {
     const p = packages.get('BAWILOO')!;
     const calls: string[] = [];
@@ -342,7 +369,10 @@ describe('gift cards at checkout and on the order', () => {
     const withCard = toCart({ ...base, giftCards: true, giftCard: { last4: 'Q7XZ', balanceMinor: 5000, problem: null } } as never);
     const usedUp = toCart({ ...base, giftCards: true, giftCard: { last4: 'Q7XZ', balanceMinor: 0, problem: 'Saldo <karty> zostało już wykorzystane.' } } as never);
     expect(withCard.gift_card).toEqual({ last4: 'Q7XZ', balance: 5000, problem: null, active: true });
-    const order = toOrder({ number: 7, status: 'NEW', paymentStatus: 'UNPAID', paymentMethod: 'BANK_TRANSFER', items: [], subtotalMinor: 13000,
+    const order = toOrder({ number: 7, status: 'NEW', paymentStatus: 'UNPAID', paymentMethod: 'BANK_TRANSFER', items: [
+      { name: 'Buty', variantTitle: '42', quantity: 1, lineTotalMinor: 12000, imageUrl: '/api/v1/theme-assets/automoto/p-1-w400.jpg' },
+      { name: 'Sznurówki', variantTitle: null, quantity: 2, lineTotalMinor: 1000 },
+    ], subtotalMinor: 13000,
       shippingMinor: 1500, paymentFeeMinor: 0, totalMinor: 14500, giftCardMinor: 5000, currency: 'PLN', shippingMethodName: 'Kurier',
       bankTransfer: { bankAccountHolder: 'Sklep', bankAccountNumber: 'PL61109010140000071219812874', bankName: null, unpaidCancelDays: 7 }, pickupPoint: null } as never);
     expect(order).toMatchObject({ total: 14500, gift_card: 5000, amount_due: 9500 });
@@ -371,6 +401,10 @@ describe('gift cards at checkout and on the order', () => {
       expect(problem, p.code).toContain('Saldo &lt;karty&gt; zostało już wykorzystane.');
       expect(problem, p.code).not.toContain('data-shop-gift-card="');
       const page = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'order', page: { order }, cart: toCart(null), head: '', footer: '' });
+      expect(page, p.code).toContain('src="/api/v1/theme-assets/automoto/p-1-w400.jpg" alt=""');
+      expect(page, p.code).toContain('class="sp-ord-noimg"');
+      expect(page, p.code).toContain('<small>42</small>');
+      expect(page, p.code).toContain('<small>2 szt.</small>');
       expect(page, p.code).toMatch(/Karta podarunkowa<\/dt><dd>−50,00\s?zł/);
       expect(page, p.code).toMatch(/Do zapłaty<\/dt><dd>95,00\s?zł/);
       expect(page, p.code).toMatch(/Kwota<\/dt><dd[^>]*><span>95,00\s?zł<\/span><button[^>]*data-shop-transfer-copy="amount"/);
@@ -1436,6 +1470,25 @@ describe('platform account orders', () => {
       expect(html, p.code).toContain('<a href="/konto?strona=3">Starsze →</a>');
       expect(html, p.code).toContain('value="olej &#34;XL&#34;"');
       expect(html, p.code).toContain('value="NEW" aria-pressed="true"');
+    }
+  });
+
+  it('keeps the active tab when paging claims and counts all pending products in each theme', async () => {
+    const customer = { email: 'klient@example.com', first_name: 'Ala',
+      tabs: [{ id: 'opinie', url: '/konto?zakladka=opinie', label: 'Do oceny' }], review_total: 7 };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (account: Record<string, unknown>) => r.renderPage({ pkg: p, api: fakeApi([]), store,
+        pageType: 'account', page: { account: { ...customer, ...account } }, cart: toCart(null), head: '', footer: '' });
+      const claims = await render({ tab: 'zwroty', returns: [], order_filter: { claims: true, active: true, options: [], query: 'olej' } });
+      expect(claims, p.code).toContain('name="zakladka" value="zwroty"');
+      expect(claims, p.code).toContain('href="/konto?zakladka=zwroty">Wyczyść filtry');
+      expect(claims, p.code).toContain('Brak wyników.');
+      const tasks = await render({ tab: 'opinie', review_offset: 6, review_end: 7, review_previous: '/konto?zakladka=opinie&od=0',
+        reviews: [{ order_number: 1001, product_id: 'p', name: 'Filtr' }] });
+      expect(tasks, p.code).toContain('data-review-count> (7)');
+      expect(tasks, p.code).toContain('7–7 / 7');
+      expect(tasks, p.code).toContain('/konto?zakladka=opinie&amp;od=0');
     }
   });
 

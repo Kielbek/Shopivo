@@ -144,10 +144,7 @@ public class Reviews {
     }
 
     /** Same eligibility as isVerifiedPurchase. One row per purchase and product, even for multiple variants. */
-    @Transactional(readOnly = true)
-    public List<Reviewable> reviewableForEmail(String email) {
-        if (!enabled()) return List.of();
-        var pending = jdbc.query("""
+    private static final String PENDING = """
                 select distinct on (o.created_at, o.number, i.product_id)
                        o.number, i.product_id, i.name, o.completed_at
                 from orders o join order_items i on i.order_id = o.id and i.tenant_id = o.tenant_id
@@ -157,9 +154,28 @@ public class Reviews {
                   and i.product_id is not null
                   and not exists (select 1 from product_reviews r where r.tenant_id = o.tenant_id
                                   and r.order_id = o.id and r.product_id = i.product_id)
-                order by o.created_at desc, o.number desc, i.product_id, i.position, i.id
+                """;
+
+    public record PendingPage(List<Reviewable> items, long total) {}
+
+    @Transactional(readOnly = true)
+    public PendingPage pendingPage(String email, int offset, int limit) {
+        if (!enabled()) return new PendingPage(List.of(), 0);
+        long total = jdbc.queryForObject("select count(*) from (" + PENDING + ") pending",
+                Long.class, TenantContext.requireTenantId(), email);
+        return new PendingPage(limit == 0 || offset >= total ? List.of() : pendingItems(email, offset, limit), total);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Reviewable> reviewableForEmail(String email) {
+        return enabled() ? pendingItems(email, 0, Integer.MAX_VALUE) : List.of();
+    }
+
+    private List<Reviewable> pendingItems(String email, int offset, int limit) {
+        var pending = jdbc.query(PENDING + """
+                order by o.created_at desc, o.number desc, i.product_id, i.position, i.id limit ? offset ?
                 """, (rs, row) -> new Reviewable(rs.getLong("number"), rs.getObject("product_id", UUID.class),
-                rs.getString("name"), ts(rs, "completed_at"), null), TenantContext.requireTenantId(), email);
+                rs.getString("name"), ts(rs, "completed_at"), null), TenantContext.requireTenantId(), email, limit, offset);
         if (pending.isEmpty()) return List.of();
         var photos = orders.productPhotos(pending.stream().map(Reviewable::productId).distinct().toList());
         return pending.stream().map(r -> new Reviewable(r.orderNumber(), r.productId(), r.name(), r.completedAt(),

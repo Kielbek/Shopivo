@@ -1,0 +1,2 @@
+{% render 'shop-order-thumbnail', item: item %}
+<span class="sp-ord-line-name"><strong>{{ item.name }}</strong>{% if item.variant_title != blank and item.variant_title != item.name %}<small>{{ item.variant_title }}</small>{% endif %}<small>{{ item.quantity }} szt.</small></span><strong class="sp-ord-line-total">{{ item.line_total | money: currency }}</strong>

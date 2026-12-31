@@ -1,5 +1,6 @@
 {% if filter %}
-<form class="sp-history" method="get" action="/konto" role="search" aria-label="Moje zamówienia">
+<form class="sp-history" method="get" action="/konto" role="search" aria-label="{% if filter.claims %}Zwroty i reklamacje{% else %}Moje zamówienia{% endif %}">
+  {% if filter.claims %}<input type="hidden" name="zakladka" value="zwroty">{% endif %}
   <div class="sp-history-row">
 {% else %}
 <div class="sp-history" data-history hidden>
@@ -19,7 +20,7 @@
           <button type="submit" name="status" value="{{ opt.code }}" aria-pressed="{% if filter.status == opt.code %}true{% else %}false{% endif %}">{{ opt.label }}</button>
         {% endfor %}
       {% endif %}
-      {% if filter.active %}<a href="/konto">Wyczyść filtry</a>{% endif %}
+      {% if filter.active %}<a href="/konto{% if filter.claims %}?zakladka=zwroty{% endif %}">Wyczyść filtry</a>{% endif %}
     </div>
   {% endif %}
 </form>

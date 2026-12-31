@@ -404,6 +404,19 @@ public class CustomerAccounts {
         return returns.forCustomerEmail(verifiedEmail(accountId));
     }
 
+    public record CasePage(List<pl.shopivo.orders.Returns.ReturnView> items, List<String> statuses) {}
+
+    @Transactional(readOnly = true)
+    public CasePage casePage(UUID accountId, int offset, int limit, String query, pl.shopivo.orders.Returns.Status status) {
+        String email = verifiedEmail(accountId);
+        return new CasePage(returns.customerPage(email, offset, limit, query, status), returns.customerStatuses(email));
+    }
+
+    @Transactional(readOnly = true)
+    public Reviews.PendingPage reviewPage(UUID accountId, int offset, int limit) {
+        return reviews.pendingPage(verifiedEmail(accountId), offset, limit);
+    }
+
     // ------------------------------------------------------------------------------------------------ favourites
 
     static final int MAX_WISHLIST = 200;

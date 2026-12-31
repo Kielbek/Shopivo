@@ -1,31 +1,5 @@
-<footer class="footer" id="contact">
-<div class="footer-grid">
-<div>
-<a class="logo" href="/">{{ section.settings.logo_text | default: shop.name | upcase }}</a>
-<p{{ section | edit: 'text' }}>{{ section.settings.text | lines }}</p>
-{%- for link in section.settings.links %}<a href="{{ link.url | link }}">{{ link.label }}</a>{% endfor %}
-</div>
-{%- for block in section.blocks %}
-{%- if block.type == 'links' %}
-<div{{ block | block_attrs }}>
-<h3{{ block | edit: 'title' }}>{{ block.settings.title }}</h3>
-{%- for link in block.settings.links %}<a href="{{ link.url | link }}">{{ link.label }}</a>{% endfor %}
-</div>
-{%- else %}
-<div{{ block | block_attrs }}>
-<h3{{ block | edit: 'title' }}>{{ block.settings.title }}</h3>
-<p{{ block | edit: 'text' }}>{{ block.settings.text }}</p>
-{%- if block.settings.link_label != blank %}<a href="{{ block.settings.link_url | link }}"{{ block | edit: 'link_label' }}>{{ block.settings.link_label }}</a>{% endif %}
-</div>
-{%- endif %}
-{%- endfor %}
-</div>
-{% if shop.legal_links.size > 0 %}<nav class="studio-legal" aria-label="Informacje prawne">{% for link in shop.legal_links %}<a href="{{ link.url | link }}">{{ link.label | default: link.title }}</a>{% endfor %}</nav>{% endif %}
-<div class="foot-bottom">
-<span>© {{ 'now' | date: '%Y' }} {{ shop.name }}{% if section.settings.copyright != blank %} · {{ section.settings.copyright }}{% endif %}</span>{% render 'shop-currency-switcher' %}
-{% if shop.currencies.size < 2 %}<span>{{ shop.currency }}</span>{% endif %}
-</div>
-</footer>
+{% capture wordmark %}{{ section.settings.logo_text | default: shop.name }}{% endcapture %}
+{% render 'shop-footer', section: section, wordmark: wordmark, theme: 'rytm' %}
 
 {% schema %}
 {

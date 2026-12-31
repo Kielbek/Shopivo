@@ -43,7 +43,7 @@
 <div class="sp-ord-tags"><span class="account-badge">{{ o.status }}</span><span class="account-badge sp-pay-{{ o.payment_code | downcase }}">{{ o.payment }}</span></div>
 </div>
 <div class="sp-ord-body">
-<ul class="sp-ord-thumbs" aria-label="Produkty w zamówieniu">{% for i in o.items %}<li class="sp-ord-thumb" title="{{ i.quantity }} × {{ i.name }}">{% if i.image %}<img src="{{ i.image | image_url: 'w400' }}" alt="{{ i.name }}" loading="lazy" decoding="async">{% else %}<span class="sp-ord-noimg" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg></span><span class="sr-only">{{ i.name }}</span>{% endif %}{% if i.quantity > 1 %}<span class="sp-ord-qty">{{ i.quantity }}</span>{% endif %}</li>{% endfor %}{% if o.more > 0 %}<li class="sp-ord-thumb sp-ord-more">+{{ o.more }}</li>{% endif %}</ul>
+<ul class="sp-ord-thumbs" aria-label="Produkty w zamówieniu">{% for i in o.items %}<li class="sp-ord-thumb" title="{{ i.quantity }} × {{ i.name }}">{% render 'shop-order-image', item: i, label: i.name %}{% if i.quantity > 1 %}<span class="sp-ord-qty">{{ i.quantity }}</span>{% endif %}</li>{% endfor %}{% if o.more > 0 %}<li class="sp-ord-thumb sp-ord-more">+{{ o.more }}</li>{% endif %}</ul>
 <div class="sp-ord-desc">{% assign first = o.items.first %}<strong>{{ first.name }}</strong><span>{% if o.items.size > 1 or o.more > 0 %}{% assign others = o.items.size | minus: 1 | plus: o.more %}i {{ others }} {% if others == 1 %}inny produkt{% elsif others < 5 %}inne produkty{% else %}innych produktów{% endif %} · {% endif %}{{ o.item_count }} szt.</span></div>
 <a class="sp-button sp-secondary sp-ord-link" href="{{ o.url }}">Szczegóły<span class="sr-only"> zamówienia nr {{ o.name | default: o.number }}</span></a>
 </div>
@@ -65,16 +65,27 @@
 {%- else %}{% render 'platform-empty', text: 'Tutaj znajdziesz swoje zamówienia i sprawdzisz ich status.', icon: 'box' %}{% endif %}
 {%- when 'zwroty' %}
 <p class="sp-acc-note sp-acc-note--top">Zwrot lub reklamację zgłosisz w <a href="/konto">szczegółach zamówienia</a>. Termin zwrotu to {{ shop.return_days | default: 14 }} dni od odbioru.</p>
+{% if account.order_filter %}{% render 'shop-history-tools', filter: account.order_filter %}{% endif %}
 {%- if account.returns.size > 0 %}
-{% if account.returns.size > 1 %}{% render 'shop-history-tools' %}{% endif %}
+{% if account.newer_orders or account.older_orders %}{% render 'shop-order-pages', account: account %}{% endif %}
+{% if account.returns.size > 1 and account.order_filter == nil %}{% render 'shop-history-tools' %}{% endif %}
 <ul class="sp-acc-list">
 {% for r in account.returns %}<li class="sp-ord sp-case">{% render 'shop-return-case', claim: r %}</li>{% endfor %}
 </ul>
+{% if account.returns.size > 3 %}
+  {% if account.newer_orders or account.older_orders %}{% render 'shop-order-pages', account: account %}{% endif %}
+{% endif %}
+{% elsif account.order_filter.active %}
+  <div class="sp-history-empty" role="status">
+    <strong>Brak wyników.</strong>
+    <span class="sp-acc-muted">Zmień status lub wpisz inny numer albo nazwę produktu.</span>
+  </div>
 {%- else %}{% render 'platform-empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: 'Przejdź do zamówień', link: '/konto', icon: 'return' %}{% endif %}
 {%- when 'opinie' %}
 {%- if account.reviews.size > 0 %}
 <p class="sp-acc-note sp-acc-note--top">Po sprawdzeniu przez sklep Twoja opinia pojawi się na stronie produktu.</p>
-<ul class="sp-acc-list" data-review-list>
+{% render 'shop-review-pages', account: account %}
+<ul class="sp-acc-list" data-review-list data-total="{{ account.review_total | default: account.reviews.size }}" data-offset="{{ account.review_offset | default: 0 }}">
 {% for r in account.reviews %}
 {% assign review_id = 'review-' | append: forloop.index %}
 <li class="sp-acc-box">
@@ -102,6 +113,7 @@
     <strong data-review-score></strong>
     <span>Dziękujemy — opinia została przesłana do sprawdzenia.</span>
   </div></li>{% endfor %}</ul>
+{% if account.reviews.size > 3 %}{% render 'shop-review-pages', account: account %}{% endif %}
 {%- else %}{% render 'platform-empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'star' %}{% endif %}
 {%- when 'punkty' %}
 {% render 'shop-account-loyalty', loyalty: account.loyalty %}

@@ -53,7 +53,7 @@ export const PAGE_TYPES: PageType[] = ['index', 'catalog', 'product', 'cart', 'f
 export const OPTIONAL_PAGES: Partial<Record<PageType, string>> = { faq: 'main-faq' };
 /** These fixed pages must never be replaced by a theme-specific implementation. */
 export const PLATFORM_SECTIONS: ReadonlySet<string> = new Set(['main-checkout', 'main-order', 'main-account', 'main-account-order']);
-const PLATFORM_SNIPPETS: ReadonlySet<string> = new Set(['shop-order-gift-card', 'shop-account-loyalty', 'shop-gift-note', 'shop-checkout-shipping-options', 'shop-checkout-payment-options', 'shop-brand-logo', 'shop-accepts']);
+const PLATFORM_SNIPPETS: ReadonlySet<string> = new Set(['shop-order-line', 'shop-order-thumbnail', 'shop-order-gift-card', 'shop-account-loyalty', 'shop-gift-note', 'shop-checkout-shipping-options', 'shop-checkout-payment-options', 'shop-brand-logo', 'shop-accepts']);
 
 export interface TemplatePackage {
   code: string;
