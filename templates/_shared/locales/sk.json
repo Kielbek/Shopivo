@@ -2,6 +2,10 @@
  "language": "sk",
  "name": "Slovenčina",
  "texts": {
+  "Lista obejmuje 50 ostatnich zamówień.": "Zoznam obsahuje 50 posledných objednávok.",
+  "Numer lub nazwa produktu": "Číslo alebo názov produktu",
+  "Status": "Stav",
+  "Wyczyść filtry": "Vymazať filtre",
   "Liczba opinii po zakupie: {}": "Recenzie po nákupe: {0}",
   "Do oceny": "Na hodnotenie",
   "Po sprawdzeniu przez sklep Twoja opinia pojawi się na stronie produktu.": "Po kontrole obchodom sa vaša recenzia zobrazí na stránke produktu.",

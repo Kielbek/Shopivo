@@ -397,3 +397,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Historia zamówień pokazuje rodzaj, numer i status każdego zgłoszenia oraz informację o odpowiedzi. Jedno zapytanie dla zamówień klienta, bez pobierania treści odpowiedzi na liście. Odnośnik rozwija właściwą odpowiedź w szczegółach zamówienia.
 - [x] W Chromium z lokalnym backendem i panelem sprzedawcy sprawdzono dwie reklamacje jednego produktu oraz jedno zgłoszenie dotyczące dwóch produktów. Bez poziomego przewijania na 13 szerokościach 320–1920 px. Pełne zrzuty 390, 820 i 1440 px w /workspace/Zgloszenia-zamowienia.zip.
 - [x] Test renderowania 13 motywów, 141 testów Vitest, 4 testy runtime, TypeScript, kontrola kontraktów i metoda testowa CustomerOrderTest uruchomiona lokalnie.
+
+### AutoMoto — wyszukiwanie w historii konta po 8f11eac
+
+- [x] Wspólne widoki zamówień i zgłoszeń mają wyszukiwarkę oraz filtry dostępnych statusów. Wyszukiwanie zamówień uwzględnia wszystkie produkty i warianty, również poza pierwszymi czterema miniaturami. Przy 50 wpisach klient widzi informację o limicie CustomerAccounts.
+- [x] Chromium, AutoMoto z danymi testowymi, lista zamówień, brak wyników i filtrowane zgłoszenia na 13 szerokościach 320–1920 px. Sprawdzono numer reklamacji, zamówienia, pisownię bez polskich znaków, przecięcie filtrów i reset. Dziewięć pełnych zrzutów w Historia-filtry.zip.
+- [x] Playwright dla wyszukiwania i resetu, 141 testów Vitest, 4 testy runtime, TypeScript storefrontu i specyfikacji, template:check.
+- [ ] Sprawdzenie wizualne filtrów w pozostałych motywach oraz na rzeczywistym koncie z pełną historią.

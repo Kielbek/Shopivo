@@ -265,6 +265,33 @@ for (const theme of ['automoto', 'bawiloo', 'district', 'lullora', 'nordivo', 'v
   });
 }
 
+test('account history combines product search with status and resets both', async ({ page }) => {
+  const orders = [
+    { number: 1082, status: 'Wysłane', search_products: 'Olej silnikowy' },
+    { number: 997, status: 'Zrealizowane', search_products: 'Zestaw Łożysko koła XL' },
+  ];
+  const account = { tab: 'zamowienia', orders, tabs: [] };
+  const markup = await platformLiquid.parseAndRender(platformSource('main-account'), { account, shop: platformShop });
+  await page.route(origin + '/account', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', markup + '</body>') }));
+  await page.goto(origin + '/account');
+  await page.addScriptTag({ content: runtime });
+  const tools = page.locator('[data-history]');
+  const search = tools.locator('input');
+  const rows = page.locator('.sp-ord:visible');
+  await search.fill('xl lozysko');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('997');
+  await tools.getByText('Wysłane').click();
+  await expect(rows).toHaveCount(0);
+  await tools.locator('[data-history-reset]').click();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await expect(rows).toHaveCount(2);
+  await search.fill('1082');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Wysłane');
+});
+
 test('platform account password control works without any theme script', async ({ page }) => {
   const account = { tab: 'ustawienia', first_name: 'Jan', email: 'test@example.invalid', tabs: [] };
   const markup = await platformLiquid.parseAndRender(platformSource('main-account'), { account, shop: platformShop });

@@ -338,6 +338,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
               number: c.number, kind: c.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja',
               status: RETURN_STATUS[c.status] ?? c.status, has_reply: c.hasReply,
             })),
+            search_products: o.items.map(i => [i.name, i.variantTitle].join(' ')).join(' '),
             item_count: o.items.reduce((n, i) => n + i.quantity, 0), more: Math.max(0, o.items.length - 4),
             items: o.items.slice(0, 4).map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, image: lineImage(i.imageUrl, i.name) })) })),
           reviews: reviews.map((r) => ({ order_number: r.orderNumber, order_name: prefix + r.orderNumber, product_id: r.productId, name: r.name, image: lineImage(r.imageUrl, r.name) })),

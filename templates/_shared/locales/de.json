@@ -2,6 +2,10 @@
  "language": "de",
  "name": "Deutsch",
  "texts": {
+  "Lista obejmuje 50 ostatnich zamówień.": "Die Liste enthält deine letzten 50 Bestellungen.",
+  "Numer lub nazwa produktu": "Nummer oder Produktname",
+  "Status": "Status",
+  "Wyczyść filtry": "Filter löschen",
   "Liczba opinii po zakupie: {}": "Bewertungen nach dem Kauf: {0}",
   "Do oceny": "Bewerten",
   "Po sprawdzeniu przez sklep Twoja opinia pojawi się na stronie produktu.": "Nach der Prüfung durch den Shop erscheint deine Bewertung auf der Produktseite.",

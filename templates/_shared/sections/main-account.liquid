@@ -31,7 +31,8 @@
 {%- case account.tab %}
 {%- when 'zamowienia' %}
 {%- if account.orders.size > 0 %}
-<ul class="sp-acc-orders">{% for o in account.orders %}<li class="sp-ord">
+{% if account.orders.size > 1 %}{% render 'shop-history-tools' %}{% endif %}
+<ul class="sp-acc-orders">{% for o in account.orders %}<li class="sp-ord" data-products="{{ o.search_products }}">
 <div class="sp-ord-head">
 <div class="sp-ord-meta"><span>Zamówienie</span><strong>nr {{ o.name | default: o.number }}</strong></div>
 <div class="sp-ord-meta"><span>Data</span><strong>{{ o.date }}</strong></div>
@@ -51,11 +52,12 @@
 </a>
 {% endfor %}
 </li>{% endfor %}</ul>
-<p class="sp-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>
+<p class="sp-acc-note">{% if account.orders.size >= 50 %}Lista obejmuje 50 ostatnich zamówień.{% else %}Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.{% endif %}</p>
 {%- else %}{% render 'platform-empty', text: 'Tutaj znajdziesz swoje zamówienia i sprawdzisz ich status.', icon: 'box' %}{% endif %}
 {%- when 'zwroty' %}
 <p class="sp-acc-note sp-acc-note--top">Zwrot lub reklamację zgłosisz w <a href="/konto">szczegółach zamówienia</a>. Termin zwrotu to {{ shop.return_days | default: 14 }} dni od odbioru.</p>
 {%- if account.returns.size > 0 %}
+{% if account.returns.size > 1 %}{% render 'shop-history-tools' %}{% endif %}
 <ul class="sp-acc-list">
 {% for r in account.returns %}<li class="sp-ord sp-case">{% render 'shop-return-case', claim: r %}</li>{% endfor %}
 </ul>

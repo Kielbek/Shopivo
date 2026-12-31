@@ -2614,6 +2614,58 @@
   // a plain list of open-able questions and the topics are anchors.
   const FAQ = '[data-shop-faq]';
   const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l');
+  // Filter the history already loaded for this account, without sending searches to the server.
+  document.querySelectorAll('[data-history]').forEach(tools => {
+    const list = tools.nextElementSibling;
+    const search = tools.querySelector('input');
+    const filters = tools.querySelector('[role="group"]');
+    const empty = tools.querySelector('.sp-history-empty');
+    const rows = Array.from(list.children, row => {
+      const status = row.querySelector('.account-badge')?.textContent.trim();
+      const labels = row.querySelectorAll('.sp-ord-meta, .sp-case-link, .sp-case-head, .sp-case-product');
+      const text = [row.dataset.products, ...Array.from(labels, label => label.textContent)].join(' ');
+      return { row, status, text: fold(text) };
+    });
+    const statuses = [...new Set(rows.map(r => r.status).filter(Boolean))];
+    if (statuses.length > 1) {
+      for (const status of statuses) {
+        const button = filters.firstElementChild.cloneNode(false);
+        button.textContent = status;
+        button.setAttribute('aria-pressed', 'false');
+        filters.append(button);
+      }
+      filters.hidden = false;
+    }
+    function refresh() {
+      const selected = filters.querySelector('[aria-pressed="true"]');
+      const status = selected === filters.firstElementChild ? null : selected.textContent;
+      const terms = fold(search.value).trim().split(/\s+/);
+      let count = 0;
+      for (const item of rows) {
+        item.row.hidden = Boolean(status && status !== item.status) || !terms.every(term => item.text.includes(term));
+        if (!item.row.hidden) count++;
+      }
+      list.hidden = count === 0;
+      empty.hidden = count !== 0;
+      tools.querySelector('output').textContent = count ? count + ' / ' + rows.length : empty.querySelector('strong').textContent;
+    }
+    function choose(selected) {
+      for (const button of filters.children) button.setAttribute('aria-pressed', String(button === selected));
+      refresh();
+    }
+    filters.addEventListener('click', event => {
+      if (event.target.matches('button')) choose(event.target);
+    });
+    search.addEventListener('input', refresh);
+    tools.querySelector('[data-history-reset]').addEventListener('click', () => {
+      search.value = '';
+      choose(filters.firstElementChild);
+      search.focus();
+    });
+    tools.hidden = false;
+    refresh();
+  });
+
   const plural = (n) => (n === 1 ? '1 pytanie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} pytania` : `${n} pytań`);
   function faqRefresh(root) {
     const active = root.querySelector('[data-shop-faq-topic][aria-current="true"]')?.getAttribute('data-shop-faq-topic') || 'all';
