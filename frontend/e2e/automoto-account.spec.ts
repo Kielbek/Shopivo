@@ -577,6 +577,27 @@ test('AutoMoto: historia ponad 50 zakupów i powrót z ostatniej strony', async 
     await shop.goto(origin + '/konto');
     const cards = shop.locator('.sp-ord');
     const pager = shop.locator('.sp-history-pages').first();
+    const filter = shop.locator('form.sp-history');
+    const input = filter.locator('input');
+    await input.fill('#' + created[50]);
+    await input.press('Enter');
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText('nr ' + created[50]);
+    await filter.getByText('Przyjęte').click();
+    await expect(shop.locator('.sp-history-empty')).toBeVisible();
+    await expect(cards).toHaveCount(0);
+    await input.fill('oleju filtr');
+    await filter.getByText('Szukaj').click();
+    await expect(cards).toHaveCount(10);
+    await pager.getByText('Starsze →').click();
+    await expect(pager).toContainText('Strona 2');
+    await expect(input).toHaveValue('oleju filtr');
+    await expect(filter.getByText('Przyjęte')).toHaveAttribute('aria-pressed', 'true');
+    await filter.getByText('Zrealizowane').click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText('nr ' + created[50]);
+    await filter.getByText('Wyczyść filtry').click();
+    await expect(shop).toHaveURL(origin + '/konto');
     for (let i = 0; i < 6; i++) {
       if (i) await pager.getByText('Starsze →').click();
       await expect(pager).toContainText('Strona ' + (i + 1));
@@ -584,7 +605,7 @@ test('AutoMoto: historia ponad 50 zakupów i powrót z ostatniej strony', async 
         created.slice(i * 10, i * 10 + 10).map(number => 'nr ' + number));
     }
     await expect(pager.getByText('Starsze →')).toHaveCount(0);
-    await expect(shop.locator('[data-history]')).toHaveCount(0);
+    await expect(input).toBeVisible();
     await pager.getByText('← Nowsze').click();
     await expect(pager).toContainText('Strona 5');
     await shop.goto(origin + '/konto?strona=7');

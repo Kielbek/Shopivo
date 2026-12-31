@@ -197,14 +197,45 @@ public class Orders {
     /** Orders placed with this e-mail (case-insensitive) — for a customer account whose e-mail is verified. */
     @Transactional(readOnly = true)
     public List<OrderView> forEmail(String email, int limit) {
-        return forEmail(email, limit, 0);
+        return forEmail(email, limit, 0, "", null);
     }
 
     @Transactional(readOnly = true)
-    public List<OrderView> forEmail(String email, int limit, int offset) {
-        UUID tenant = TenantContext.requireTenantId();
-        List<UUID> ids = jdbc.query("select id from orders where tenant_id = ? and lower(email) = lower(?) order by created_at desc, number desc limit ? offset ?",
-                (rs, i) -> rs.getObject(1, UUID.class), tenant, email, Math.clamp(limit, 1, 200), Math.max(0, offset));
+    public List<String> statusesForEmail(String email) {
+        return jdbc.queryForList("select distinct status from orders where tenant_id = ? and lower(email) = lower(?)",
+                String.class, TenantContext.requireTenantId(), email);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderView> forEmail(String email, int limit, int offset, String query, OrderStatus status) {
+        var sql = new StringBuilder("select o.id from orders o where o.tenant_id = ? and lower(o.email) = lower(?)");
+        var args = new ArrayList<Object>(List.of(TenantContext.requireTenantId(), email));
+        if (status != null) {
+            sql.append(" and o.status = ?");
+            args.add(status.name());
+        }
+        if (!query.isBlank()) {
+            // Search the purchased items, even if the shop later renames or deletes the product.
+            // strpos treats percent signs and underscores literally.
+            sql.append("""
+                     and not exists (
+                       select 1 from regexp_split_to_table(lower(?), '[[:space:]]+') as terms(term)
+                       where strpos(
+                         translate(lower(concat_ws(' ', o.number,
+                           (select string_agg(concat_ws(' ', i.name, i.variant_title, i.sku), ' ')
+                              from order_items i where i.tenant_id = o.tenant_id and i.order_id = o.id),
+                           (select string_agg(r.number::text, ' ') from return_requests r
+                              where r.tenant_id = o.tenant_id and r.order_id = o.id))),
+                           'ąćęłńóśźż', 'acelnoszz'),
+                         translate(term, 'ąćęłńóśźż', 'acelnoszz')
+                       ) = 0)
+                    """);
+            args.add(query);
+        }
+        sql.append(" order by o.created_at desc, o.number desc limit ? offset ?");
+        args.add(Math.clamp(limit, 1, 200));
+        args.add(Math.max(0, offset));
+        List<UUID> ids = jdbc.query(sql.toString(), (rs, i) -> rs.getObject(1, UUID.class), args.toArray());
         return ids.stream().map(this::get).toList();
     }
 

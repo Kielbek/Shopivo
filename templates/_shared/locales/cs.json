@@ -2,8 +2,8 @@
  "language": "cs",
  "name": "Čeština",
  "texts": {
+  "Zmień status lub wpisz inny numer albo nazwę produktu.": "Změňte stav nebo zadejte jiné číslo či název produktu.",
   "Strona {}": "Strana {0}",
-  "Filtry dotyczą tej strony.": "Filtry platí pro tuto stránku.",
   "Numer lub nazwa produktu": "Číslo nebo název produktu",
   "Status": "Stav",
   "Wyczyść filtry": "Vymazat filtry",

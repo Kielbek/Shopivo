@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.shopivo.orders.OrderModel.OrderStatus;
 import pl.shopivo.orders.OrderModel.OrderView;
 import pl.shopivo.orders.Orders;
 import pl.shopivo.reviews.Reviews;
@@ -358,12 +359,17 @@ public class CustomerAccounts {
 
     @Transactional(readOnly = true)
     public List<OrderView> orders(UUID accountId) {
-        return orders(accountId, 50, 0);
+        return orders.forEmail(verifiedEmail(accountId), 50);
     }
 
     @Transactional(readOnly = true)
-    public List<OrderView> orders(UUID accountId, int limit, int offset) {
-        return orders.forEmail(verifiedEmail(accountId), Math.clamp(limit, 1, 50), offset);
+    public List<String> orderStatuses(UUID accountId) {
+        return orders.statusesForEmail(verifiedEmail(accountId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderView> orders(UUID accountId, int limit, int offset, String query, OrderStatus status) {
+        return orders.forEmail(verifiedEmail(accountId), Math.clamp(limit, 1, 50), offset, query, status);
     }
 
     @Transactional(readOnly = true)

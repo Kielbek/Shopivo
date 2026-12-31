@@ -417,4 +417,11 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] API konta przyjmuje limit i offset, domyślnie zwraca 50 pozycji. Sortowanie po dacie i numerze. Storefront pobiera 10 wpisów i jeden dodatkowy do wykrycia kolejnej strony. Wdrożyć backend przed storefrontem.
 - [x] AutoMoto, lokalny backend, panel sprzedawcy, potwierdzone konto testowe i 51 zakupów. Po poprawce renderowania linków ponowne logowanie na to samo konto, kontrola kolejności na stronach 1–6, cofnięcie i przekierowanie z pustej strony 7. Pierwszą i ostatnią stronę sprawdzono na 13 szerokościach. Zrzuty historia-strona-{1,6}-{390,1440}.jpg.
 - [x] Test linków w 13 motywach, 142 testy Vitest, 2 testy Playwright filtrów, TypeScript, template:check, kompilacja zmienionych klas Java i metoda CustomerOrderTest.
-- [ ] Wyszukiwanie i filtry nadal działają wyłącznie w obrębie strony. Obowiązuje MAX_PAGE = 500. Zakładki opinii i zgłoszeń nadal korzystają z wcześniejszego zakresu 50 zamówień.
+- [x] Wyszukiwanie poza bieżącą stroną opisano poniżej.
+
+### Wyszukiwanie zamówień po 028b64b
+
+- [x] Endpoint /account/orders/history ogranicza wyniki do sklepu i zweryfikowanego adresu klienta. Dopasowanie numeru zamówienia lub zgłoszenia, nazwy, wariantu i SKU oraz statusu przed paginacją. Zachowano umowę /account/orders. Wdrożyć backend przed storefrontem.
+- [x] Formularz GET działa bez JavaScript. Strony zachowują zapytanie i status. Wspólny test renderowania 13 motywów, 142 testy Vitest, 4 runtime, TypeScript, template:check, kompilacja zmienionych klas Java.
+- [x] AutoMoto w Chromium, lokalny backend i wcześniejsze konto testowe z 51 zakupami. Z pierwszej strony znaleziono #1001, sprawdzono brak dopasowań, wyszukiwanie słów w odwrotnej kolejności, zmianę strony, zmianę statusu, reset i przejście przez 6 stron. Trzy stany sprawdzone na 13 szerokościach, zrzuty szukaj-{wynik,druga,brak}-{390,1440}.jpg.
+- [ ] Zakładki zgłoszeń i opinii obejmują nadal 50 ostatnich zamówień. W widoku zamówień pozostaje limit przewijania 500 stron, wyszukiwanie działa przed tym limitem.

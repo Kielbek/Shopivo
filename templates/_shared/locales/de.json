@@ -2,8 +2,8 @@
  "language": "de",
  "name": "Deutsch",
  "texts": {
+  "Zmień status lub wpisz inny numer albo nazwę produktu.": "Ändere den Status oder gib eine andere Nummer oder einen anderen Produktnamen ein.",
   "Strona {}": "Seite {0}",
-  "Filtry dotyczą tej strony.": "Filter gelten für diese Seite.",
   "Numer lub nazwa produktu": "Nummer oder Produktname",
   "Status": "Status",
   "Wyczyść filtry": "Filter löschen",

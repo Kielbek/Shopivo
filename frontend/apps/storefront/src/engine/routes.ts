@@ -320,8 +320,16 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   type PendingReview = { orderNumber: number; productId: string; name: string; imageUrl?: string | null };
 
   const ordersPerPage = 10;
+  type HistoryFilter = { query: string; status: string; statuses: string[] };
+  function historyUrl(page: number, filter?: HistoryFilter): string {
+    const params = new URLSearchParams();
+    if (filter?.query) params.set('szukaj', filter.query);
+    if (filter?.status) params.set('status', filter.status);
+    if (page > 1) params.set('strona', String(page));
+    return params.size ? '/konto?' + params : '/konto';
+  }
   function accountPage(account: ApiAccountFull, tab: string, orders: ApiCustomerOrder[], reviews: PendingReview[],
-    returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true, loyalty: ApiLoyalty | null = null, currency = 'PLN', orderPage = 1): PageResult {
+    returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true, loyalty: ApiLoyalty | null = null, currency = 'PLN', orderPage = 1, filter?: HistoryFilter): PageResult {
     if (!reviewsOn) reviews = [];
     const points = loyalty?.enabled ? loyalty : null;
     if (tab === 'punkty' && !points) tab = 'zamowienia';
@@ -333,16 +341,21 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             // „Do oceny” only while the store collects reviews (Sklep i zakupy → Zwroty i opinie)
             .filter(([id]) => (id !== 'opinie' || reviewsOn) && (id !== 'punkty' || !!points))
             .map(([id, label]) => ({ id, label: id === 'opinie' && reviews.length ? `${label} (${reviews.length})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
+          order_filter: filter && (filter.query || filter.status || orderPage > 1 || orders.length > 1) ? {
+            query: filter.query, status: filter.status, active: !!(filter.query || filter.status),
+            options: Object.keys(ORDER_STATUS).filter(code => filter.statuses.includes(code) || filter.status === code)
+              .map(code => ({ code, label: ORDER_STATUS[code] })),
+          } : null,
           order_page: orderPage,
-          newer_orders: orderPage > 1 ? (orderPage === 2 ? '/konto' : `/konto?strona=${orderPage - 1}`) : null,
-          older_orders: orders.length > ordersPerPage && orderPage < MAX_PAGE ? `/konto?strona=${orderPage + 1}` : null,
+          newer_orders: orderPage > 1 ? historyUrl(orderPage - 1, filter) : null,
+          older_orders: orders.length > ordersPerPage && orderPage < MAX_PAGE ? historyUrl(orderPage + 1, filter) : null,
           orders: orders.slice(0, ordersPerPage).map((o) => ({ number: o.number, name: prefix + o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
             payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
             cases: (o.cases ?? []).map(c => ({
               number: c.number, kind: c.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja',
               status: RETURN_STATUS[c.status] ?? c.status, has_reply: c.hasReply,
             })),
-            search_products: o.items.map(i => [i.name, i.variantTitle].join(' ')).join(' '),
+            search_products: filter ? null : o.items.map(i => [i.name, i.variantTitle].join(' ')).join(' '),
             item_count: o.items.reduce((n, i) => n + i.quantity, 0), more: Math.max(0, o.items.length - 4),
             items: o.items.slice(0, 4).map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, image: lineImage(i.imageUrl, i.name) })) })),
           reviews: reviews.map((r) => ({ order_number: r.orderNumber, order_name: prefix + r.orderNumber, product_id: r.productId, name: r.name, image: lineImage(r.imageUrl, r.name) })),
@@ -438,17 +451,27 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         if (!account) return toLogin(t);
         // One extra row tells us whether an older page exists without counting the entire history.
         const orderPage = tab === 'zamowienia' ? pageNumber(t.query['strona']) : 1;
-        const [orders, reviews, returns, addresses, loyalty] = await Promise.all([
-          tab === 'zamowienia' ? api.get<ApiCustomerOrder[]>(`/account/orders?limit=${ordersPerPage + 1}&offset=${(orderPage - 1) * ordersPerPage}`) : Promise.resolve([]),
+        const query = typeof t.query['szukaj'] === 'string' ? t.query['szukaj'].trim().slice(0, 120) : '';
+        const status = typeof t.query['status'] === 'string' && Object.hasOwn(ORDER_STATUS, t.query['status']) ? t.query['status'] : '';
+        const prefix = prefsOf(store).checkout.orderPrefix;
+        const params = new URLSearchParams({ limit: String(ordersPerPage + 1), offset: String((orderPage - 1) * ordersPerPage) });
+        let term = query.replace(/^#(?=\d)/, '');
+        if (prefix && term.startsWith(prefix) && /^\d+$/.test(term.slice(prefix.length))) term = term.slice(prefix.length);
+        if (term) params.set('q', term);
+        if (status) params.set('status', status);
+        const [history, reviews, returns, addresses, loyalty] = await Promise.all([
+          tab === 'zamowienia' ? api.get<{ orders: ApiCustomerOrder[]; statuses: string[] }>('/account/orders/history?' + params) : null,
           api.get<PendingReview[]>('/account/reviews/pending'),
           tab === 'zwroty' ? api.get<ApiReturn[]>('/account/returns') : Promise.resolve([]),
           tab === 'adresy' ? api.get<ApiSavedAddress[]>('/account/addresses') : Promise.resolve([]),
           api.optional<ApiLoyalty | null>('/account/loyalty', null),
         ]);
-        if (orderPage > 1 && !orders.length) return { type: 'account', data: {}, title: '', status: 302, redirect: '/konto' };
+        const orders = history?.orders ?? [];
+        const filter = history ? { query, status, statuses: history.statuses } : undefined;
+        if (orderPage > 1 && !orders.length) return { type: 'account', data: {}, title: '', status: 302, redirect: historyUrl(1, filter) };
         return accountPage(account, tab, orders, reviews, returns, addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled,
           // Loyalty thresholds and personal codes use the main currency, even when browsing in another one.
-          loyalty, store.currencies?.[0] || store.currency || 'PLN', orderPage);
+          loyalty, store.currencies?.[0] || store.currency || 'PLN', orderPage, filter);
       }
       case 'account_order': {
         if (sampleAccount(store, t)) {

@@ -30,11 +30,12 @@
     <p class="sp-account-feedback" role="status" hidden data-account-feedback></p>
 {%- case account.tab %}
 {%- when 'zamowienia' %}
+{% if account.order_filter %}{% render 'shop-history-tools', filter: account.order_filter %}{% endif %}
 {%- if account.orders.size > 0 %}
 {% assign paged_orders = account.newer_orders | default: account.older_orders %}
 {% if paged_orders %}{% render 'shop-order-pages', account: account %}{% endif %}
-{% if account.orders.size > 1 %}{% render 'shop-history-tools', paged: paged_orders %}{% endif %}
-<ul class="sp-acc-orders">{% for o in account.orders %}<li class="sp-ord" data-products="{{ o.search_products }}">
+{% if account.orders.size > 1 and account.order_filter == nil %}{% render 'shop-history-tools' %}{% endif %}
+<ul class="sp-acc-orders">{% for o in account.orders %}<li class="sp-ord"{% if o.search_products %} data-products="{{ o.search_products }}"{% endif %}>
 <div class="sp-ord-head">
 <div class="sp-ord-meta"><span>Zamówienie</span><strong>nr {{ o.name | default: o.number }}</strong></div>
 <div class="sp-ord-meta"><span>Data</span><strong>{{ o.date }}</strong></div>
@@ -55,7 +56,12 @@
 {% endfor %}
 </li>{% endfor %}</ul>
 {% if paged_orders and account.orders.size > 3 %}{% render 'shop-order-pages', account: account %}{% endif %}
-{% if paged_orders == blank %}<p class="sp-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>{% endif %}
+{% if paged_orders == blank and account.order_filter.active != true %}<p class="sp-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>{% endif %}
+{% elsif account.order_filter.active %}
+  <div class="sp-history-empty" role="status">
+    <strong>Brak wyników.</strong>
+    <span class="sp-acc-muted">Zmień status lub wpisz inny numer albo nazwę produktu.</span>
+  </div>
 {%- else %}{% render 'platform-empty', text: 'Tutaj znajdziesz swoje zamówienia i sprawdzisz ich status.', icon: 'box' %}{% endif %}
 {%- when 'zwroty' %}
 <p class="sp-acc-note sp-acc-note--top">Zwrot lub reklamację zgłosisz w <a href="/konto">szczegółach zamówienia</a>. Termin zwrotu to {{ shop.return_days | default: 14 }} dni od odbioru.</p>

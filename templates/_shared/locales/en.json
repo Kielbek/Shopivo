@@ -2,8 +2,8 @@
  "language": "en",
  "name": "English",
  "texts": {
+  "Zmień status lub wpisz inny numer albo nazwę produktu.": "Change the status or try a different number or product name.",
   "Strona {}": "Page {0}",
-  "Filtry dotyczą tej strony.": "Filters apply to this page.",
   "Numer lub nazwa produktu": "Order, claim or product",
   "Status": "Status",
   "Wyczyść filtry": "Clear filters",

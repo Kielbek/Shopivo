@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pl.shopivo.accounts.CustomerAccounts;
+import pl.shopivo.orders.OrderModel.OrderStatus;
 import pl.shopivo.orders.OrderModel.OrderView;
 import pl.shopivo.orders.OrderModel.PickupPoint;
 import pl.shopivo.reviews.Reviews;
@@ -335,20 +336,36 @@ class StorefrontAccountController {
     ResponseEntity<List<CustomerOrder>> orders(HttpServletRequest request,
             @RequestParam(defaultValue = "50") int limit, @RequestParam(defaultValue = "0") int offset) {
         UUID tenant = guard(request);
+        return noStore(orderList(tenant, signedIn(tenant, request).id(), limit, offset, "", null));
+    }
+
+    record OrderHistory(List<CustomerOrder> orders, List<String> statuses) {}
+
+    @GetMapping("/orders/history")
+    ResponseEntity<OrderHistory> history(HttpServletRequest request, @RequestParam(defaultValue = "11") int limit,
+            @RequestParam(defaultValue = "0") int offset, @RequestParam(defaultValue = "") String q,
+            @RequestParam(required = false) OrderStatus status) {
+        UUID tenant = guard(request);
         UUID id = signedIn(tenant, request).id();
+        if (q.length() > 120) return ResponseEntity.badRequest().build();
+        var orders = orderList(tenant, id, limit, offset, q.strip(), status);
+        return noStore(new OrderHistory(orders, run(tenant, () -> accounts.orderStatuses(id))));
+    }
+
+    private List<CustomerOrder> orderList(UUID tenant, UUID id, int limit, int offset, String query, OrderStatus status) {
         // Unpaid online orders: ask the operator first, in case its notification did not reach us.
-        List<OrderView> page = run(tenant, () -> accounts.orders(id, limit, offset));
+        List<OrderView> page = run(tenant, () -> accounts.orders(id, limit, offset, query, status));
         List<OrderView> unpaid = page.stream()
                 .filter(o -> o.paymentMethod() == pl.shopivo.orders.OrderModel.PaymentMethod.ONLINE
                         && o.paymentStatus() == pl.shopivo.orders.OrderModel.PaymentStatus.UNPAID
                         && o.createdAt().isAfter(Instant.now().minus(Duration.ofDays(3))))
                 .limit(5).toList();
         if (!unpaid.isEmpty()) TenantContext.runInTenant(tenant, () -> unpaid.forEach(o -> online.forEach(p -> p.refresh(o))));
-        return noStore(run(tenant, () -> {
-            var orders = unpaid.isEmpty() ? page : accounts.orders(id, limit, offset);
+        return run(tenant, () -> {
+            var orders = unpaid.isEmpty() ? page : accounts.orders(id, limit, offset, query, status);
             var cases = accounts.caseSummaries(orders);
             return orders.stream().map(o -> CustomerOrder.of(o, cases.getOrDefault(o.id(), List.of()))).toList();
-        }));
+        });
     }
 
     @GetMapping("/orders/{number}")
