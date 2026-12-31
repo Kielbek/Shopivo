@@ -230,7 +230,7 @@ async function completedPurchase(page: Page, shop: Page, scenario: 'manual' | 'r
     const { version } = await api.send<{ version: number }>('GET', path);
     await api.send('POST', path + '/status', { status, version }, 200);
   }
-  return { origin, tenant, email, order };
+  return { origin, tenant, email, order, customer, line };
 }
 
 test('AutoMoto: reklamacja jednej sztuki, przyjęcie i wymiana w panelu sprzedawcy', async ({ page, browser }) => {
@@ -556,6 +556,39 @@ test('AutoMoto: częściowy zwrot dwóch produktów i pozostałe sztuki', async 
     await expect(all).toBeHidden();
     await expect(form.locator('[data-return-item]')).toHaveCount(1);
     await expect(filter.locator('[data-return-item]')).toHaveAttribute('max', '1');
+  } finally {
+    await shop.close();
+  }
+});
+
+test('AutoMoto: historia ponad 50 zakupów i powrót z ostatniej strony', async ({ page, browser }) => {
+  test.slow();
+  const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  try {
+    const { origin, tenant, order, customer, line } = await completedPurchase(page, shop);
+    const api = new PanelApi(page.request);
+    const created = [order.number];
+    for (let i = 0; i < 50; i++) {
+      const next = await api.send<{ number: number }>('POST', '/tenants/' + tenant + '/orders', {
+        lines: [line], customer: { ...customer, paymentMethod: 'MANUAL', termsAccepted: false },
+      }, 201);
+      created.unshift(next.number);
+    }
+    await shop.goto(origin + '/konto');
+    const cards = shop.locator('.sp-ord');
+    const pager = shop.locator('.sp-history-pages').first();
+    for (let i = 0; i < 6; i++) {
+      if (i) await pager.getByText('Starsze →').click();
+      await expect(pager).toContainText('Strona ' + (i + 1));
+      await expect(cards.locator('.sp-ord-meta:first-child strong')).toHaveText(
+        created.slice(i * 10, i * 10 + 10).map(number => 'nr ' + number));
+    }
+    await expect(pager.getByText('Starsze →')).toHaveCount(0);
+    await expect(shop.locator('[data-history]')).toHaveCount(0);
+    await pager.getByText('← Nowsze').click();
+    await expect(pager).toContainText('Strona 5');
+    await shop.goto(origin + '/konto?strona=7');
+    await expect(shop).toHaveURL(origin + '/konto');
   } finally {
     await shop.close();
   }

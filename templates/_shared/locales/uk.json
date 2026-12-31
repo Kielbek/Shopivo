@@ -2,7 +2,8 @@
  "language": "uk",
  "name": "Українська",
  "texts": {
-  "Lista obejmuje 50 ostatnich zamówień.": "У списку відображено 50 останніх замовлень.",
+  "Strona {}": "Сторінка {0}",
+  "Filtry dotyczą tej strony.": "Фільтри діють на цій сторінці.",
   "Numer lub nazwa produktu": "Номер або назва товару",
   "Status": "Статус",
   "Wyczyść filtry": "Очистити фільтри",

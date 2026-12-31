@@ -309,7 +309,7 @@ test('account history fits long product codes and finds the oldest of 50 orders'
   await page.addStyleTag({ path: join(sharedRoot, 'shared.css') });
   await page.addScriptTag({ content: runtime });
   await expect(page.locator('.sp-history-status')).toBeHidden();
-  await expect(page.locator('.sp-acc-note')).toContainText('50 ostatnich');
+  await expect(page.locator('.sp-history-pages')).toHaveCount(0);
   await page.locator('[data-history] input').fill('#1001');
   await expect(page.locator('.sp-ord:visible')).toHaveCount(1);
   for (const width of [320, 390, 540, 768, 1024, 1440]) {

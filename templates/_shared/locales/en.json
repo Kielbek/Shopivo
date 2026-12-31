@@ -2,7 +2,8 @@
  "language": "en",
  "name": "English",
  "texts": {
-  "Lista obejmuje 50 ostatnich zamówień.": "The list shows your 50 most recent orders.",
+  "Strona {}": "Page {0}",
+  "Filtry dotyczą tej strony.": "Filters apply to this page.",
   "Numer lub nazwa produktu": "Order, claim or product",
   "Status": "Status",
   "Wyczyść filtry": "Clear filters",

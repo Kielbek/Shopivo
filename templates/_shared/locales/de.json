@@ -2,7 +2,8 @@
  "language": "de",
  "name": "Deutsch",
  "texts": {
-  "Lista obejmuje 50 ostatnich zamówień.": "Die Liste enthält deine letzten 50 Bestellungen.",
+  "Strona {}": "Seite {0}",
+  "Filtry dotyczą tej strony.": "Filter gelten für diese Seite.",
   "Numer lub nazwa produktu": "Nummer oder Produktname",
   "Status": "Status",
   "Wyczyść filtry": "Filter löschen",

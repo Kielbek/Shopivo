@@ -2,7 +2,8 @@
  "language": "sk",
  "name": "Slovenčina",
  "texts": {
-  "Lista obejmuje 50 ostatnich zamówień.": "Zoznam obsahuje 50 posledných objednávok.",
+  "Strona {}": "Strana {0}",
+  "Filtry dotyczą tej strony.": "Filtre platia pre túto stránku.",
   "Numer lub nazwa produktu": "Číslo alebo názov produktu",
   "Status": "Stav",
   "Wyczyść filtry": "Vymazať filtre",

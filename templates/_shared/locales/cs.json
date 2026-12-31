@@ -2,7 +2,8 @@
  "language": "cs",
  "name": "Čeština",
  "texts": {
-  "Lista obejmuje 50 ostatnich zamówień.": "Seznam obsahuje 50 posledních objednávek.",
+  "Strona {}": "Strana {0}",
+  "Filtry dotyczą tej strony.": "Filtry platí pro tuto stránku.",
   "Numer lub nazwa produktu": "Číslo nebo název produktu",
   "Status": "Stav",
   "Wyczyść filtry": "Vymazat filtry",

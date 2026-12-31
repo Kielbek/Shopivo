@@ -319,8 +319,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
 
   type PendingReview = { orderNumber: number; productId: string; name: string; imageUrl?: string | null };
 
+  const ordersPerPage = 10;
   function accountPage(account: ApiAccountFull, tab: string, orders: ApiCustomerOrder[], reviews: PendingReview[],
-    returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true, loyalty: ApiLoyalty | null = null, currency = 'PLN'): PageResult {
+    returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true, loyalty: ApiLoyalty | null = null, currency = 'PLN', orderPage = 1): PageResult {
     if (!reviewsOn) reviews = [];
     const points = loyalty?.enabled ? loyalty : null;
     if (tab === 'punkty' && !points) tab = 'zamowienia';
@@ -332,7 +333,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             // „Do oceny” only while the store collects reviews (Sklep i zakupy → Zwroty i opinie)
             .filter(([id]) => (id !== 'opinie' || reviewsOn) && (id !== 'punkty' || !!points))
             .map(([id, label]) => ({ id, label: id === 'opinie' && reviews.length ? `${label} (${reviews.length})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
-          orders: orders.map((o) => ({ number: o.number, name: prefix + o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
+          order_page: orderPage,
+          newer_orders: orderPage > 1 ? (orderPage === 2 ? '/konto' : `/konto?strona=${orderPage - 1}`) : null,
+          older_orders: orders.length > ordersPerPage && orderPage < MAX_PAGE ? `/konto?strona=${orderPage + 1}` : null,
+          orders: orders.slice(0, ordersPerPage).map((o) => ({ number: o.number, name: prefix + o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
             payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
             cases: (o.cases ?? []).map(c => ({
               number: c.number, kind: c.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja',
@@ -432,16 +436,19 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         }
         const account = await api.account<ApiAccountFull>();
         if (!account) return toLogin(t);
+        // One extra row tells us whether an older page exists without counting the entire history.
+        const orderPage = tab === 'zamowienia' ? pageNumber(t.query['strona']) : 1;
         const [orders, reviews, returns, addresses, loyalty] = await Promise.all([
-          tab === 'zamowienia' ? api.get<ApiCustomerOrder[]>('/account/orders') : Promise.resolve([]),
+          tab === 'zamowienia' ? api.get<ApiCustomerOrder[]>(`/account/orders?limit=${ordersPerPage + 1}&offset=${(orderPage - 1) * ordersPerPage}`) : Promise.resolve([]),
           api.get<PendingReview[]>('/account/reviews/pending'),
           tab === 'zwroty' ? api.get<ApiReturn[]>('/account/returns') : Promise.resolve([]),
           tab === 'adresy' ? api.get<ApiSavedAddress[]>('/account/addresses') : Promise.resolve([]),
           api.optional<ApiLoyalty | null>('/account/loyalty', null),
         ]);
+        if (orderPage > 1 && !orders.length) return { type: 'account', data: {}, title: '', status: 302, redirect: '/konto' };
         return accountPage(account, tab, orders, reviews, returns, addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled,
           // Loyalty thresholds and personal codes use the main currency, even when browsing in another one.
-          loyalty, store.currencies?.[0] || store.currency || 'PLN');
+          loyalty, store.currencies?.[0] || store.currency || 'PLN', orderPage);
       }
       case 'account_order': {
         if (sampleAccount(store, t)) {

@@ -358,7 +358,12 @@ public class CustomerAccounts {
 
     @Transactional(readOnly = true)
     public List<OrderView> orders(UUID accountId) {
-        return orders.forEmail(verifiedEmail(accountId), 50);
+        return orders(accountId, 50, 0);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderView> orders(UUID accountId, int limit, int offset) {
+        return orders.forEmail(verifiedEmail(accountId), Math.clamp(limit, 1, 50), offset);
     }
 
     @Transactional(readOnly = true)

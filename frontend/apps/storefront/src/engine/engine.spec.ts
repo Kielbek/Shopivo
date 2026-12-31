@@ -1420,6 +1420,22 @@ describe('variant links (product feeds)', () => {
 describe('platform account orders', () => {
   const img = '/api/v1/theme-assets/velmira/p-serum-w400.jpg';
   const tabs = [{ id: 'zamowienia', label: 'Zamówienia', url: '/konto', current: true }];
+  it('renders working history links and a page filter hint in each theme', async () => {
+    const order = { number: 1002, total: 4900, currency: 'PLN', items: [{ name: 'Filtr', quantity: 1 }] };
+    const account = {
+      tab: 'zamowienia', email: 'klient@example.com', first_name: 'Ala', tabs, order_page: 2,
+      newer_orders: '/konto', older_orders: '/konto?strona=3', orders: [order, { ...order, number: 1001 }],
+    };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain('<nav class="sp-history-pages"');
+      expect(html, p.code).toContain('<a href="/konto">← Nowsze</a>');
+      expect(html, p.code).toContain('<a href="/konto?strona=3">Starsze →</a>');
+      expect(html, p.code).toContain('Filtry dotyczą tej strony.');
+    }
+  });
+
   it('distinguishes rejection from completion and escapes both messages in the return history', async () => {
     const claim = {
       kind: 'Reklamacja', number: 12, order_number: 1042, order_url: '/konto/zamowienia/1042',

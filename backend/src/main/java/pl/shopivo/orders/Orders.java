@@ -197,9 +197,14 @@ public class Orders {
     /** Orders placed with this e-mail (case-insensitive) — for a customer account whose e-mail is verified. */
     @Transactional(readOnly = true)
     public List<OrderView> forEmail(String email, int limit) {
+        return forEmail(email, limit, 0);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderView> forEmail(String email, int limit, int offset) {
         UUID tenant = TenantContext.requireTenantId();
-        List<UUID> ids = jdbc.query("select id from orders where tenant_id = ? and lower(email) = lower(?) order by created_at desc limit ?",
-                (rs, i) -> rs.getObject(1, UUID.class), tenant, email, Math.clamp(limit, 1, 200));
+        List<UUID> ids = jdbc.query("select id from orders where tenant_id = ? and lower(email) = lower(?) order by created_at desc, number desc limit ? offset ?",
+                (rs, i) -> rs.getObject(1, UUID.class), tenant, email, Math.clamp(limit, 1, 200), Math.max(0, offset));
         return ids.stream().map(this::get).toList();
     }
 

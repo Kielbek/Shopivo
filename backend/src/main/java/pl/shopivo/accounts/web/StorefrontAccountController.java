@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pl.shopivo.accounts.CustomerAccounts;
 import pl.shopivo.orders.OrderModel.OrderView;
@@ -331,18 +332,20 @@ class StorefrontAccountController {
     }
 
     @GetMapping("/orders")
-    ResponseEntity<List<CustomerOrder>> orders(HttpServletRequest request) {
+    ResponseEntity<List<CustomerOrder>> orders(HttpServletRequest request,
+            @RequestParam(defaultValue = "50") int limit, @RequestParam(defaultValue = "0") int offset) {
         UUID tenant = guard(request);
         UUID id = signedIn(tenant, request).id();
         // Unpaid online orders: ask the operator first, in case its notification did not reach us.
-        List<OrderView> unpaid = run(tenant, () -> accounts.orders(id)).stream()
+        List<OrderView> page = run(tenant, () -> accounts.orders(id, limit, offset));
+        List<OrderView> unpaid = page.stream()
                 .filter(o -> o.paymentMethod() == pl.shopivo.orders.OrderModel.PaymentMethod.ONLINE
                         && o.paymentStatus() == pl.shopivo.orders.OrderModel.PaymentStatus.UNPAID
                         && o.createdAt().isAfter(Instant.now().minus(Duration.ofDays(3))))
                 .limit(5).toList();
         if (!unpaid.isEmpty()) TenantContext.runInTenant(tenant, () -> unpaid.forEach(o -> online.forEach(p -> p.refresh(o))));
         return noStore(run(tenant, () -> {
-            var orders = accounts.orders(id);
+            var orders = unpaid.isEmpty() ? page : accounts.orders(id, limit, offset);
             var cases = accounts.caseSummaries(orders);
             return orders.stream().map(o -> CustomerOrder.of(o, cases.getOrDefault(o.id(), List.of()))).toList();
         }));

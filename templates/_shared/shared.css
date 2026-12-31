@@ -879,6 +879,12 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
   .shop-platform .sp-ord-tags{grid-column:1/-1}
 }
 .shop-platform .kicker{color:var(--sp-muted);font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
+.shop-platform .sp-history-pages{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:14px;gap:6px;border-block:1px solid var(--sp-line);margin-block:16px}
+.shop-platform .sp-history-pages span{grid-column:2;font-weight:600}
+.shop-platform .sp-history-pages a{display:flex;align-items:center;min-height:44px;color:inherit;text-decoration:none}
+.shop-platform .sp-history-pages a:last-child{grid-column:3;justify-self:end}
+.shop-platform .sp-history-pages a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
+.shop-platform .sp-history-scope{margin:0 0 8px;color:var(--sp-muted);font-size:13px}
 .shop-platform .sp-history{margin-block:0 20px}
 .shop-platform .sp-history-search{position:relative;display:block}
 .shop-platform .sp-history-search svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--sp-muted);pointer-events:none}

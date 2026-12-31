@@ -1,0 +1,5 @@
+<nav class="sp-history-pages" aria-label="Moje zamówienia">
+  {% if account.newer_orders %}<a href="{{ account.newer_orders }}">← Nowsze</a>{% endif %}
+  <span aria-current="page">Strona {{ account.order_page }}</span>
+  {% if account.older_orders %}<a href="{{ account.older_orders }}">Starsze →</a>{% endif %}
+</nav>

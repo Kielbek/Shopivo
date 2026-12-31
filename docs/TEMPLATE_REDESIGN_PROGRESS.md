@@ -410,4 +410,11 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] District, Velmira, Nordivo, Lullora, Bawiloo, Bąbel, Fala, Lunea, Maison, Rytm, Verra i Volto. Lokalny silnik z testowym API w Chromium. Lista, brak wyników i filtrowane zgłoszenia bez przewijania poziomego na 13 szerokościach od 320 do 1920 px. Sprawdzono numer zamówienia i reklamacji, produkt spoza widocznych miniatur, status i reset.
 - [x] Usunięto fałszywe dopasowania numerów do roku i kwoty. Obsługa #1082. Dwa testy Playwright obejmują też 50 testowych zamówień, długi kod produktu i ukrycie filtrów przy jednym statusie. 141 testów Vitest, 4 runtime, TypeScript specyfikacji i template:check przeszły.
 - [x] Historia-13-motywow.zip zawiera 78 pełnych zrzutów (390 i 1440 px, w tym wcześniejsze AutoMoto) i index.html. Sprawdzono załadowanie oraz szerokość każdego obrazu w galerii.
-- [ ] Pozostaje test z rzeczywistym kontem z pełną historią w backendzie.
+- [x] Test z lokalnym kontem i 51 zamówieniami opisano poniżej.
+
+### Historia zamówień po 5fed36e — nawigacja między stronami
+
+- [x] API konta przyjmuje limit i offset, domyślnie zwraca 50 pozycji. Sortowanie po dacie i numerze. Storefront pobiera 10 wpisów i jeden dodatkowy do wykrycia kolejnej strony. Wdrożyć backend przed storefrontem.
+- [x] AutoMoto, lokalny backend, panel sprzedawcy, potwierdzone konto testowe i 51 zakupów. Po poprawce renderowania linków ponowne logowanie na to samo konto, kontrola kolejności na stronach 1–6, cofnięcie i przekierowanie z pustej strony 7. Pierwszą i ostatnią stronę sprawdzono na 13 szerokościach. Zrzuty historia-strona-{1,6}-{390,1440}.jpg.
+- [x] Test linków w 13 motywach, 142 testy Vitest, 2 testy Playwright filtrów, TypeScript, template:check, kompilacja zmienionych klas Java i metoda CustomerOrderTest.
+- [ ] Wyszukiwanie i filtry nadal działają wyłącznie w obrębie strony. Obowiązuje MAX_PAGE = 500. Zakładki opinii i zgłoszeń nadal korzystają z wcześniejszego zakresu 50 zamówień.
