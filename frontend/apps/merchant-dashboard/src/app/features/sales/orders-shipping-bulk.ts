@@ -52,7 +52,7 @@ export const SHIPPING_BULK_LIMIT = 50;
           @if (parcel(); as p) {
             <div class="mt-4">
               <sv-parcel-fields id="bulk-parcel" [value]="p" (valueChange)="parcel.set($event)" />
-              <p class="mt-2 text-[12.5px] text-ink-muted">Zmiany dotyczą tylko tych przesyłek.
+              <p class="mt-2 text-[13px] text-ink-muted">Zmiany dotyczą tylko tych przesyłek.
                 <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'wysylka']" (click)="close()">Domyślna paczka</a></p>
             </div>
           } @else if (defaultsError()) {
@@ -65,7 +65,7 @@ export const SHIPPING_BULK_LIMIT = 50;
             <button sv-button variant="secondary" [disabled]="busy()" (click)="close()">Anuluj</button>
             <button sv-button [disabled]="!parcel()" [loading]="busy()" (click)="create()">Utwórz przesyłki ({{ orderIds().length }})</button>
           </div>
-          @if (busy()) {<p class="mt-3 text-right text-[12.5px] text-ink-muted" role="status">Łączymy się z przewoźnikami. To może potrwać do minuty.</p>}
+          @if (busy()) {<p class="mt-3 text-right text-[13px] text-ink-muted" role="status">Łączymy się z przewoźnikami. To może potrwać do minuty.</p>}
         }
       </sv-dialog>
     }

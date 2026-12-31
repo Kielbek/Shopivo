@@ -28,7 +28,7 @@ export function fileSize(bytes: number): string {
     <section class="sv-card p-5" aria-labelledby="files-heading">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="files-heading" class="text-[14.5px] font-semibold text-ink">Pliki do pobrania</h2>
+          <h2 id="files-heading" class="text-[15px] font-semibold text-ink">Pliki do pobrania</h2>
           <p class="mt-0.5 text-[13px] text-ink-soft">Po opłaceniu zamówienia klient dostaje e-mail z linkiem do każdego pliku.
             Link działa 30 dni i pozwala pobrać plik 5 razy.</p>
         </div>
@@ -51,7 +51,7 @@ export function fileSize(bytes: number): string {
             <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-canvas">
               <div class="h-full rounded-full bg-primary transition-[width]" [style.width.%]="u.percent"></div>
             </div>
-            <button type="button" class="mt-1.5 text-[12.5px] font-medium text-ink-soft hover:text-ink" (click)="cancel()">Anuluj</button>
+            <button type="button" class="mt-1.5 text-[13px] font-medium text-ink-soft hover:text-ink" (click)="cancel()">Anuluj</button>
           </div>
         }
         @if (list.value(); as files) {

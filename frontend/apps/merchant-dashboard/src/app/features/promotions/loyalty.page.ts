@@ -49,7 +49,7 @@ export function parsePoints(text: string): number | null {
       <form class="mt-6 rounded-[12px] border border-line bg-card p-5" (ngSubmit)="save()" aria-labelledby="loyalty-heading">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <h2 id="loyalty-heading" class="text-[14.5px] font-semibold text-ink">Program lojalnościowy</h2>
+            <h2 id="loyalty-heading" class="text-[15px] font-semibold text-ink">Program lojalnościowy</h2>
             <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Klienci z kontem w sklepie dostają punkty za opłacone zamówienia i wymieniają je
               w swoim koncie na jednorazowy kod rabatowy. Liczy się wartość produktów po rabatach, bez dostawy i kart podarunkowych.</p>
           </div>
@@ -87,7 +87,7 @@ export function parsePoints(text: string): number | null {
           <p class="mt-4 text-[13px] text-ink-soft" data-loyalty-example>Zakupy za {{ e.spend }} dają {{ e.points }} pkt, czyli {{ e.reward }} rabatu.
             Do klienta wraca {{ e.rate }} wartości produktów.</p>
         }
-        <p class="mt-2 text-[12.5px] text-ink-muted">Kod działa tylko dla adresu e-mail klienta, raz i bez terminu ważności. W koszyku może być jeden kod,
+        <p class="mt-2 text-[13px] text-ink-muted">Kod działa tylko dla adresu e-mail klienta, raz i bez terminu ważności. W koszyku może być jeden kod,
           więc kodu za punkty nie połączysz z innym kodem rabatowym. Anulowanie zamówienia odbiera punkty. Zwrot towaru ich nie odbiera — zrób wtedy korektę niżej.</p>
         @if (error()) {<sv-alert tone="error" class="mt-4">{{ error() }}</sv-alert>}
         @if (canEdit) {

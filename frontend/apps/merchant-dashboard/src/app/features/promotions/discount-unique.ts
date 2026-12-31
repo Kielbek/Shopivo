@@ -25,7 +25,7 @@ export function uniqueCsv(list: DiscountUniqueCodes): string {
   imports: [FormsModule, RouterLink, LucideDynamicIcon, DialogComponent, ButtonComponent, AlertComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .lbl { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--color-ink); }
+    .lbl { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--color-ink); }
     .stat { font-size: 20px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
     th { text-align: left; font-weight: 500; font-size: 12px; color: var(--color-ink-muted); padding: 8px 12px; }
     td { padding: 7px 12px; border-top: 1px solid var(--color-line); }
@@ -48,7 +48,7 @@ export function uniqueCsv(list: DiscountUniqueCodes): string {
               <div><label class="lbl" for="du-count">Liczba nowych kodów</label>
                 <input id="du-count" type="number" min="1" max="1000" class="sv-input h-[34px] w-28 text-[13px] tabular-nums" [ngModel]="count()" (ngModelChange)="count.set(clamp($event))" /></div>
               <div><label class="lbl" for="du-prefix">Początek kodu <span class="font-normal text-ink-muted">(opcjonalnie)</span></label>
-                <input id="du-prefix" class="sv-input h-[34px] w-44 text-[13px] uppercase" maxlength="20" placeholder="np. KARTA" [ngModel]="prefix()" (ngModelChange)="prefix.set($event)" /></div>
+                <input id="du-prefix" class="sv-input h-[34px] w-44 text-[13px]" maxlength="20" placeholder="np. KARTA" [ngModel]="prefix()" (ngModelChange)="prefix.set($event)" /></div>
               <button sv-button size="sm" type="button" [loading]="busy()" (click)="generate()"><svg [lucideIcon]="icons.plus" />Utwórz kody</button>
             </div>
             <p class="mt-1.5 text-[12px] text-ink-muted">Przykład: {{ example() }}. Do 1000 naraz, do 10 000 na rabat. Bez liter, które łatwo pomylić (O/0, I/1).</p>

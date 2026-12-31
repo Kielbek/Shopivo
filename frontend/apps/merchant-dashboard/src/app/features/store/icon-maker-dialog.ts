@@ -35,7 +35,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
               <div class="rounded-t-[8px] border border-b-0 border-line bg-surface px-2 pt-1.5">
                 <div class="flex items-center gap-1.5 rounded-t-[6px] bg-card px-2 py-1.5 shadow-[0_0_0_1px_var(--color-line)]">
                   @if (preview(); as p) {<img [src]="p" alt="" class="size-4 shrink-0" />} @else {<span class="size-4 shrink-0 rounded-[4] bg-line"></span>}
-                  <span class="min-w-0 flex-1 truncate text-[11.5px] text-ink">{{ storeName() }}</span>
+                  <span class="min-w-0 flex-1 truncate text-[12px] text-ink">{{ storeName() }}</span>
                   <span class="text-[11px] text-ink-muted">×</span>
                 </div>
               </div>
@@ -43,7 +43,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
                 <!-- phone home screen -->
                 <div class="grid w-[76px] shrink-0 justify-items-center gap-1 rounded-[12px] bg-[linear-gradient(160deg,#1e293b,#475569)] px-2 pb-1.5 pt-2.5">
                   @if (preview(); as p) {<img [src]="p" alt="" class="size-11 rounded-[10]" />} @else {<span class="size-11 rounded-[10] bg-white/20"></span>}
-                  <span class="w-full truncate text-center text-[9.5px] text-white">{{ storeName() }}</span>
+                  <span class="w-full truncate text-center text-[10px] text-white">{{ storeName() }}</span>
                 </div>
                 <!-- panel store switcher -->
                 <div class="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-line bg-card px-2 py-1.5">
@@ -51,14 +51,14 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
                   <span class="min-w-0 truncate text-[12px] font-medium text-ink">{{ storeName() }}</span>
                 </div>
               </div>
-              <p class="hidden text-[11.5px] leading-4 text-ink-muted md:block">Karta przeglądarki, ekran telefonu i panel.</p>
+              <p class="hidden text-[12px] leading-4 text-ink-muted md:block">Karta przeglądarki, ekran telefonu i panel.</p>
             </div>
           </div>
         </aside>
 
         <div class="min-w-0 space-y-5">
           <section>
-            <h3 class="mb-2 text-[12.5px] font-semibold text-ink">Propozycje dla Twojego sklepu</h3>
+            <h3 class="mb-2 text-[13px] font-semibold text-ink">Propozycje dla Twojego sklepu</h3>
             <div class="grid grid-cols-6 gap-2">
               @for (s of proposals(); track $index) {
                 <button type="button" class="grid aspect-square place-items-center rounded-[12px] border bg-card p-1.5 transition hover:border-line-strong"
@@ -72,7 +72,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
 
           <section>
             <div class="mb-2 flex items-center justify-between gap-3">
-              <h3 class="text-[12.5px] font-semibold text-ink">Znak</h3>
+              <h3 class="text-[13px] font-semibold text-ink">Znak</h3>
               <div class="inline-flex rounded-[10px] bg-surface p-0.5" role="group" aria-label="Rodzaj znaku">
                 <button type="button" [class]="tab(spec().kind === 'text')" (click)="set({ kind: 'text' })">Litery</button>
                 <button type="button" [class]="tab(spec().kind === 'symbol')" (click)="set({ kind: 'symbol' })">Symbol</button>
@@ -108,7 +108,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
           </section>
 
           <section>
-            <h3 class="mb-2 text-[12.5px] font-semibold text-ink">Kształt</h3>
+            <h3 class="mb-2 text-[13px] font-semibold text-ink">Kształt</h3>
             <div class="flex flex-wrap gap-2">
               @for (s of shapes; track s.id) {
                 <button type="button" [class]="chip(spec().shape === s.id)" [attr.aria-pressed]="spec().shape === s.id" (click)="set({ shape: s.id })">
@@ -120,8 +120,8 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
 
           <section>
             <div class="mb-2 flex items-center justify-between gap-3">
-              <h3 class="text-[12.5px] font-semibold text-ink">Tło</h3>
-              <label class="flex cursor-pointer items-center gap-2 text-[12.5px] text-ink-soft">
+              <h3 class="text-[13px] font-semibold text-ink">Tło</h3>
+              <label class="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
                 <input type="checkbox" class="size-4 accent-[var(--color-ink)]" [checked]="!!spec().bg2" (change)="gradient($any($event.target).checked)" />
                 Gradient</label>
             </div>
@@ -137,7 +137,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
               </label>
             </div>
             @if (spec().bg2) {
-              <div class="mt-3 flex items-center gap-3 text-[12.5px] text-ink-soft">
+              <div class="mt-3 flex items-center gap-3 text-[13px] text-ink-soft">
                 <span>Drugi kolor gradientu</span>
                 <label class="relative size-8 cursor-pointer overflow-hidden rounded-full border border-line-strong" [style.background]="spec().bg2">
                   <input type="color" class="absolute inset-0 size-full cursor-pointer opacity-0" aria-label="Drugi kolor gradientu" [value]="spec().bg2" (input)="set({ bg2: $any($event.target).value })" />
@@ -147,7 +147,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
           </section>
 
           <section>
-            <h3 class="mb-2 text-[12.5px] font-semibold text-ink">Kolor znaku</h3>
+            <h3 class="mb-2 text-[13px] font-semibold text-ink">Kolor znaku</h3>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" [class]="chip(spec().fg === null)" [attr.aria-pressed]="spec().fg === null" (click)="set({ fg: null })">Automatyczny</button>
               <button type="button" [class]="chip(spec().fg === '#ffffff')" [attr.aria-pressed]="spec().fg === '#ffffff'" (click)="set({ fg: '#ffffff' })">
@@ -160,7 +160,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
               </label>
             </div>
             @if (lowContrast()) {
-              <p class="mt-1.5 text-[12.5px] text-warning-ink">Znak słabo odcina się od tła — w małej karcie przeglądarki może być nieczytelny.</p>
+              <p class="mt-1.5 text-[13px] text-warning-ink">Znak słabo odcina się od tła — w małej karcie przeglądarki może być nieczytelny.</p>
             }
           </section>
         </div>
@@ -261,12 +261,12 @@ export class IconMakerDialogComponent {
   }
 
   protected tab(active: boolean): string {
-    return 'h-8 rounded-[8px] px-3 text-[12.5px] font-medium transition '
+    return 'h-8 rounded-[8px] px-3 text-[13px] font-medium transition '
       + (active ? 'bg-card text-ink shadow-[0_1px_2px_rgba(15,23,42,0.12)]' : 'text-ink-soft hover:text-ink');
   }
 
   protected chip(active: boolean): string {
-    return 'inline-flex h-9 items-center gap-2 rounded-[10px] border px-3 text-[12.5px] font-medium transition '
+    return 'inline-flex h-9 items-center gap-2 rounded-[10px] border px-3 text-[13px] font-medium transition '
       + (active ? 'border-ink bg-card text-ink ring-1 ring-ink' : 'border-line bg-card text-ink-soft hover:border-line-strong hover:text-ink');
   }
 }

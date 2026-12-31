@@ -19,7 +19,7 @@ import { IntegrationsSummaryComponent } from './integrations-summary';
     <sv-page-header title="Płatności" description="Metody płatności dostępne dla Twoich klientów." />
     <sv-integrations-summary category="payments" heading="Płatności online"
       description="BLIK, karty i szybkie przelewy przez operatora. Sklep ma jednego operatora — połączysz go i ustawisz w Integracjach." />
-    <h2 class="mt-9 text-[14.5px] font-semibold text-ink">Płatności tradycyjne</h2>
+    <h2 class="mt-9 text-[15px] font-semibold text-ink">Płatności tradycyjne</h2>
     @if (settings.isLoading() && !settings.value()) {
       <sv-loading variant="form" />
     } @else if (settings.error()) {

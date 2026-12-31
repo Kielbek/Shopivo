@@ -84,7 +84,7 @@ const DAY = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: '
                     @if (c.code) {
                       <button type="button" class="grid size-6 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-chip hover:text-ink" [attr.aria-label]="'Kopiuj kod ' + c.code" (click)="$event.stopPropagation(); copy(c.code, 'kod')">
                         <svg [lucideIcon]="icons.copy" [size]="13" /></button>
-                    } @else {<span class="shrink-0 rounded-full bg-chip px-2 py-px text-[11.5px] text-ink-soft">Automatyczny</span>}
+                    } @else {<span class="shrink-0 rounded-full bg-chip px-2 py-px text-[12px] text-ink-soft">Automatyczny</span>}
                   </div>
                   <p class="mt-0.5 truncate text-[12px] text-ink-muted">{{ c.label }}{{ c.uniqueTotal ? ' · ' + c.uniqueTotal + ' kodów jednorazowych' : '' }}</p>
                 </td>
@@ -144,7 +144,7 @@ const DAY = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: '
             <button type="button" class="flex w-full items-center gap-3 rounded-[8px] px-3 py-3 text-left hover:bg-hover focus-visible:bg-hover focus-visible:outline-none" (click)="start(k.kind)">
               <svg [lucideIcon]="icons[k.icon]" [size]="16" class="shrink-0 text-ink-soft" />
               <span class="min-w-0 flex-1"><span class="block text-[13.5px] font-medium text-ink">{{ k.title }}</span>
-                <span class="block text-[12.5px] text-ink-muted">{{ k.text }}</span></span>
+                <span class="block text-[13px] text-ink-muted">{{ k.text }}</span></span>
               <svg [lucideIcon]="icons.chevronRight" [size]="15" class="shrink-0 text-ink-muted" />
             </button>
           </li>

@@ -22,13 +22,13 @@ import { InvitationInbox } from '../notifications/invitation-inbox';
         <p class="mt-1.5 text-[14px] text-ink-soft">Otwórz własny sklep lub dołącz do zespołu, który Cię zaprosił.</p>
         <ng-container *ngTemplateOutlet="invitations" />
         <div class="mt-8 grid gap-4 md:grid-cols-2">
-          <section class="sv-card flex min-w-0 flex-col p-6" aria-labelledby="start-own">
+          <section class="sv-card flex min-w-0 flex-col p-5" aria-labelledby="start-own">
             <sv-illustration class="self-center" name="store" />
             <h2 id="start-own" class="mt-4 text-[20px] tracking-tight font-semibold text-ink">Zakładam własny sklep</h2>
             <p class="mt-1.5 flex-1 text-[13.5px] leading-6 text-ink-soft">Wybierz nazwę, branżę i szablon. Dane sprzedawcy możesz uzupełnić później. O publikacji sklepu zdecydujesz w panelu.</p>
             <a sv-button class="mt-5 self-start" routerLink="/nowy-sklep">Załóż sklep</a>
           </section>
-          <section class="sv-card flex min-w-0 flex-col p-6" aria-labelledby="start-team">
+          <section class="sv-card flex min-w-0 flex-col p-5" aria-labelledby="start-team">
             <sv-illustration class="self-center" name="team" />
             <h2 id="start-team" class="mt-4 text-[20px] tracking-tight font-semibold text-ink">Dołączam do zespołu</h2>
             <p class="mt-1.5 text-[13.5px] leading-6 text-ink-soft">
@@ -42,7 +42,7 @@ import { InvitationInbox } from '../notifications/invitation-inbox';
               <button sv-button variant="secondary" type="submit">Dołącz</button>
             </form>
             @if (linkError(); as e) {<p id="invite-error" class="mt-1.5 text-[12px] text-danger-ink">{{ e }}</p>}
-            <p class="mt-3 text-[12.5px] leading-5 text-ink-muted">Nie widzisz e-maila? Sprawdź folder spam albo poproś właściciela sklepu, by wysłał zaproszenie ponownie (Ustawienia → Zespół) — na adres, którym logujesz się do Sklepoo.</p>
+            <p class="mt-3 text-[13px] leading-5 text-ink-muted">Nie widzisz e-maila? Sprawdź folder spam albo poproś właściciela sklepu, by wysłał zaproszenie ponownie (Ustawienia → Zespół) — na adres, którym logujesz się do Sklepoo.</p>
           </section>
         </div>
       </main>
@@ -115,7 +115,7 @@ import { InvitationInbox } from '../notifications/invitation-inbox';
           <div class="flex items-center gap-2.5 border-b border-line px-5 py-3.5">
             <svg [lucideIcon]="icons.bell" [size]="16" class="text-primary" />
             <h2 id="invitations-title" class="text-[14px] font-semibold text-ink">{{ inbox.items().length === 1 ? 'Masz zaproszenie do zespołu' : 'Masz zaproszenia do zespołów' }}</h2>
-            <span class="ml-auto rounded-full bg-primary-soft px-2 py-0.5 text-[11.5px] font-medium text-primary-strong">{{ inbox.items().length }}</span>
+            <span class="ml-auto rounded-full bg-primary-soft px-2 py-0.5 text-[12px] font-medium text-primary-strong">{{ inbox.items().length }}</span>
           </div>
           <ul class="divide-y divide-line">
             @for (inv of inbox.items(); track inv.id) {

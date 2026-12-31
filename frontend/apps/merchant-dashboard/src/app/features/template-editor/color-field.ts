@@ -16,7 +16,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
       <input type="color" class="absolute inset-0 size-full cursor-pointer opacity-0" [attr.id]="inputId()" [attr.aria-label]="label()" [disabled]="disabled()"
         [value]="value() || fallback() || '#000000'" (input)="changed($any($event.target).value)" />
     </label>
-    <input class="sv-input !h-9 w-[104px] font-mono !text-[12.5px] uppercase" maxlength="7" spellcheck="false" [disabled]="disabled()"
+    <input class="sv-input !h-9 w-[104px] font-mono !text-[13px]" maxlength="7" spellcheck="false" [disabled]="disabled()"
       [attr.aria-label]="label() + ' — kod koloru'" [value]="value()" [placeholder]="(fallback() || '').toUpperCase()"
       (change)="typed($any($event.target))" />
     @if (value()) {

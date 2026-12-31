@@ -123,7 +123,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
       <div class="-mx-1 grid gap-4 md:grid-cols-[280px_minmax(0,1fr)]">
         <nav class="max-h-[60vh] overflow-y-auto pr-1" aria-label="Wzory stron">
           @for (g of groups; track g.name) {
-            <p class="px-2 pb-1 pt-3 text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted first:pt-0">{{ g.name }}</p>
+            <p class="px-2 pb-1 pt-3 text-[12px] font-medium text-ink-muted first:pt-0">{{ g.name }}</p>
             <ul class="grid gap-0.5">
               @for (t of g.items; track t.slug) {
                 <li>
@@ -132,7 +132,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
                     <svg class="mt-0.5 shrink-0" [lucideIcon]="icons[t.icon]" [size]="16" />
                     <span class="min-w-0">
                       <span class="flex items-center gap-1.5 text-[13.5px] font-medium">{{ t.title }}
-                        @if (has(t.slug)) {<span class="rounded-full px-1.5 text-[10.5px] font-medium" [class]="picked().slug === t.slug ? 'bg-white/20' : 'bg-canvas text-ink-muted ring-1 ring-line'">masz już</span>}
+                        @if (has(t.slug)) {<span class="rounded-full px-1.5 text-[11px] font-medium" [class]="picked().slug === t.slug ? 'bg-white/20' : 'bg-canvas text-ink-muted ring-1 ring-line'">masz już</span>}
                       </span>
                       <span class="block text-[12px] leading-snug" [class]="picked().slug === t.slug ? 'text-white/75' : 'text-ink-muted'">{{ t.description }}</span>
                     </span>
@@ -158,7 +158,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
       @if (picked().legal) {
         <sv-alert tone="warning" class="mt-4">Ta strona opisuje zasady, na które klient może się powołać. Po uzupełnieniu daj ją do sprawdzenia prawnikowi.</sv-alert>
       } @else {
-        <p class="mt-4 text-[12.5px] text-ink-muted">Wzór to punkt wyjścia: zawiera tylko zdania prawdziwe dla każdego sklepu w Sklepoo. Resztę uzupełnisz w edytorze — dopóki zostaną
+        <p class="mt-4 text-[13px] text-ink-muted">Wzór to punkt wyjścia: zawiera tylko zdania prawdziwe dla każdego sklepu w Sklepoo. Resztę uzupełnisz w edytorze — dopóki zostaną
           pola [Uzupełnij…], strona będzie szkicem.</p>
       }
       <ng-container dialog-actions>

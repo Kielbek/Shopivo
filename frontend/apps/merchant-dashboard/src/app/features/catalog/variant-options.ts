@@ -165,8 +165,7 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
             <button sv-button type="button" variant="ghost" size="icon" [attr.aria-label]="'Usuń opcję ' + (o.name || i + 1)" (click)="remove(i)">
               <svg [lucideIcon]="icons.trash" /></button>
           </div>
-          <div class="mt-2 flex min-h-10 flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-card px-2 py-1.5
-            focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--color-primary-soft)]">
+          <div class="mt-2 flex min-h-10 flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-card px-2 py-1.5 focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--color-primary-soft)]">
             @for (v of o.values; track v; let j = $index) {
               <span class="inline-flex max-w-full items-center gap-1.5 [overflow-wrap:anywhere] rounded-[6px] bg-canvas py-0.5 pl-2 pr-1 text-[13px] text-ink">
                 @if (isColor(o)) {

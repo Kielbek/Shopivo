@@ -22,7 +22,7 @@ import { icons } from './icons';
         (pointerdown)="dragStart($event)" (pointermove)="dragMove($event)" (pointerup)="dragEnd()" (pointercancel)="dragEnd()"><i></i></span>
       <div class="flex max-h-[calc(100dvh-2rem)] flex-col">
       <div class="flex shrink-0 items-start justify-between gap-4 px-4 sm:px-6 pb-2 pt-5">
-        <h2 [id]="titleId" class="text-[16px] font-semibold">{{ heading() }}</h2>
+        <h2 [id]="titleId" class="text-[15px] font-semibold">{{ heading() }}</h2>
         <button type="button" class="-mr-2 -mt-1 rounded-[8px] p-1.5 text-ink-muted hover:bg-hover hover:text-ink"
           (click)="dialog.close()" aria-label="Zamknij">
           <svg [lucideIcon]="close" [size]="18" />

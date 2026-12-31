@@ -203,7 +203,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
                   <svg [lucideIcon]="icons[r.icon]" [size]="16" class="shrink-0 text-ink-muted" />
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-ink">{{ r.label }}</span>
-                    @if (r.detail) {<span class="block truncate text-[11.5px] text-ink-muted">{{ r.detail }}</span>}
+                    @if (r.detail) {<span class="block truncate text-[12px] text-ink-muted">{{ r.detail }}</span>}
                   </span>
                   @if (r.section) {<span class="shrink-0 text-[11px] text-ink-muted">{{ r.section }}</span>}
                 </button>
@@ -216,7 +216,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
                 <button type="button" class="sv-link" (mousedown)="$event.preventDefault()" (click)="retrySearch()">Ponów</button>
               </li>
             }
-            @if (searching() && results().length) {<li class="px-3 py-2 text-[11.5px] text-ink-muted" aria-live="polite">Szukam w zamówieniach, klientach i produktach…</li>}
+            @if (searching() && results().length) {<li class="px-3 py-2 text-[12px] text-ink-muted" aria-live="polite">Szukam w zamówieniach, klientach i produktach…</li>}
           </ul>
         }
       </div>
@@ -230,7 +230,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
           @for (section of visibleSections(); track $index) {
             <div [class.max-lg:hidden]="hasSubnav()">
             @if (section.title) {
-              <p class="mb-1 mt-5 px-3 text-[11.5px] font-medium uppercase tracking-[0.06em] text-nav-muted" [class.lg:hidden]="rail()">{{ section.title }}</p>
+              <p class="mb-1 mt-5 px-3 text-[12px] font-medium text-nav-muted" [class.lg:hidden]="rail()">{{ section.title }}</p>
               @if (rail()) {<div class="mx-2 my-3 hidden h-px bg-nav-line lg:block" aria-hidden="true"></div>}
             }
             <ul class="space-y-0.5">

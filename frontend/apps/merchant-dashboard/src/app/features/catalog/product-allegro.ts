@@ -13,12 +13,12 @@ import { StoreContext } from '../store/store-context';
   template: `
     @if (account.value(); as a) {
       @if (!a.available || !a.connected) {
-        <p class="text-[12.5px] text-ink-soft">{{ a.available ? 'Połącz konto Allegro, aby wystawiać produkty jednym przyciskiem.' : 'Do czasu włączenia Allegro na platformie sprzedasz tam przez BaseLinkera.' }}
+        <p class="text-[13px] text-ink-soft">{{ a.available ? 'Połącz konto Allegro, aby wystawiać produkty jednym przyciskiem.' : 'Do czasu włączenia Allegro na platformie sprzedasz tam przez BaseLinkera.' }}
           <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje', a.available ? 'allegro' : 'baselinker']">{{ a.available ? 'Połącz Allegro' : 'Ustaw BaseLinkera' }}</a></p>
       } @else if (offers.value(); as rows) {
         <ul class="space-y-2">
           @for (o of rows; track o.variantId) {
-            <li class="text-[12.5px]">
+            <li class="text-[13px]">
               <p class="font-medium text-ink">{{ o.variantTitle }}</p>
               @if (o.status === 'LISTED') {<a class="text-primary-strong hover:underline" [href]="o.url" target="_blank" rel="noopener">Oferta {{ o.offerId }} ↗</a>}
               @else if (o.status === 'FAILED') {<p class="text-danger-ink">{{ o.error }}</p>}
@@ -28,7 +28,7 @@ import { StoreContext } from '../store/store-context';
           }
         </ul>
         @if (canWrite && pending(rows)) {<button sv-button size="sm" variant="secondary" class="mt-3" [loading]="busy()" (click)="publish()">Wystaw na Allegro</button>}
-        <p class="mt-2 text-[11.5px] text-ink-muted">Cena i stan ze sklepu; cennik dostawy, zwroty i reklamacje — domyślne z Twojego konta Allegro.</p>
+        <p class="mt-2 text-[12px] text-ink-muted">Cena i stan ze sklepu; cennik dostawy, zwroty i reklamacje — domyślne z Twojego konta Allegro.</p>
       }
     }
   `,

@@ -31,9 +31,9 @@ export const DELAYS = [1, 3, 6, 12, 24, 48];
       <sv-alert tone="error" class="mt-6">Nie udało się wczytać ustawień.</sv-alert>
     } @else {
       <div class="mt-6 grid gap-3 sm:grid-cols-2">
-        <div class="sv-card p-4"><p class="text-[12px] text-ink-muted">Wysłane przypomnienia (30 dni)</p>
+        <div class="sv-card p-5"><p class="text-[12px] text-ink-muted">Wysłane przypomnienia (30 dni)</p>
           <p class="mt-0.5 text-[24px] font-semibold tabular-nums text-ink">{{ data.value()!.sent30d }}</p></div>
-        <div class="sv-card p-4"><p class="text-[12px] text-ink-muted">Zamówienia z przywróconych koszyków (30 dni)</p>
+        <div class="sv-card p-5"><p class="text-[12px] text-ink-muted">Zamówienia z przywróconych koszyków (30 dni)</p>
           <p class="mt-0.5 text-[24px] font-semibold tabular-nums text-ink">{{ data.value()!.recovered30d }}</p></div>
       </div>
 

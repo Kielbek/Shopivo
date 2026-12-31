@@ -25,7 +25,7 @@ const TONE: Record<ShipmentStatus, BadgeTone> = {
         <span class="grid size-9 place-items-center rounded-full bg-info-soft text-info-ink"><svg [lucideIcon]="icons.receipt" [size]="17" /></span>
         <div class="min-w-0 flex-1">
           <h2 id="ship-h" class="text-[15px] font-semibold text-ink">Przesyłka i etykieta</h2>
-          <p class="text-[12.5px] text-ink-muted">{{ shipments().length ? 'Etykieta PDF i śledzenie od przewoźnika' : 'Gotową etykietę pobierzesz po nadaniu numeru' }}</p>
+          <p class="text-[13px] text-ink-muted">{{ shipments().length ? 'Etykieta PDF i śledzenie od przewoźnika' : 'Gotową etykietę pobierzesz po nadaniu numeru' }}</p>
         </div>
       </header>
       <div class="px-5 py-4">
@@ -95,7 +95,7 @@ const TONE: Record<ShipmentStatus, BadgeTone> = {
             <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4 sm:col-span-2">
               <button sv-button type="submit" [loading]="busy() === 'create'"><svg [lucideIcon]="icons.receipt" />{{ shipments().length ? 'Utwórz nową przesyłkę' : 'Utwórz przesyłkę i etykietę' }}</button>
               @if (order().paymentMethod === 'COD' && order().paymentStatus === 'UNPAID') {
-                <span class="text-[12.5px] text-ink-muted">Za pobraniem na kwotę zamówienia.</span>
+                <span class="text-[13px] text-ink-muted">Za pobraniem na kwotę zamówienia.</span>
               }
             </div>
           </form>

@@ -71,10 +71,10 @@ const thisYear = new Date().getFullYear();
                   <div class="h-full rounded-full" [class.bg-primary]="y.netPlnMinor <= s.threshold.limitPlnMinor" [class.bg-danger]="y.netPlnMinor > s.threshold.limitPlnMinor"
                     [style.width.%]="share(y.netPlnMinor, s.threshold.limitPlnMinor)"></div>
                 </div>
-                @if (y.unknownRate) { <p class="mt-1 text-[12.5px] text-ink-muted">Bez {{ y.unknownRate }} zamówień w walucie obcej, dla których nie ma jeszcze kursu NBP.</p> }
+                @if (y.unknownRate) { <p class="mt-1 text-[13px] text-ink-muted">Bez {{ y.unknownRate }} zamówień w walucie obcej, dla których nie ma jeszcze kursu NBP.</p> }
               </div>
             }
-            <p class="text-[12.5px] text-ink-muted">Wartości netto, bez anulowanych zamówień, wg daty złożenia.</p>
+            <p class="text-[13px] text-ink-muted">Wartości netto, bez anulowanych zamówień, wg daty złożenia.</p>
           </div>
           @if (s.threshold.exceeded && !s.enabled) {
             <sv-alert tone="warning" class="mt-4">Próg 42 000 zł został przekroczony. Od kolejnej sprzedaży do konsumentów w innych krajach UE należy
@@ -88,7 +88,7 @@ const thisYear = new Date().getFullYear();
             Stawka obniżona dotyczy produktów z polską stawką 5% lub 8%; bez niej stosujemy stawkę podstawową kraju.</p>
           <div class="mt-4 overflow-x-auto">
             <table class="w-full text-[13.5px]">
-              <thead><tr class="text-left text-[12.5px] text-ink-muted">
+              <thead><tr class="text-left text-[13px] text-ink-muted">
                 <th class="py-2 pr-3 font-medium">Kraj</th><th class="py-2 pr-3 font-medium">Podstawowa (%)</th><th class="py-2 pr-3 font-medium">Obniżona (%)</th>
               </tr></thead>
               <tbody class="divide-y divide-line">
@@ -133,7 +133,7 @@ const thisYear = new Date().getFullYear();
             } @else {
               <div class="mt-4 overflow-x-auto">
                 <table class="w-full text-[13px]">
-                  <thead><tr class="text-left text-[12.5px] text-ink-muted">
+                  <thead><tr class="text-left text-[13px] text-ink-muted">
                     <th class="py-2 pr-3 font-medium">Kraj</th><th class="py-2 pr-3 font-medium">Stawka</th><th class="py-2 pr-3 text-right font-medium">Netto</th>
                     <th class="py-2 pr-3 text-right font-medium">VAT</th><th class="py-2 pr-3 text-right font-medium">VAT zł</th><th class="py-2 text-right font-medium">VAT EUR</th>
                   </tr></thead>
@@ -154,7 +154,7 @@ const thisYear = new Date().getFullYear();
               <p class="mt-3 text-[13.5px] text-ink">{{ r.orders }} zamówień.
                 @if (r.totalVatEur != null) { VAT do zapłaty: <span class="font-semibold tabular-nums">{{ eur(r.totalVatEur) }}</span>. }
                 @else { Wpisz kurs EBC, aby zobaczyć sumę w euro. }</p>
-              @if (r.unknownRate) { <p class="mt-1 text-[12.5px] text-ink-muted">{{ r.unknownRate }} zamówień nie ma jeszcze kursu NBP — kwoty w złotych pojawią się po jego pobraniu.</p> }
+              @if (r.unknownRate) { <p class="mt-1 text-[13px] text-ink-muted">{{ r.unknownRate }} zamówień nie ma jeszcze kursu NBP — kwoty w złotych pojawią się po jego pobraniu.</p> }
               <div class="mt-3"><button sv-button variant="secondary" size="sm" type="button" (click)="download(r)">Pobierz CSV</button></div>
             }
           }

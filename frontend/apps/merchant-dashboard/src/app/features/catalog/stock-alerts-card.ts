@@ -18,7 +18,7 @@ import { StoreContext } from '../store/store-context';
         <sv-card class="mt-6" [flush]="true">
           <div class="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
             <div>
-              <h2 class="text-[14.5px] font-semibold text-ink">Klienci czekają na powrót</h2>
+              <h2 class="text-[15px] font-semibold text-ink">Klienci czekają na powrót</h2>
               <p class="mt-0.5 text-[13px] text-ink-soft">{{ summary() }}</p>
             </div>
             <a class="text-[13px] font-medium text-primary-strong hover:underline"

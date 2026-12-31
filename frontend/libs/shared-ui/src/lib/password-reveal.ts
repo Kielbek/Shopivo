@@ -19,8 +19,7 @@ import { icons } from './icons';
         {{ shown() ? 'Ukryj' : 'Pokaż' }}
       </button>
     } @else {
-    <button type="button" class="flex size-9 items-center justify-center rounded-[8px] text-ink-muted transition-colors hover:bg-hover hover:text-ink
-      focus-visible:outline-2 focus-visible:outline-primary"
+    <button type="button" class="flex size-9 items-center justify-center rounded-[8px] text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
       [attr.aria-label]="shown() ? 'Ukryj hasło' : 'Pokaż hasło'" [attr.aria-pressed]="shown()" [attr.aria-controls]="input().id || null" (click)="toggle()">
       <svg [lucideIcon]="shown() ? icons.eyeOff : icons.eye" [size]="18" />
     </button>

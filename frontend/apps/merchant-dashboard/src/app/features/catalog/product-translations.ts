@@ -26,7 +26,7 @@ export function normalizeTranslation(t: Partial<ProductTranslation>): ProductTra
   template: `
     @if (languages().length) {
       <section id="tlumaczenia" class="sv-card scroll-mt-20 p-5" aria-labelledby="translations-heading">
-        <h2 id="translations-heading" class="text-[14.5px] font-semibold text-ink">Tłumaczenia</h2>
+        <h2 id="translations-heading" class="text-[15px] font-semibold text-ink">Tłumaczenia</h2>
         <p class="mt-0.5 text-[13px] text-ink-soft">Nazwa i opis w innych językach sklepu. Puste pole: klient zobaczy tekst po polsku.
           Języki wybierzesz w <a class="font-medium text-primary hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'jezyki']">Ustawieniach → Języki</a>.</p>
         @if (languages().length > 1) {

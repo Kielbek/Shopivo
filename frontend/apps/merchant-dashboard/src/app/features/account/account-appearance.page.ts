@@ -18,8 +18,7 @@ interface Option { value: ThemeChoice; label: string; hint: string }
             <label class="group cursor-pointer">
               <input type="radio" name="theme" class="peer sr-only" [value]="o.value" [checked]="theme.choice() === o.value"
                 (change)="choose(o.value)" />
-              <span class="block overflow-hidden rounded-[12px] border border-line transition-colors group-hover:border-field-hover
-                peer-checked:border-primary peer-checked:ring-2 peer-checked:ring-primary-ring peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+              <span class="block overflow-hidden rounded-[12px] border border-line transition-colors group-hover:border-field-hover peer-checked:border-primary peer-checked:ring-2 peer-checked:ring-primary-ring peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
                 <span class="relative block h-[96px] overflow-hidden" aria-hidden="true">
                   <span class="preview" [class.is-dark]="o.value === 'dark'">
                     <span class="p-nav"><i></i><i></i><i></i></span>

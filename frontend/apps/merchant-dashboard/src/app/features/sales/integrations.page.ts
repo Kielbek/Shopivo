@@ -21,7 +21,7 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } fro
 
     @if (active().length) {
       <section class="mt-6" aria-labelledby="active-h">
-        <h2 id="active-h" class="text-[14.5px] font-semibold text-ink">Działające w Twoim sklepie <span class="font-normal text-ink-muted">· {{ active().length }}</span></h2>
+        <h2 id="active-h" class="text-[15px] font-semibold text-ink">Działające w Twoim sklepie <span class="font-normal text-ink-muted">· {{ active().length }}</span></h2>
         <ul class="mt-3 flex flex-wrap gap-2">
           @for (i of active(); track i.slug) {
             <li><a [routerLink]="linkOf(i)" class="flex items-center gap-2.5 rounded-[12px] border border-line bg-card py-1.5 pl-1.5 pr-3.5 text-[13px] font-medium text-ink transition-colors hover:border-ink/30">
@@ -43,7 +43,7 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } fro
     <div role="tabpanel" [id]="'panel-' + category()" [attr.aria-labelledby]="'tab-' + category()">
       @for (g of groups(); track g.category) {
         <section class="mt-6" [attr.aria-labelledby]="'cat-' + g.category">
-          <h2 [id]="'cat-' + g.category" class="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-muted">{{ labels[g.category] }}</h2>
+          <h2 [id]="'cat-' + g.category" class="text-[15px] font-semibold text-ink">{{ labels[g.category] }}</h2>
           <ul class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             @for (i of g.items; track i.slug) {
               @let st = status(i);
@@ -54,9 +54,9 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } fro
                     @if (st) {<span class="settings-pill max-w-full truncate" [class]="pill[st.state]" [title]="st.label">{{ st.label }}</span>}
                     @else if (statuses.isLoading()) {<span class="h-5 w-20 animate-pulse rounded-full bg-canvas" aria-hidden="true"></span>}
                   </div>
-                  <h3 class="mt-4 text-[14.5px] font-semibold text-ink">{{ i.name }}</h3>
-                  <p class="mt-1 text-[12.5px] leading-5 text-ink-soft">{{ i.summary }}</p>
-                  <p class="mt-auto flex items-center gap-1 pt-4 text-[12.5px] font-medium text-primary-strong">
+                  <h3 class="mt-4 text-[15px] font-semibold text-ink">{{ i.name }}</h3>
+                  <p class="mt-1 text-[13px] leading-5 text-ink-soft">{{ i.summary }}</p>
+                  <p class="mt-auto flex items-center gap-1 pt-4 text-[13px] font-medium text-primary-strong">
                     {{ action(i, st) }}<svg [lucideIcon]="icons.chevronRight" [size]="14" class="transition-transform group-hover:translate-x-0.5" /></p>
                 </a>
               </li>
@@ -70,12 +70,12 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } fro
     </div>
 
     <section class="mt-8" aria-labelledby="own-h">
-      <h2 id="own-h" class="text-[14.5px] font-semibold text-ink">Własne integracje</h2>
+      <h2 id="own-h" class="text-[15px] font-semibold text-ink">Własne integracje</h2>
       <a [routerLink]="['/sklep', ctx.tenantId(), 'integracje', 'api-i-webhooki']" data-developer-link
         class="sv-card group mt-3 flex items-center justify-between gap-4 p-5 transition-shadow hover:shadow-[0_6px_24px_-12px_rgba(20,24,18,0.25)]">
         <div class="min-w-0">
-          <h3 class="text-[14.5px] font-semibold text-ink">API i webhooki</h3>
-          <p class="mt-1 text-[12.5px] leading-5 text-ink-soft">Klucze do API sklepu dla własnego programu lub ERP i podpisane powiadomienia o zamówieniach na Twój serwer.</p>
+          <h3 class="text-[15px] font-semibold text-ink">API i webhooki</h3>
+          <p class="mt-1 text-[13px] leading-5 text-ink-soft">Klucze do API sklepu dla własnego programu lub ERP i podpisane powiadomienia o zamówieniach na Twój serwer.</p>
         </div>
         <svg [lucideIcon]="icons.chevronRight" [size]="16" class="shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" />
       </a>

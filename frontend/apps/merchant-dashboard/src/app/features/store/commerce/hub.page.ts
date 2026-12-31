@@ -119,12 +119,12 @@ type Row = { label: string; value: string; muted?: boolean; paused?: boolean; se
     dd { font-weight:500; text-align:right; max-width:53%; overflow-wrap:anywhere; }
     .paused { color:var(--color-warning-ink); }
     .expand { width:100%; justify-content:center; gap:6px; border-top:1px solid var(--color-line);
-      min-height:43px; font-size:12.5px; font-weight:500; cursor:pointer; }
+      min-height:43px; font-size:13px; font-weight:500; cursor:pointer; }
     .links { gap:1px; background:var(--color-line); align-items:stretch; }
     .links a { background:var(--color-card); font-size:14px; font-weight:500; }
     .links a:last-child:nth-child(odd), .group-card:only-child { grid-column:1/-1; }
     .links a:hover { background:var(--color-canvas); }
-    small { display:block; margin-top:2px; font-size:12.5px; font-weight:400; }
+    small { display:block; margin-top:2px; font-size:13px; font-weight:400; }
     @container hub (max-width:730px) {
       .cards, .links { grid-template-columns:minmax(0,1fr); }
       .search { width:100%; }

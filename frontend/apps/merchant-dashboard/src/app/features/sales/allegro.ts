@@ -17,7 +17,7 @@ import { StoreContext } from '../store/store-context';
   template: `
     <section [class.mt-7]="heading()" id="allegro" [attr.aria-labelledby]="heading() ? 'al-h' : null">
       @if (heading()) {
-      <h2 id="al-h" class="text-[14.5px] font-semibold text-ink">Allegro — bezpośrednio</h2>
+      <h2 id="al-h" class="text-[15px] font-semibold text-ink">Allegro — bezpośrednio</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Zaloguj się na swoje konto Allegro i wystawiaj produkty jednym przyciskiem na stronie produktu.
         Oferta łączy się z katalogiem Allegro po kodzie EAN; cena i stan idą ze sklepu, a sprzedaż na Allegro zmniejsza stan w sklepie.</p>
       }
@@ -62,7 +62,7 @@ import { StoreContext } from '../store/store-context';
               </div>
             }
             @if (s.lastSyncAt) {
-              <p class="mt-4 rounded-[10px] px-3 py-2.5 text-[12.5px]" role="status"
+              <p class="mt-4 rounded-[10px] px-3 py-2.5 text-[13px]" role="status"
                 [class]="s.lastSyncStatus === 'ERROR' ? 'bg-danger-soft text-danger-ink' : 'bg-canvas text-ink-soft'">
                 Ostatnia synchronizacja {{ s.lastSyncAt | svDate: 'datetime' }}: {{ s.lastSyncMessage }}</p>
             }

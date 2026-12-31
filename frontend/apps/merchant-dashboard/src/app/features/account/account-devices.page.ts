@@ -53,7 +53,7 @@ const VISIBLE = 5;
         </span>
         <div class="min-w-0 flex-1">
           <p class="truncate text-[13.5px] font-medium text-ink">{{ device(s.userAgent) }}</p>
-          <p class="truncate text-[12.5px] text-ink-muted">
+          <p class="truncate text-[13px] text-ink-muted">
             {{ s.ipAddress ?? 'IP nieznany' }} ·
             @if (s.current) {aktywne teraz} @else {ostatnio <time [attr.datetime]="s.lastSeenAt" [title]="s.lastSeenAt | svDate">{{ s.lastSeenAt | svDate: 'relative' }}</time>}
             <span class="hidden sm:inline"> · zalogowano {{ s.createdAt | svDate }}</span>

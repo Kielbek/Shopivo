@@ -60,13 +60,13 @@ type FaqEdit = { topic: string; question: string; answer: string };
       <div class="mt-6 grid max-w-4xl gap-5">
         @if (progress.hasValue() && progress.value(); as p) {
           <dl class="sv-card grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
-            <div class="px-5 py-4"><dt class="text-[12.5px] text-ink-muted">Produkty</dt>
+            <div class="px-5 py-4"><dt class="text-[13px] text-ink-muted">Produkty</dt>
               <dd class="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">{{ p.productsTranslated }}<span class="text-[13px] font-normal text-ink-muted"> z {{ p.products }}</span></dd></div>
-            <div class="px-5 py-4"><dt class="text-[12.5px] text-ink-muted">Kategorie</dt>
+            <div class="px-5 py-4"><dt class="text-[13px] text-ink-muted">Kategorie</dt>
               <dd class="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">{{ p.categoriesTranslated }}<span class="text-[13px] font-normal text-ink-muted"> z {{ p.categories }}</span></dd></div>
-            <div class="px-5 py-4"><dt class="text-[12.5px] text-ink-muted">Strony i blog</dt>
+            <div class="px-5 py-4"><dt class="text-[13px] text-ink-muted">Strony i blog</dt>
               <dd class="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">{{ contentDone() }}<span class="text-[13px] font-normal text-ink-muted"> z {{ contentAll() }}</span></dd></div>
-            <div class="px-5 py-4"><dt class="text-[12.5px] text-ink-muted">Własne teksty</dt>
+            <div class="px-5 py-4"><dt class="text-[13px] text-ink-muted">Własne teksty</dt>
               <dd class="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">{{ p.phrases }}</dd></div>
           </dl>
         }
@@ -183,7 +183,7 @@ type FaqEdit = { topic: string; question: string; answer: string };
                 <sv-alert tone="error">Nie udało się wczytać kategorii bloga.</sv-alert>
               } @else if ((blogCategories.value()?.length ?? 0) > 0) {
                 <div class="sv-card p-5">
-                  <h2 class="text-[14.5px] font-semibold text-ink">Kategorie bloga</h2>
+                  <h2 class="text-[15px] font-semibold text-ink">Kategorie bloga</h2>
                   <p class="mt-0.5 text-[13px] text-ink-muted">Nazwy kategorii na liście wpisów i w artykułach. Puste pole: nazwa po polsku.</p>
                   <ul class="mt-4 divide-y divide-line rounded-[10px] border border-line">
                     @for (c of blogCategories.value() ?? []; track c.id) {
@@ -217,7 +217,7 @@ type FaqEdit = { topic: string; question: string; answer: string };
                   @for (q of faq.value() ?? []; track q.id; let i = $index) {
                     <li class="rounded-[10px] border border-line p-4">
                       <p class="text-[13.5px] font-medium text-ink">{{ q.question }}</p>
-                      <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ q.topic }}</p>
+                      <p class="mt-0.5 text-[13px] text-ink-muted">{{ q.topic }}</p>
                       <div class="mt-3 grid gap-2 sm:grid-cols-[1fr_2fr]">
                         <input class="sv-input h-9" [disabled]="!canWriteContent" [placeholder]="q.topic" maxlength="60"
                           [attr.aria-label]="'Temat (' + label() + '), pytanie ' + (i + 1)" [ngModel]="faqField(q, 'topic')" (ngModelChange)="editFaq(q, 'topic', $event)" />
@@ -362,7 +362,7 @@ type FaqEdit = { topic: string; question: string; answer: string };
     .editorHeading > div { flex:1 1 270px; }
     .suggestions { margin:18px 0; padding:16px; background:#f5f7fb; border-radius:12px; }
     .chips { margin-top:10px; gap:7px; }
-    .chips button { font-size:12.5px; background:white; border:1px solid var(--color-line); border-radius:999px;
+    .chips button { font-size:13px; background:white; border:1px solid var(--color-line); border-radius:999px;
       padding:6px 11px; gap:5px; cursor:pointer; overflow-wrap:anywhere; text-align:left; }
     .chips button:hover { border-color:#346ad1; }
     .chips svg, summary { color:#245ab8; }

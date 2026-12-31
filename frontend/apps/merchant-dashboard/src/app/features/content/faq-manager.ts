@@ -30,7 +30,7 @@ interface Draft { id: string | null; topic: string; question: string; answer: st
           <div class="flex flex-wrap items-center gap-2">
             <h2 id="faq-switch-label" class="text-[14px] font-semibold text-ink">FAQ w sklepie</h2>
             @if (settings.value()) {
-              <span class="rounded-full px-2 py-0.5 text-[11.5px] font-medium"
+              <span class="rounded-full px-2 py-0.5 text-[12px] font-medium"
                 [class]="on() ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ on() ? 'Włączone' : 'Wyłączone' }}</span>
             }
           </div>
@@ -102,7 +102,7 @@ interface Draft { id: string | null; topic: string; question: string; answer: st
       } @else {
         @for (g of groups(); track g.topic) {
           <section [attr.aria-label]="g.topic">
-            <h3 class="border-b border-line bg-canvas px-5 py-2 text-[12px] font-medium uppercase tracking-wide text-ink-muted">{{ g.topic }}</h3>
+            <h3 class="border-b border-line bg-canvas px-5 py-2 text-[15px] font-medium text-ink">{{ g.topic }}</h3>
             <ul>
               @for (q of g.items; track q.id) {
                 <li class="flex items-start gap-3 border-b border-line px-5 py-3 last:border-b-0" [class.opacity-60]="!q.visible">
@@ -116,9 +116,9 @@ interface Draft { id: string | null; topic: string; question: string; answer: st
                   }
                   <div class="min-w-0 flex-1">
                     <button type="button" class="text-left text-[13.5px] font-medium text-ink hover:underline" (click)="edit(q)">{{ q.question }}</button>
-                    <p class="mt-0.5 line-clamp-2 text-[12.5px] text-ink-muted">{{ q.answer }}</p>
+                    <p class="mt-0.5 line-clamp-2 text-[13px] text-ink-muted">{{ q.answer }}</p>
                   </div>
-                  <label class="flex shrink-0 items-center gap-2 pt-0.5 text-[12.5px] text-ink-soft">
+                  <label class="flex shrink-0 items-center gap-2 pt-0.5 text-[13px] text-ink-soft">
                     <span class="hidden sm:inline">{{ q.visible ? 'Widoczne' : 'Ukryte' }}</span>
                     <input type="checkbox" role="switch" class="sv-switch" [attr.aria-label]="'Widoczne w sklepie: ' + q.question"
                       [checked]="q.visible" [disabled]="!canWrite || busy()" (change)="setVisible(q, $any($event.target).checked)" />
@@ -176,13 +176,13 @@ interface Draft { id: string | null; topic: string; question: string; answer: st
         </div>
         <div class="mt-2 max-h-[52vh] overflow-y-auto rounded-[10px] border border-line">
           @for (g of suggestionGroups(); track g.topic) {
-            <p class="border-b border-line bg-canvas px-4 py-1.5 text-[12px] font-medium uppercase tracking-wide text-ink-muted">{{ g.topic }}</p>
+            <p class="border-b border-line bg-canvas px-4 py-1.5 text-[12px] font-medium text-ink-muted">{{ g.topic }}</p>
             @for (s of g.items; track s.index) {
               <label class="flex cursor-pointer items-start gap-3 border-b border-line px-4 py-2.5 last:border-b-0 hover:bg-hover" [class.opacity-55]="s.added">
                 <input type="checkbox" class="sv-checkbox mt-0.5" [checked]="s.added || picked().has(s.index)" [disabled]="s.added" (change)="togglePick(s.index)" />
                 <span class="min-w-0">
                   <span class="block text-[13px] font-medium text-ink">{{ s.question }}@if (s.added) {<span class="ml-1.5 text-[12px] font-normal text-ink-muted">· już dodane</span>}</span>
-                  <span class="mt-0.5 line-clamp-2 block text-[12.5px] text-ink-muted">{{ s.answer }}</span>
+                  <span class="mt-0.5 line-clamp-2 block text-[13px] text-ink-muted">{{ s.answer }}</span>
                 </span>
               </label>
             }

@@ -54,8 +54,8 @@ export function rateText(mid: number, currency: string): string {
                   <input type="checkbox" [checked]="chosen().includes(c)" [disabled]="!canWrite" (change)="toggle(c)" />
                   <span class="min-w-0 flex-1"><span class="font-medium text-ink">{{ c }}</span>
                     <span class="text-ink-soft"> · {{ names[c] || c }}</span>
-                    @if (rate(s, c); as r) { <span class="block text-[12.5px] text-ink-muted">{{ r }}</span> }
-                    @else { <span class="block text-[12.5px] text-ink-muted">Kurs NBP jeszcze niepobrany</span> }</span>
+                    @if (rate(s, c); as r) { <span class="block text-[13px] text-ink-muted">{{ r }}</span> }
+                    @else { <span class="block text-[13px] text-ink-muted">Kurs NBP jeszcze niepobrany</span> }</span>
                 </label>
               </li>
             }
@@ -106,7 +106,7 @@ export function rateText(mid: number, currency: string): string {
               Próg darmowej dostawy przeliczamy po kursie NBP.</p>
             <div class="mt-4 overflow-x-auto">
               <table class="w-full text-[13.5px]">
-                <thead><tr class="text-left text-[12.5px] text-ink-muted">
+                <thead><tr class="text-left text-[13px] text-ink-muted">
                   <th class="py-2 pr-3 font-medium">Metoda</th><th class="py-2 pr-3 font-medium">{{ s.main }}</th>
                   @for (c of s.extra; track c) { <th class="py-2 pr-3 font-medium">{{ c }}</th> }
                 </tr></thead>
@@ -134,7 +134,7 @@ export function rateText(mid: number, currency: string): string {
           </section>
         }
         @if (error()) { <sv-alert tone="error">{{ error() }}</sv-alert> }
-        <p class="text-[12.5px] text-ink-muted">Za pobraniem i kody rabatowe kwotowe działają tylko w walucie głównej. Płatność online w innej walucie
+        <p class="text-[13px] text-ink-muted">Za pobraniem i kody rabatowe kwotowe działają tylko w walucie głównej. Płatność online w innej walucie
           jest dostępna u operatorów, którzy ją obsługują (Stripe).@if (lastRate(); as d) { Ostatni kurs NBP: {{ d }}.}</p>
       </div>
     }

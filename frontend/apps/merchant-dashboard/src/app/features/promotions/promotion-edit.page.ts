@@ -260,7 +260,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                   }
                 </fieldset>
                 @if (locked() && saved(); as s) {
-                  <p class="-mt-3 text-[12.5px] text-ink-soft">Trwa od {{ long(s.startsAt) }}.</p>
+                  <p class="-mt-3 text-[13px] text-ink-soft">Trwa od {{ long(s.startsAt) }}.</p>
                 }
 
                 <div>
@@ -288,22 +288,22 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
               <div class="space-y-4">
                 <div>
                   <p class="truncate text-[14px] font-semibold text-ink">{{ name().trim() || 'Bez nazwy' }}</p>
-                  <p class="text-[12.5px] text-ink-soft"><b class="font-semibold tabular-nums text-ink">{{ rangeText() || '—' }}</b> · {{ scopeText() }}</p>
+                  <p class="text-[13px] text-ink-soft"><b class="font-semibold tabular-nums text-ink">{{ rangeText() || '—' }}</b> · {{ scopeText() }}</p>
                 </div>
 
                 @if (example(); as ex) {
                   <div class="rounded-[10px] bg-canvas p-3">
-                    <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{{ ex.label }}</p>
+                    <p class="text-[12px] font-medium text-ink-muted">{{ ex.label }}</p>
                     <p class="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums">
                       <span class="text-[18px] font-bold text-ink">{{ money(ex.after) }}</span>
                       <del class="text-[13px] text-ink-muted">{{ money(ex.before) }}</del>
                     </p>
-                    <p class="mt-1 text-[11.5px] leading-snug text-ink-muted">Pod ceną sklep sam pokaże najniższą cenę z 30 dni przed promocją (Omnibus).</p>
+                    <p class="mt-1 text-[12px] leading-snug text-ink-muted">Pod ceną sklep sam pokaże najniższą cenę z 30 dni przed promocją (Omnibus).</p>
                   </div>
                 }
 
                 @if (window(); as w) {
-                  <p class="rounded-[10px] px-3 py-2.5 text-[12.5px] leading-snug" role="status"
+                  <p class="rounded-[10px] px-3 py-2.5 text-[13px] leading-snug" role="status"
                     [class]="w.problem ? 'bg-warning-soft text-warning-ink' : 'bg-success-soft text-success-ink'">
                     @if (w.problem) {{{ w.problem }}}
                     @else {
@@ -313,7 +313,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                 }
                 @if (saved(); as s) {
                   @if (s.status !== 'ENDED') {
-                    <p class="text-[12.5px] text-ink-soft">Obejmuje teraz <b class="tabular-nums text-ink">{{ s.productCount }}</b> {{ s.productCount === 1 ? 'aktywny produkt' : 'aktywnych produktów' }}.</p>
+                    <p class="text-[13px] text-ink-soft">Obejmuje teraz <b class="tabular-nums text-ink">{{ s.productCount }}</b> {{ s.productCount === 1 ? 'aktywny produkt' : 'aktywnych produktów' }}.</p>
                   }
                 }
                 <p class="text-[12px] leading-snug text-ink-muted">Gdy na produkt działa kilka promocji, liczy się najniższa cena — rabaty się nie sumują.</p>

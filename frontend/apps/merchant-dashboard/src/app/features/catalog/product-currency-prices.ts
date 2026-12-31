@@ -32,7 +32,7 @@ export function minorText(minor: number | null | undefined): string {
         <section class="sv-card p-5" aria-labelledby="currency-prices-heading">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="currency-prices-heading" class="text-[14.5px] font-semibold text-ink">Ceny w innych walutach</h2>
+              <h2 id="currency-prices-heading" class="text-[15px] font-semibold text-ink">Ceny w innych walutach</h2>
               <p class="mt-0.5 text-[13px] text-ink-soft">Klient płacący w danej walucie widzi tę cenę. Bez ceny wariant nie jest wtedy dostępny.
                 Ceny z kursu NBP uzupełnisz dla wszystkich produktów w <a class="font-medium text-primary hover:underline"
                 [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'waluty']">Ustawieniach → Waluty</a>.</p>
@@ -40,7 +40,7 @@ export function minorText(minor: number | null | undefined): string {
           </div>
           <div class="mt-4 overflow-x-auto">
             <table class="w-full text-[13.5px]">
-              <thead><tr class="text-left text-[12.5px] text-ink-muted">
+              <thead><tr class="text-left text-[13px] text-ink-muted">
                 <th class="py-2 pr-3 font-medium">Wariant</th>
                 <th class="py-2 pr-3 font-medium">{{ d.mainCurrency }}</th>
                 @for (c of d.currencies; track c) { <th class="py-2 pr-3 font-medium">{{ c }}</th> }

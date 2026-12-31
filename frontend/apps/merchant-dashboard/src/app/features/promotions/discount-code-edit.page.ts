@@ -86,7 +86,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
               @if (method() === 'CODE') {
                 <div class="mt-4 flex items-baseline justify-between"><label class="lbl" for="dc-code">Kod rabatowy</label>
                   <button type="button" class="text-[13px] text-primary-strong hover:underline" (click)="code.set(generate())">Generuj losowy kod</button></div>
-                <input id="dc-code" name="code" class="sv-input in font-mono uppercase" maxlength="40" autocomplete="off" spellcheck="false"
+                <input id="dc-code" name="code" class="sv-input in font-mono" maxlength="40" autocomplete="off" spellcheck="false"
                   [ngModel]="code()" (ngModelChange)="code.set($event)" (blur)="code.set(normalize(code()))" />
                 <p class="hlp" [class.!text-danger-ink]="!!codeError()">{{ codeError() ?? 'Klienci muszą wprowadzić ten kod przy kasie.' }}</p>
               } @else {
@@ -254,7 +254,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
                     <input name="end-time" type="time" step="60" class="sv-input in w-28" aria-label="Godzina zakończenia" [ngModel]="endTime()" (ngModelChange)="endTime.set($event)" />
                     <button type="button" class="rounded-[6px] p-1 text-ink-muted hover:bg-hover hover:text-ink" aria-label="Usuń datę zakończenia" (click)="endOn.set(false)"><svg [lucideIcon]="icons.close" [size]="14" /></button></div>
                 } @else {
-                  <button type="button" class="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1.5 text-[12.5px] font-medium text-ink hover:bg-hover" (click)="startEnd()">
+                  <button type="button" class="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2.5 py-1.5 text-[13px] font-medium text-ink hover:bg-hover" (click)="startEnd()">
                     <svg [lucideIcon]="icons.plus" [size]="13" />Ustaw datę zakończenia</button>
                 }
               </div>

@@ -17,7 +17,7 @@ import { StoreContext } from '../store/store-context';
   template: `
     <section [class.mt-7]="heading()" [attr.aria-labelledby]="heading() ? 'google-h' : null">
       @if (heading()) {
-      <h2 id="google-h" class="text-[14.5px] font-semibold text-ink">Logowanie klientów przez Google</h2>
+      <h2 id="google-h" class="text-[15px] font-semibold text-ink">Logowanie klientów przez Google</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Przycisk „Zaloguj się przez Google” na stronach logowania i rejestracji Twojego sklepu.
         Używa Twojego własnego projektu w Google Cloud — klienci widzą nazwę Twojego sklepu, a dane logowania trafiają tylko do Ciebie.</p>
       }

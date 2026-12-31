@@ -52,7 +52,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
           <button type="button" class="ml-1 font-medium underline underline-offset-2" (click)="report.reload(); prev.reload()">Spróbuj ponownie</button></sv-alert>
       }
       @if (compareLocked()) {
-        <p class="mt-3 text-[12.5px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
+        <p class="mt-3 text-[13px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
       }
       @if (report.value()?.totals?.unitsWithoutCost; as missing) {
         <sv-alert tone="warning" class="mt-4 block">Dla {{ unitsText(missing) }} brakuje kosztu zakupu, więc nie liczymy dla nich zysku.
@@ -64,7 +64,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
         <div class="st-kpis">
           @for (k of kpis(); track k.id) {
             <div class="st-kpi">
-              <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}@if (k.help) {<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" />}</span>
+              <span class="flex items-center gap-1 text-[13px] font-medium text-ink-muted">{{ k.label }}@if (k.help) {<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" />}</span>
               @if (!report.hasValue()) {
                 <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
               } @else {
@@ -253,7 +253,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
         }
       </section>
 
-      <details class="st-card mt-5 px-5 py-4 text-[12.5px] leading-relaxed text-ink-soft">
+      <details class="st-card mt-5 px-5 py-4 text-[13px] leading-relaxed text-ink-soft">
         <summary class="cursor-pointer font-medium text-ink">Jak liczymy?</summary>
         <ul class="mt-2 list-disc space-y-1 pl-5">
           <li>Sprzedaż to zamówienia złożone w okresie (bez anulowanych). Przychód produktu jest po rabatach na pozycji, brutto, bez dostawy.</li>

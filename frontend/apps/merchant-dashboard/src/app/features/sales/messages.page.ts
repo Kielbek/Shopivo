@@ -64,10 +64,10 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustrat
                   <span class="min-w-0 flex-1">
                     <span class="flex items-baseline gap-2">
                       <span class="min-w-0 flex-1 truncate text-[13.5px]" [class.font-semibold]="!m.readAt" [class.text-ink]="true">{{ m.name }}</span>
-                      <span class="shrink-0 text-[11.5px] text-ink-muted"><time [attr.datetime]="m.createdAt" [title]="m.createdAt | svDate">{{ m.createdAt | svDate: 'relative' }}</time></span>
+                      <span class="shrink-0 text-[12px] text-ink-muted"><time [attr.datetime]="m.createdAt" [title]="m.createdAt | svDate">{{ m.createdAt | svDate: 'relative' }}</time></span>
                     </span>
                     <span class="block truncate text-[13px]" [class]="m.readAt ? 'text-ink-soft' : 'font-medium text-ink'">{{ m.subject || 'Bez tematu' }}</span>
-                    <span class="mt-0.5 line-clamp-2 text-[12.5px] leading-5 text-ink-muted">{{ m.preview }}</span>
+                    <span class="mt-0.5 line-clamp-2 text-[13px] leading-5 text-ink-muted">{{ m.preview }}</span>
                     @if (m.repliedAt || m.archivedAt) {
                       <span class="mt-1.5 flex gap-1.5">
                         @if (m.repliedAt) {<sv-badge tone="success">Odpowiedziano</sv-badge>}
@@ -110,8 +110,8 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustrat
             <a class="-ml-1 rounded-[8px] p-1.5 text-ink-soft hover:bg-hover hover:text-ink lg:hidden" [routerLink]="['/sklep', ctx.tenantId(), 'wiadomosci']" [queryParams]="keep()" aria-label="Wszystkie wiadomości">
               <svg [lucideIcon]="icons.chevronLeft" [size]="18" /></a>
             <div class="min-w-0 flex-1">
-              <h2 class="text-[16px] font-semibold text-ink">{{ m.subject || 'Bez tematu' }}</h2>
-              <p class="mt-0.5 text-[12.5px] text-ink-muted">Otrzymano {{ m.createdAt | svDate }}</p>
+              <h2 class="text-[15px] font-semibold text-ink">{{ m.subject || 'Bez tematu' }}</h2>
+              <p class="mt-0.5 text-[13px] text-ink-muted">Otrzymano {{ m.createdAt | svDate }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
               @if (canWrite) {

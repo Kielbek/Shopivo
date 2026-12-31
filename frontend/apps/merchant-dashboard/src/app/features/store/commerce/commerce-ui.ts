@@ -56,7 +56,7 @@ export class CommerceHeaderComponent {
     <header class="flex items-center gap-3 px-5 py-4">
       <span class="symbol"><svg [lucideIcon]="icons[icon()]" [size]="19" /></span>
       <div>
-        <h2 [id]="id() + '-h'" class="text-[16px] font-semibold tracking-[-0.02em] text-ink">{{ title() }}</h2>
+        <h2 [id]="id() + '-h'" class="text-[15px] font-semibold tracking-[-0.02em] text-ink">{{ title() }}</h2>
         @if (description()) {<p class="mt-0.5 text-[13px] text-ink-soft">{{ description() }}</p>}
       </div>
     </header>

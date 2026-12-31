@@ -145,7 +145,7 @@ type Dialog =
                     @if (plan.description) {<p class="mt-1 min-h-10 text-[13px] leading-5 text-ink-muted">{{ plan.description }}</p>}
                     @if (price) {
                       <p class="mt-4 flex items-baseline gap-1">
-                        <span class="text-[26px] font-semibold tracking-[-0.02em] text-ink tabular-nums">{{ price.monthlyAmountMinor | svMoney }}</span>
+                        <span class="text-[28px] font-semibold tracking-[-0.02em] text-ink tabular-nums">{{ price.monthlyAmountMinor | svMoney }}</span>
                         <span class="text-[13px] text-ink-muted">netto / mies.</span>
                       </p>
                       <p class="text-[12px] text-ink-muted">
@@ -350,7 +350,7 @@ type Dialog =
             <div class="flex justify-between border-t border-line pt-1.5 font-semibold text-ink"><dt>Do zapłaty</dt><dd class="tabular-nums">{{ d.price.amountMinor + vat(d.price.amountMinor) | svMoney }}</dd></div>
           </dl>
           <sv-field label="Kod rabatowy" for="coupon" [optional]="true" hint="Rabat zostanie naliczony przy płatności.">
-            <input id="coupon" class="sv-input uppercase" [(ngModel)]="coupon" maxlength="40" autocomplete="off" />
+            <input id="coupon" class="sv-input" [(ngModel)]="coupon" maxlength="40" autocomplete="off" />
           </sv-field>
           @if (dialogError(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
           <p class="text-[12px] text-ink-muted">Przekierujemy Cię do operatora płatności (BLIK, przelew, karta).</p>

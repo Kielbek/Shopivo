@@ -33,7 +33,7 @@ interface Module { name: string; path: string; icon: IconName; route: string; on
                     <span class="rounded-full px-2 py-0.5 text-[11px] font-medium" [class]="m.on ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ m.on ? 'Włączona' : 'Wyłączona' }}</span>
                   }
                 </span>
-                <span class="mt-0.5 block text-[12.5px] text-ink-muted">{{ m.path }} · {{ m.summary }}</span>
+                <span class="mt-0.5 block text-[13px] text-ink-muted">{{ m.path }} · {{ m.summary }}</span>
               </span>
               <svg class="mt-1 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" [lucideIcon]="icons.chevronRight" [size]="16" />
             </a>

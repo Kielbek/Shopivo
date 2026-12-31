@@ -144,7 +144,7 @@ import { StoreContext } from './store-context';
     .main .state { margin-left:auto; }
     h2 { font-size:15px; font-weight:600; }
     h2 a:hover { text-decoration:underline; }
-    small, .progress, .help p { color:var(--color-ink-soft); font-size:12.5px; }
+    small, .progress, .help p { color:var(--color-ink-soft); font-size:13px; }
     .language { display:grid; grid-template-columns: minmax(155px,1fr) minmax(220px,1.35fr) 120px auto;
       grid-template-areas:"name progress status actions"; align-items:center; gap:18px; border-top:1px solid var(--color-line); }
     .identity { grid-area:name; }

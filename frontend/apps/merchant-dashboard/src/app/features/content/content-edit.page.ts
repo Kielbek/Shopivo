@@ -64,7 +64,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
               @if (placeholders()) {
                 <ol class="mt-3 flex flex-wrap gap-1.5">
                   @for (m of missingItems(); track $index; let i = $index) {
-                    <li><button type="button" class="inline-flex max-w-[340px] items-center gap-1.5 rounded-full border border-[#E8C25A] bg-[#FFF8E1] px-2.5 py-1 text-left text-[12.5px] text-warning-ink hover:bg-warning-soft"
+                    <li><button type="button" class="inline-flex max-w-[340px] items-center gap-1.5 rounded-full border border-[#E8C25A] bg-[#FFF8E1] px-2.5 py-1 text-left text-[13px] text-warning-ink hover:bg-warning-soft"
                       [title]="m" (click)="goToField(i)"><span class="font-semibold tabular-nums">{{ i + 1 }}</span><span class="truncate">{{ m }}</span></button></li>
                   }
                 </ol>
@@ -85,7 +85,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
                 lub z krótkim terminem przydatności.</p>
             </div>
           } @else if (placeholders()) {
-            <div class="flex gap-3 border-t border-line bg-canvas px-5 py-3 text-[12.5px] text-ink-soft">
+            <div class="flex gap-3 border-t border-line bg-canvas px-5 py-3 text-[13px] text-ink-soft">
               <svg class="mt-0.5 shrink-0" [lucideIcon]="icons.info" [size]="15" />
               <p>Wzór zawiera tylko ogólne zdania. Nie publikuj obietnic, których sklep nie spełnia (np. terminów dostawy czy darmowych zwrotów) — za treść strony
                 odpowiada sprzedawca. Jeśli opisujesz zasady zwrotów lub reklamacji, muszą być zgodne z regulaminem.</p>
@@ -111,9 +111,9 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
         <div class="min-w-0 space-y-6">
           <section class="sv-card p-5 sm:p-7" aria-label="Treść">
             <label class="sr-only" for="c-title">Tytuł</label>
-            <input id="c-title" name="title" class="w-full bg-transparent text-[26px] font-semibold leading-tight tracking-[-0.01em] text-ink outline-none placeholder:text-ink-muted/50"
+            <input id="c-title" name="title" class="w-full bg-transparent text-[28px] font-semibold leading-tight tracking-[-0.01em] text-ink outline-none placeholder:text-ink-muted/50"
               maxlength="200" autocomplete="off" [placeholder]="kind() === 'POST' ? 'Tytuł wpisu' : 'Tytuł strony'" [disabled]="!canWrite" [(ngModel)]="f.title" />
-            <p class="mt-1.5 truncate text-[12.5px] text-ink-muted">{{ host() }}{{ prefix() }}<span class="text-ink-soft">{{ f.slug || slugPreview() }}</span></p>
+            <p class="mt-1.5 truncate text-[13px] text-ink-muted">{{ host() }}{{ prefix() }}<span class="text-ink-soft">{{ f.slug || slugPreview() }}</span></p>
 
             @if (kind() === 'POST') {
               <div class="mt-5">

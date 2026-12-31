@@ -19,7 +19,7 @@ import { IntegrationStatuses, STATE_PILL } from './integration-status';
     <section class="mt-7" [attr.aria-labelledby]="'sum-' + category()">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 [id]="'sum-' + category()" class="text-[14.5px] font-semibold text-ink">{{ heading() }}</h2>
+          <h2 [id]="'sum-' + category()" class="text-[15px] font-semibold text-ink">{{ heading() }}</h2>
           <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">{{ description() }}</p>
         </div>
         <a class="inline-flex items-center gap-1 text-[13px] font-medium text-primary-strong hover:underline"
@@ -36,7 +36,7 @@ import { IntegrationStatuses, STATE_PILL } from './integration-status';
                 <span class="block truncate text-[12px] text-ink-muted">{{ i.summary }}</span>
               </span>
               @if (st) {<span class="settings-pill shrink-0 whitespace-nowrap" [class]="pill[st.state]">{{ st.label }}</span>}
-              <span class="hidden text-[12.5px] font-medium text-primary-strong sm:inline">{{ st?.state === 'on' || st?.state === 'set' ? 'Zarządzaj' : st?.state === 'unavailable' ? 'Szczegóły' : 'Połącz' }}</span>
+              <span class="hidden text-[13px] font-medium text-primary-strong sm:inline">{{ st?.state === 'on' || st?.state === 'set' ? 'Zarządzaj' : st?.state === 'unavailable' ? 'Szczegóły' : 'Połącz' }}</span>
               <svg [lucideIcon]="icons.chevronRight" [size]="16" class="shrink-0 text-ink-muted" />
             </a>
           </li>

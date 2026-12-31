@@ -43,7 +43,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
     .st-money td { padding-top: 8px; padding-bottom: 8px; }
     .st-money td:not(:first-child) { white-space: nowrap; }
     .st-money .is-total td { font-weight: 600; color: var(--color-ink); border-top: 1px solid var(--color-line); }
-    .st-money .is-minor td { color: var(--color-ink-muted); font-size: 12.5px; }
+    .st-money .is-minor td { color: var(--color-ink-muted); font-size: 13px; }
   `],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -67,7 +67,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
           <button type="button" class="ml-1 font-medium underline underline-offset-2" (click)="report.reload(); prev.reload()">Spróbuj ponownie</button></sv-alert>
       }
       @if (compareLocked()) {
-        <p class="mt-3 text-[12.5px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
+        <p class="mt-3 text-[13px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
       }
 
       <!-- Key figures with the chart of the chosen one -->
@@ -85,7 +85,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
           }
         </div>
         <ng-template #kpi let-k>
-          <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}</span>
+          <span class="flex items-center gap-1 text-[13px] font-medium text-ink-muted">{{ k.label }}</span>
           @if (!report.hasValue()) {
             <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
           } @else {
@@ -165,7 +165,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
               }
             </ul>
             @if (report.value()!.totals.canceled) {
-              <p class="mt-4 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px] text-ink-soft">Anulowano {{ canceledShare() }} zamówień okresu ({{ fmt(report.value()!.totals.canceled) }}) — nie wliczamy ich do sprzedaży.</p>
+              <p class="mt-4 rounded-lg bg-canvas px-3 py-2.5 text-[13px] text-ink-soft">Anulowano {{ canceledShare() }} zamówień okresu ({{ fmt(report.value()!.totals.canceled) }}) — nie wliczamy ich do sprzedaży.</p>
             }
           } @else {
             <p class="mt-4 text-[13px] text-ink-muted">Brak zamówień w tym okresie.</p>
@@ -182,7 +182,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
             <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }} · liczba zamówień {{ heat().unit }}</p>
           </div>
           @if (peak(); as p) {
-            <p class="text-[12.5px] text-ink-soft">Najwięcej zamówień: <strong class="font-semibold text-ink">{{ p }}</strong></p>
+            <p class="text-[13px] text-ink-soft">Najwięcej zamówień: <strong class="font-semibold text-ink">{{ p }}</strong></p>
           }
         </div>
         @if (heat().max) {
@@ -279,14 +279,14 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
               @if (p.thumbnailUrl) {<img [src]="p.thumbnailUrl" alt="" class="size-full object-cover" loading="lazy" />} @else {<svg [lucideIcon]="icons.image" [size]="15" />}
             </span>
             <span class="min-w-0"><span class="block truncate font-medium text-ink">{{ p.name }}</span>
-              @if (!p.productId) {<span class="block text-[11.5px] text-ink-muted">produkt usunięty</span>}</span>
+              @if (!p.productId) {<span class="block text-[12px] text-ink-muted">produkt usunięty</span>}</span>
           </ng-template>
         } @else {
           <p class="st-empty mt-3">Brak sprzedaży w tym okresie.</p>
         }
       </section>
 
-      <details class="st-card mt-5 px-5 py-4 text-[12.5px] leading-relaxed text-ink-soft">
+      <details class="st-card mt-5 px-5 py-4 text-[13px] leading-relaxed text-ink-soft">
         <summary class="cursor-pointer font-medium text-ink">Jak liczymy sprzedaż?</summary>
         <ul class="mt-2 list-disc space-y-1 pl-5">
           <li>Liczymy zamówienia złożone w wybranym okresie — ze sklepu i dodane w panelu — według dnia złożenia w strefie czasowej sklepu ({{ zone() }}). Również nieopłacone.</li>

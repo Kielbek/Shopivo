@@ -66,7 +66,7 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
               }
             </div>
             <div class="min-w-0 flex-1">
-              <p class="text-[12px] font-medium uppercase tracking-wide text-ink-muted">Twój szablon</p>
+              <p class="text-[12px] font-medium text-ink-muted">Twój szablon</p>
               <h2 id="cur-name" class="mt-0.5 text-[18px] font-semibold text-ink">{{ cur.name }}</h2>
               <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-soft">
                 <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full" [style.background]="draftChanges() ? '#d97706' : publishedAt() ? '#16a34a' : '#a3a3a3'"></span>
@@ -113,7 +113,7 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
         @if (style() || industry()) {
           <button type="button" class="text-[13px] font-medium text-primary hover:underline" (click)="style.set(null); industry.set(null)">Wyczyść filtry</button>
         } @else if (storeIndustry(); as own) {
-          <p class="text-[12.5px] text-ink-muted">Najpierw szablony dla branży: {{ own }}</p>
+          <p class="text-[13px] text-ink-muted">Najpierw szablony dla branży: {{ own }}</p>
         }
       </div>
 
@@ -143,8 +143,8 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     @if (recommended(p)) {<sv-badge tone="success">Dla Twojej branży</sv-badge>}
-                    <h3 class="text-[15.5px] font-semibold text-ink">{{ p.name }}</h3>
-                    <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ styleLabels[meta.style] }}@if (usageOf(p.code); as n) { · {{ stores(n) }}}</p>
+                    <h3 class="text-[15px] font-semibold text-ink">{{ p.name }}</h3>
+                    <p class="mt-0.5 text-[13px] text-ink-muted">{{ styleLabels[meta.style] }}@if (usageOf(p.code); as n) { · {{ stores(n) }}}</p>
                   </div>
                   <div class="flex shrink-0 -space-x-1 pt-1" [attr.aria-label]="'Kolory szablonu ' + p.name" role="img">
                     @for (c of swatches(p); track $index) {<span class="size-5 rounded-full border-2 border-card ring-1 ring-black/10" [style.background]="c"></span>}

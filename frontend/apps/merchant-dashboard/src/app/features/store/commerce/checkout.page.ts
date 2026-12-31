@@ -92,7 +92,7 @@ interface Draft extends CheckoutPreferences {
                     [value]="d.dispatchCutoff" (change)="patch({ dispatchCutoff: $any($event.target).value || '14:00' })" />
                 </label>
               </div>
-              <p class="mt-3 rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">
+              <p class="mt-3 rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[13px] leading-relaxed text-ink-soft">
                 Gdyby klient zamawiał teraz, zobaczyłby: <strong class="font-medium text-ink">{{ dispatchExample(d) }}</strong><br />
                 Po {{ d.dispatchCutoff }}, w weekendy i święta liczymy od następnego dnia roboczego. W czasie przerwy w zamówieniach termin się nie wyświetla.
               </p>
@@ -173,7 +173,7 @@ interface Draft extends CheckoutPreferences {
             <sv-switch-row label="Sklep tylko dla osób pełnoletnich" [disabled]="!canEdit" [checked]="d.ageGate"
               (checkedChange)="patch({ ageGate: $event })"
               hint="Przy pierwszym wejściu klient odpowiada, czy ma ukończone 18 lat. W zamówieniu zaznacza oświadczenie o wieku — zapisujemy je w historii zamówienia.">
-              <p class="rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">
+              <p class="rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[13px] leading-relaxed text-ink-soft">
                 To oświadczenie klienta, a nie sprawdzenie dokumentu. Jeśli przepisy wymagają więcej (np. sprawdzenia dowodu przy odbiorze),
                 zadbaj o to sam. Zanim zaczniesz sprzedawać na odległość, sprawdź, czy przepisy na to pozwalają dla Twoich produktów.
               </p>
@@ -187,24 +187,24 @@ interface Draft extends CheckoutPreferences {
               hint="Sklep będzie dostępny, ale klienci zobaczą komunikat i nie będą mogli złożyć zamówienia.">
               <div class="grid gap-3">
                 <label class="block">
-                  <span class="mb-1 block text-[12.5px] font-medium text-ink">Komunikat dla klientów</span>
+                  <span class="mb-1 block text-[13px] font-medium text-ink">Komunikat dla klientów</span>
                   <textarea class="sv-input !h-auto min-h-[72px] w-full py-2 !text-[13px]" maxlength="200" rows="2" [disabled]="!canEdit"
                     placeholder="Sklep chwilowo nie przyjmuje zamówień. Możesz przeglądać ofertę i dodawać produkty do ulubionych."
                     [value]="d.pauseMessage ?? ''" (input)="patch({ pauseMessage: $any($event.target).value || null })"></textarea>
-                  <span class="mt-1 block text-right text-[11.5px] text-ink-muted">{{ (d.pauseMessage ?? '').length }}/200</span>
+                  <span class="mt-1 block text-right text-[12px] text-ink-muted">{{ (d.pauseMessage ?? '').length }}/200</span>
                 </label>
                 <label class="flex flex-wrap items-center gap-2">
                   <span class="text-[13px] text-ink-soft">Wznów automatycznie od</span>
                   <input type="date" class="sv-input !h-8 !w-40 !text-[13px]" [min]="tomorrow" [disabled]="!canEdit"
                     [value]="d.ordersResumeOn ?? ''" (change)="patch({ ordersResumeOn: $any($event.target).value || null })" />
-                  <span class="text-[12.5px] text-ink-muted">opcjonalnie — bez daty przerwa trwa do wyłączenia</span>
+                  <span class="text-[13px] text-ink-muted">opcjonalnie — bez daty przerwa trwa do wyłączenia</span>
                 </label>
               </div>
             </sv-switch-row>
           </sv-settings-card>
           <sv-settings-card id="k-number" icon="orders" title="Numery zamówień">
             <sv-field-row label="Prefiks" for="prefix" hint="Opcjonalnie. Do 6 liter lub cyfr, na końcu może być myślnik.">
-              <input id="prefix" class="sv-input uppercase" maxlength="7" placeholder="np. SK-" autocomplete="off" [disabled]="!canEdit"
+              <input id="prefix" class="sv-input" maxlength="7" placeholder="np. SK-" autocomplete="off" [disabled]="!canEdit"
                 [value]="d.orderPrefix" (input)="setPrefix($any($event.target))" [attr.aria-invalid]="prefixError() ? true : null" />
               @if (prefixError(); as e) {<p class="sv-error-text mt-1.5 text-[12px]">{{ e }}</p>}
             </sv-field-row>
@@ -218,7 +218,7 @@ interface Draft extends CheckoutPreferences {
               Następne zamówienie: <b class="font-semibold tabular-nums text-ink">{{ orderName() }}</b>
             </p>
           </sv-settings-card>
-          <p class="text-[12.5px] text-ink-muted">
+          <p class="text-[13px] text-ink-muted">
             Nieopłacone zamówienia anuluje się automatycznie według ustawień w
             <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'platnosci']">Płatnościach</a>.
           </p>

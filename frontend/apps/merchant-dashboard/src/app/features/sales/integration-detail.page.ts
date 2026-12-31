@@ -33,7 +33,7 @@ import { PlanLock } from '../store/plan-lock';
           <div class="sv-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
             <sv-brand-logo [brand]="d.brand" [name]="d.name" class="h-16 w-36" />
             <div class="min-w-0">
-              <p class="text-[12px] font-medium uppercase tracking-[0.06em] text-ink-muted">{{ labels[d.category] }}</p>
+              <p class="text-[12px] font-medium text-ink-muted">{{ labels[d.category] }}</p>
               <p class="mt-1 text-[14px] leading-6 text-ink">{{ d.summary }}</p>
             </div>
           </div>
@@ -62,14 +62,14 @@ import { PlanLock } from '../store/plan-lock';
         </div>
 
         <aside class="sv-card p-5 lg:sticky lg:top-6" aria-label="O integracji">
-          <h2 class="text-[13.5px] font-semibold text-ink">Co zyskujesz</h2>
+          <h2 class="text-[15px] font-semibold text-ink">Co zyskujesz</h2>
           <ul class="mt-3 space-y-2.5">
             @for (f of d.features; track f) {
               <li class="flex gap-2.5 text-[13px] leading-5 text-ink-soft">
                 <svg [lucideIcon]="icons.check" [size]="16" class="mt-0.5 shrink-0 text-success-ink" />{{ f }}</li>
             }
           </ul>
-          <h2 class="mt-5 border-t border-line pt-5 text-[13.5px] font-semibold text-ink">Czego potrzebujesz</h2>
+          <h2 class="mt-5 border-t border-line pt-5 text-[15px] font-semibold text-ink">Czego potrzebujesz</h2>
           <p class="mt-2 text-[13px] leading-5 text-ink-soft">{{ d.requires }}</p>
           <a class="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-primary-strong hover:underline" [href]="d.website" target="_blank" rel="noopener">
             Otwórz stronę serwisu<svg [lucideIcon]="icons.external" [size]="14" /></a>

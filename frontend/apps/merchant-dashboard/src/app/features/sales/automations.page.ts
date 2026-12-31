@@ -123,7 +123,7 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
             <ul class="mt-2 grid gap-2 sm:grid-cols-2">
               @for (e of examples; track e.title) {
                 <li><button type="button" class="example" (click)="openExample(e.form())">
-                  <span class="block font-medium text-ink">{{ e.title }}</span><span class="block text-[12.5px] text-ink-muted">{{ e.text }}</span></button></li>
+                  <span class="block font-medium text-ink">{{ e.title }}</span><span class="block text-[13px] text-ink-muted">{{ e.text }}</span></button></li>
               }
             </ul>
           </div>
@@ -141,7 +141,7 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
                   @if (!r.enabled) { · wyłączona}
                 </p>
               </div>
-              <label class="relative z-[1] flex shrink-0 items-center gap-2 text-[12.5px] text-ink-soft">
+              <label class="relative z-[1] flex shrink-0 items-center gap-2 text-[13px] text-ink-soft">
                 <input type="checkbox" role="switch" class="sv-switch" [checked]="r.enabled" [disabled]="!canWrite || toggling() === r.id"
                   [attr.aria-label]="(r.enabled ? 'Wyłącz regułę ' : 'Włącz regułę ') + r.name" (change)="toggle(r, $any($event.target).checked)" />
                 <span class="hidden sm:inline">{{ r.enabled ? 'Włączona' : 'Wyłączona' }}</span>
@@ -235,7 +235,7 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
                   </li>
                 }
               </ul>
-              @if (hasNotify(f)) {<p class="mt-2 text-[12.5px] text-ink-muted">E-mail dostają osoby z zespołu, które mają dostęp do zamówień.</p>}
+              @if (hasNotify(f)) {<p class="mt-2 text-[13px] text-ink-muted">E-mail dostają osoby z zespołu, które mają dostęp do zamówień.</p>}
             </section>
           </fieldset>
 

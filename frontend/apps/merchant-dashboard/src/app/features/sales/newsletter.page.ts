@@ -37,7 +37,7 @@ const STATUS: Record<NewsletterStatus, { label: string; tone: 'success' | 'info'
 
     <div class="mt-6 grid gap-3 sm:grid-cols-3">
       @for (s of tiles; track s.status) {
-        <button type="button" class="sv-card p-4 text-left transition-colors hover:border-line-strong" [class.ring-2]="status() === s.status" [class.ring-primary]="status() === s.status"
+        <button type="button" class="sv-card p-5 text-left transition-colors hover:border-line-strong" [class.ring-2]="status() === s.status" [class.ring-primary]="status() === s.status"
           [attr.aria-pressed]="status() === s.status" (click)="filter(status() === s.status ? null : s.status)">
           <p class="text-[12px] text-ink-muted">{{ s.label }}</p>
           @if (summary.isLoading() && !summary.value()) {<span class="sv-shimmer mt-1 block h-7 w-12 rounded"></span>}

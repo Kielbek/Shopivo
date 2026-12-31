@@ -226,7 +226,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     .identity > sv-avatar { flex:none; }
     .identity > div, .identity strong { min-width:0; overflow-wrap:anywhere; }
     strong, legend { font-weight:550; color:var(--color-ink); font-size:14px; }
-    small, .date { font-size:12.5px; color:var(--color-ink-soft); }
+    small, .date { font-size:13px; color:var(--color-ink-soft); }
     .identity > div > small { display:block; margin-top:2px; }
     .identity strong small { font-weight:400; }
     .role { width:fit-content; font-weight:500; text-align:left; font-size:13px; gap:7px; }
@@ -251,7 +251,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     .options label:has(:checked) { border-color:var(--color-primary); color:var(--color-primary); background:var(--color-primary-soft); }
     .options input { accent-color:#245ab8; width:15px; height:15px; flex:none; }
     .compare { margin:20px 0 8px; flex-wrap:wrap; }
-    .compare button, summary { color:var(--color-primary); font-size:12.5px; font-weight:500; }
+    .compare button, summary { color:var(--color-primary); font-size:13px; font-weight:500; }
     .diff { padding:8px 0; border-top:1px solid var(--color-line); font-size:13px; }
     .diff > span { color:var(--color-ink); }
     .diff div { font-size:12px; gap:7px; flex:none; }
@@ -276,8 +276,8 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
       .search input { font-size:16px; }
     }
     @media (max-width:500px) {
-      .options label { padding:8px; gap:6px; font-size:12.5px; line-height:1.3; }
-      .diff { font-size:12.5px; }
+      .options label { padding:8px; gap:6px; font-size:13px; line-height:1.3; }
+      .diff { font-size:13px; }
     }
     @media (max-width:359px) {
       .options { grid-template-columns:1fr; }

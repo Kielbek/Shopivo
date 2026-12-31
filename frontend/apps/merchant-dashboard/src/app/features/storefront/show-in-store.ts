@@ -63,12 +63,12 @@ const TEXTS: Record<QuickSectionKind, { title: string; where: string; ask: strin
           <a class="ml-auto font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'edytor-wygladu']">Dopasuj w edytorze</a>
         </p>
       }
-      @if (!canWrite) {<p class="mt-1 text-[11.5px] text-ink-muted">Zmiana wymaga uprawnienia do wyglądu sklepu.</p>}
+      @if (!canWrite) {<p class="mt-1 text-[12px] text-ink-muted">Zmiana wymaga uprawnienia do wyglądu sklepu.</p>}
     </div>
 
     <sv-dialog [open]="asking()" [heading]="t().ask" (closed)="asking.set(false)">
       <p class="text-[13.5px] leading-relaxed text-ink-soft">{{ t().where }}</p>
-      <p class="mt-2 text-[12.5px] text-ink-muted">Wygląd i miejsce zmienisz później w edytorze wyglądu. Pozostałe niezapisane zmiany z edytora nie zostaną opublikowane.</p>
+      <p class="mt-2 text-[13px] text-ink-muted">Wygląd i miejsce zmienisz później w edytorze wyglądu. Pozostałe niezapisane zmiany z edytora nie zostaną opublikowane.</p>
       <div class="mt-5 flex justify-end gap-2">
         <button sv-button variant="secondary" (click)="asking.set(false)">Nie teraz</button>
         <button sv-button [loading]="busy()" (click)="set(true, true)">Tak, pokaż w sklepie</button>

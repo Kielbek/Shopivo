@@ -73,16 +73,16 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
                       <span class="inline-flex items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-[12px] text-ink-soft"><svg [lucideIcon]="icons.categories" [size]="12" />{{ c.name }}</span>
                     }
                     @if (p.categories.length > 3) {<span class="text-[12px] text-ink-muted">+{{ p.categories.length - 3 }}</span>}
-                    @if (p.status !== 'ENDED') {<span class="text-[12.5px] text-ink-muted">· {{ count(p.productCount) }} w sprzedaży</span>}
+                    @if (p.status !== 'ENDED') {<span class="text-[13px] text-ink-muted">· {{ count(p.productCount) }} w sprzedaży</span>}
                   </span>
                 } @else {
                   <span class="mt-1 block text-[13px] text-ink-soft">Cały sklep
                     @if (p.status !== 'ENDED') {· <span class="tabular-nums">{{ count(p.productCount) }}</span> w sprzedaży}</span>
                 }
-                <span class="mt-1 block text-[12.5px] tabular-nums text-ink-muted">{{ date(p.startsAt) }} → {{ date(p.endsAt) }}</span>
+                <span class="mt-1 block text-[13px] tabular-nums text-ink-muted">{{ date(p.startsAt) }} → {{ date(p.endsAt) }}</span>
               </span>
               <span class="w-full shrink-0 sm:w-48">
-                <span class="block text-[12.5px] font-medium" [class]="p.status === 'ACTIVE' ? 'text-success-ink' : 'text-ink-soft'">{{ state(p).text }}</span>
+                <span class="block text-[13px] font-medium" [class]="p.status === 'ACTIVE' ? 'text-success-ink' : 'text-ink-soft'">{{ state(p).text }}</span>
                 @if (p.status === 'ACTIVE') {
                   <span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-label="Upłynęło z czasu promocji"
                     [attr.aria-valuenow]="pct(p)" aria-valuemin="0" aria-valuemax="100">
@@ -112,7 +112,7 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
           </sv-card></li>
         }
       </ul>
-      <p class="mt-4 flex items-start gap-2 text-[12.5px] leading-snug text-ink-muted">
+      <p class="mt-4 flex items-start gap-2 text-[13px] leading-snug text-ink-muted">
         <svg [lucideIcon]="icons.info" [size]="15" class="mt-0.5 shrink-0" />
         Gdy na produkt działa kilka promocji, klient płaci najniższą cenę — rabaty się nie sumują. Zakończone promocje zostają tu 30 dni (są potrzebne do ceny Omnibus), potem możesz je usunąć.
       </p>

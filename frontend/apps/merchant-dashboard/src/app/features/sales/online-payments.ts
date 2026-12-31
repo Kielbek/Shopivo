@@ -19,7 +19,7 @@ import { BrandLogoComponent } from './brand-logo';
   template: `
     <section [class.mt-7]="!only()" [attr.aria-labelledby]="only() ? null : 'online-pay-h'">
       @if (!only()) {
-      <h2 id="online-pay-h" class="text-[14.5px] font-semibold text-ink">Płatności online</h2>
+      <h2 id="online-pay-h" class="text-[15px] font-semibold text-ink">Płatności online</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">BLIK, karty i szybkie przelewy. Pieniądze trafiają prosto na Twoje konto u operatora —
         Sklepoo ich nie przechowuje. Sklep ma jednego operatora; wybór innego zastępuje poprzedniego.</p>
       }
@@ -39,7 +39,7 @@ import { BrandLogoComponent } from './brand-logo';
                 <span class="settings-pill" [class]="s.enabled ? '!bg-success-soft !text-success-ink' : ''">{{ statusLabel(s) }}</span>
                 @if (s.sandbox) {<span class="settings-pill !bg-warning-soft !text-warning-ink">Tryb testowy</span>}
               </p>
-              <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ statusHint(s) }}</p>
+              <p class="mt-0.5 text-[13px] text-ink-muted">{{ statusHint(s) }}</p>
             </div>
             @if (canWrite) {
               @if (s.enabled) {
@@ -71,7 +71,7 @@ import { BrandLogoComponent } from './brand-logo';
                     @if (op.id === 'stripe') {<span class="settings-pill !bg-neon-soft !text-primary-strong">Polecane</span>}
                     @if (current) {<span class="settings-pill">Twój operator</span>}
                   </h3>
-                  <p class="mt-1 text-[12.5px] leading-5 text-ink-soft">{{ op.description }}</p>
+                  <p class="mt-1 text-[13px] leading-5 text-ink-soft">{{ op.description }}</p>
                 </div>
               </div>
               }
@@ -83,7 +83,7 @@ import { BrandLogoComponent } from './brand-logo';
               <div class="flex flex-wrap items-center gap-2" [class]="only() ? 'mt-4' : 'mt-4 border-t border-line pt-4'">
                 @if (op.connect) {
                   @if (!op.available) {
-                    <p class="text-[12.5px] text-ink-muted">Wymaga włączenia Stripe Connect na platformie Sklepoo (klucz platformy po stronie serwera).</p>
+                    <p class="text-[13px] text-ink-muted">Wymaga włączenia Stripe Connect na platformie Sklepoo (klucz platformy po stronie serwera).</p>
                   } @else if (canWrite) {
                     <button sv-button size="sm" [variant]="current ? 'secondary' : 'primary'" [loading]="busy() === 'stripe'" (click)="connectStripe()">
                       {{ current ? (stripe()?.chargesEnabled ? 'Ustawienia konta w Stripe' : 'Dokończ zakładanie konta') : 'Połącz ze Stripe' }}
@@ -95,7 +95,7 @@ import { BrandLogoComponent } from './brand-logo';
                   }
                 } @else if (canWrite) {
                   <button sv-button size="sm" variant="secondary" (click)="select(op)">{{ current ? 'Zmień dane' : 'Połącz' }}</button>
-                  @if (op.docsUrl) {<a class="text-[12.5px] text-ink-muted hover:text-ink" [href]="op.docsUrl" target="_blank" rel="noopener">Dokumentacja ↗</a>}
+                  @if (op.docsUrl) {<a class="text-[13px] text-ink-muted hover:text-ink" [href]="op.docsUrl" target="_blank" rel="noopener">Dokumentacja ↗</a>}
                 }
               </div>
             </article>
@@ -110,7 +110,7 @@ import { BrandLogoComponent } from './brand-logo';
               @if (!only()) {<sv-brand-logo [brand]="op.id" [name]="op.name" class="h-9 w-20" />}
               <h3 id="keys-h" class="flex-1 text-[14px] font-semibold text-ink">Dane konta {{ op.name }}</h3>
               @if (!only()) {<button type="button" class="text-[13px] text-ink-muted hover:text-ink" (click)="selected.set(null)">Zamknij</button>}
-              @else if (op.docsUrl) {<a class="text-[12.5px] text-ink-muted hover:text-ink" [href]="op.docsUrl" target="_blank" rel="noopener">Dokumentacja ↗</a>}
+              @else if (op.docsUrl) {<a class="text-[13px] text-ink-muted hover:text-ink" [href]="op.docsUrl" target="_blank" rel="noopener">Dokumentacja ↗</a>}
             </div>
             @if (state() && state()!.providerId !== op.id) {
               <sv-alert tone="warning" class="mt-3">Zapisanie zastąpi obecnego operatora ({{ state()!.providerName }}). Płatności będą wyłączone do czasu sprawdzenia połączenia.</sv-alert>

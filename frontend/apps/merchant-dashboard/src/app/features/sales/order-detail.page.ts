@@ -94,7 +94,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               <span class="grid size-9 place-items-center rounded-full" [class]="fulfil(o).tone"><svg [lucideIcon]="icons[fulfil(o).icon]" [size]="17" /></span>
               <div class="min-w-0 flex-1">
                 <h2 id="ful-h" class="text-[15px] font-semibold text-ink">{{ fulfil(o).title }} <span class="font-normal text-ink-muted">· {{ itemCount(o) }} szt.</span></h2>
-                <p class="text-[12.5px] text-ink-muted">{{ o.shippingMethodName || 'Bez dostawy' }}@if (o.trackingNumber) { · nr {{ o.trackingNumber }}}</p>
+                <p class="text-[13px] text-ink-muted">{{ o.shippingMethodName || 'Bez dostawy' }}@if (o.trackingNumber) { · nr {{ o.trackingNumber }}}</p>
               </div>
               @if (carrierBrand(o); as brand) {<sv-brand-logo [brand]="brand" class="h-9 w-20" />}
               @if (canWrite && editState.value(); as es) {
@@ -113,10 +113,10 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
                   <div class="min-w-0 flex-1">
                     @if (i.productId) {<a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', t(), 'produkty', i.productId]">{{ i.name }}</a>}
                     @else {<span class="font-medium text-ink">{{ i.name }}</span>}
-                    <p class="mt-0.5 text-[12.5px] text-ink-muted">@if (i.variantTitle) {{{ i.variantTitle }}}@if (i.variantTitle && i.sku) { · }@if (i.sku) {SKU {{ i.sku }}}</p>
+                    <p class="mt-0.5 text-[13px] text-ink-muted">@if (i.variantTitle) {{{ i.variantTitle }}}@if (i.variantTitle && i.sku) { · }@if (i.sku) {SKU {{ i.sku }}}</p>
                     @if (i.parts?.length) {
                       <!-- a bundle: what to put in the parcel for this line (all sets together) -->
-                      <ul class="mt-1.5 space-y-0.5 border-l-2 border-line pl-2.5 text-[12.5px] text-ink-soft" [attr.aria-label]="'Skład zestawu: ' + i.name" data-order-parts>
+                      <ul class="mt-1.5 space-y-0.5 border-l-2 border-line pl-2.5 text-[13px] text-ink-soft" [attr.aria-label]="'Skład zestawu: ' + i.name" data-order-parts>
                         @for (part of i.parts; track $index) {
                           <li><span class="font-semibold tabular-nums text-ink">{{ part.quantity * i.quantity }} ×</span> {{ part.name }}@if (part.variantTitle) {<span class="text-ink-muted"> · {{ part.variantTitle }}</span>}@if (part.sku) {<span class="text-ink-muted"> · SKU {{ part.sku }}</span>}</li>
                         }
@@ -130,7 +130,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               }
             </ul>
             @if (o.status !== 'CANCELED' && (o.shippingAddress || o.pickupPoint) && !o.shippingCarrier && !o.trackingNumber) {
-              <footer class="flex flex-wrap items-center gap-3 border-t border-line bg-canvas px-5 py-3.5 text-[12.5px] text-ink-soft">
+              <footer class="flex flex-wrap items-center gap-3 border-t border-line bg-canvas px-5 py-3.5 text-[13px] text-ink-soft">
                 <svg [lucideIcon]="icons.info" [size]="15" class="shrink-0 text-ink-muted" />
                 <span class="min-w-0 flex-1">Ten sposób dostawy nie jest połączony z kurierem — etykietę zrobisz u przewoźnika, numer wpiszesz przy wysyłce.</span>
                 <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', t(), 'integracje']" [queryParams]="{ kategoria: 'wysylka' }">Połącz kuriera</a>
@@ -149,7 +149,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
                 <svg [lucideIcon]="icons.payments" [size]="17" /></span>
               <div class="min-w-0 flex-1">
                 <h2 id="pay-h" class="text-[15px] font-semibold text-ink">{{ o.paymentStatus === 'PAID' ? 'Opłacone' : o.paymentStatus === 'REFUNDED' ? 'Zwrócone' : o.status === 'CANCELED' ? 'Zamówienie anulowane' : 'Oczekuje na płatność' }}</h2>
-                <p class="text-[12.5px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}@if (o.paidAt) { · {{ o.paidAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}}</p>
+                <p class="text-[13px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}@if (o.paidAt) { · {{ o.paidAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}}</p>
               </div>
               @if (canWrite && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {
                 <button sv-button size="sm" variant="secondary" [loading]="busy()" (click)="run(api.markPaid(t(), o.id, o.version), 'Oznaczono jako opłacone.')">Oznacz jako opłacone</button>
@@ -265,14 +265,14 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           }
           @if (o.customerNote) {
             <section class="rounded-[var(--radius-card)] border border-warning/40 bg-warning-soft px-5 py-4" aria-label="Uwagi klienta">
-              <p class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-warning-ink"><svg [lucideIcon]="icons.info" [size]="14" />Uwagi klienta</p>
+              <p class="flex items-center gap-2 text-[12px] font-medium text-warning-ink"><svg [lucideIcon]="icons.info" [size]="14" />Uwagi klienta</p>
               <p class="mt-1.5 text-[13.5px] leading-5 text-ink">{{ o.customerNote }}</p>
             </section>
           }
 
           @if (o.giftWrap || o.giftMessage) {
             <section class="rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4" aria-label="Prezent">
-              <p class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-ink-muted"><svg [lucideIcon]="icons.gift" [size]="14" />To prezent</p>
+              <p class="flex items-center gap-2 text-[12px] font-medium text-ink-muted"><svg [lucideIcon]="icons.gift" [size]="14" />To prezent</p>
               @if (o.giftWrap) {
                 <p class="mt-1.5 text-[13.5px] font-semibold text-ink">Zapakuj na prezent</p>
                 <p class="text-[12px] text-ink-muted">Klient wybrał pakowanie na prezent. Nie wkładaj do paczki dokumentu z cenami.</p>
@@ -286,13 +286,13 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           }
 
           <section class="sv-card p-5" aria-labelledby="cus-h">
-            <h2 id="cus-h" class="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">Klient</h2>
+            <h2 id="cus-h" class="text-[15px] font-semibold text-ink">Klient</h2>
             <div class="mt-3 flex items-center gap-3">
               <sv-avatar [name]="o.firstName + ' ' + o.lastName" />
               <div class="min-w-0">
                 @if (o.customerId) {<a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', t(), 'klienci', o.customerId]">{{ o.firstName }} {{ o.lastName }}</a>}
                 @else {<p class="font-medium text-ink">{{ o.firstName }} {{ o.lastName }}</p>}
-                @if (customer.value(); as c) {<p class="text-[12.5px] text-ink-muted">{{ c.ordersCount === 1 ? 'Pierwsze zamówienie' : c.ordersCount + ' zamówień · ' + (c.totalSpentMinor | svMoney: o.currency) }}</p>}
+                @if (customer.value(); as c) {<p class="text-[13px] text-ink-muted">{{ c.ordersCount === 1 ? 'Pierwsze zamówienie' : c.ordersCount + ' zamówień · ' + (c.totalSpentMinor | svMoney: o.currency) }}</p>}
               </div>
             </div>
             <ul class="mt-4 space-y-1.5 text-[13px]">
@@ -310,7 +310,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           @if (o.shippingAddress || o.pickupPoint) {
             <section class="sv-card p-5" aria-labelledby="addr-h">
               <div class="flex items-center justify-between gap-3">
-                <h2 id="addr-h" class="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">{{ o.pickupPoint ? 'Odbiór w punkcie' : 'Adres dostawy' }}</h2>
+                <h2 id="addr-h" class="text-[15px] font-semibold text-ink">{{ o.pickupPoint ? 'Odbiór w punkcie' : 'Adres dostawy' }}</h2>
                 <span class="flex items-center gap-1">
                   @if (canWrite && o.shippingAddress && editState.value()?.addressEditable) {
                     <button type="button" class="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-ink-muted hover:bg-hover hover:text-ink" (click)="editingAddress.set(true)"><svg [lucideIcon]="icons.pencil" [size]="13" />Zmień</button>
@@ -324,7 +324,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               }
               @if (o.shippingAddress; as a) {
                 <address class="mt-3 whitespace-pre-line text-[13.5px] not-italic leading-6 text-ink">{{ lines(a) }}</address>
-                <a class="mt-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-primary-strong hover:underline" target="_blank" rel="noopener"
+                <a class="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-primary-strong hover:underline" target="_blank" rel="noopener"
                   [href]="'https://www.google.com/maps/search/?api=1&query=' + mapQuery(a)">Pokaż na mapie<svg [lucideIcon]="icons.external" [size]="12" /></a>
               }
             </section>
@@ -332,7 +332,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 
           @if (o.billing; as b) {
             <section class="sv-card p-5" aria-labelledby="bill-h">
-              <h2 id="bill-h" class="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">Dane do faktury</h2>
+              <h2 id="bill-h" class="text-[15px] font-semibold text-ink">Dane do faktury</h2>
               <p class="mt-3 text-[13.5px] font-medium text-ink">{{ b.companyName }}</p>
               <p class="text-[13px] text-ink-soft">NIP {{ b.taxId }}</p>
               @if (b.address) {<address class="mt-1 whitespace-pre-line text-[13px] not-italic text-ink-soft">{{ lines(b.address) }}</address>}

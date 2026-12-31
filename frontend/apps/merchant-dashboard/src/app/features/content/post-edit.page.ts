@@ -78,7 +78,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
                 }
               </div>
               <div class="border-b border-line px-5 py-3 sm:px-7">
-                <label for="cover-alt" class="text-[12.5px] font-medium text-ink">Opis okładki <span class="font-normal text-ink-muted">— czytają go niewidomi klienci i Google Grafika</span></label>
+                <label for="cover-alt" class="text-[13px] font-medium text-ink">Opis okładki <span class="font-normal text-ink-muted">— czytają go niewidomi klienci i Google Grafika</span></label>
                 <input id="cover-alt" class="sv-input mt-1 !h-9" maxlength="200" placeholder="Np. Pluszowy miś na drewnianej półce w pokoju dziecka" [disabled]="!canWrite"
                   [(ngModel)]="coverAlt" (blur)="saveCoverAlt()" (keydown.enter)="saveCoverAlt()" />
               </div>
@@ -90,7 +90,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
                 } @else {
                   <span class="grid size-10 place-items-center rounded-full bg-card text-ink-soft ring-1 ring-line"><svg [lucideIcon]="icons.imagePlus" [size]="18" /></span>
                   <span class="text-[13.5px] font-medium text-ink">Dodaj okładkę</span>
-                  <span class="text-[12.5px] text-ink-muted">Przeciągnij zdjęcie albo kliknij · JPG lub PNG do 10 MB · najlepiej poziome, ok. 1600 × 900 px</span>
+                  <span class="text-[13px] text-ink-muted">Przeciągnij zdjęcie albo kliknij · JPG lub PNG do 10 MB · najlepiej poziome, ok. 1600 × 900 px</span>
                 }
               </button>
             }
@@ -100,7 +100,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
               <label class="sr-only" for="p-title">Tytuł</label>
               <input id="p-title" name="title" class="w-full bg-transparent text-[28px] font-semibold leading-tight tracking-[-0.01em] text-ink outline-none placeholder:text-ink-muted/50"
                 maxlength="200" autocomplete="off" placeholder="Tytuł wpisu" [disabled]="!canWrite" [(ngModel)]="f.title" />
-              <p class="mt-1.5 truncate text-[12.5px] text-ink-muted">{{ host() }}/blog/<span class="text-ink-soft">{{ f.slug || slugPreview() }}</span></p>
+              <p class="mt-1.5 truncate text-[13px] text-ink-muted">{{ host() }}/blog/<span class="text-ink-soft">{{ f.slug || slugPreview() }}</span></p>
 
               <div class="mt-5">
                 <div class="flex items-baseline justify-between gap-3">
@@ -118,7 +118,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
               </div>
               @if (view() === 'edycja') {
                 <div role="tabpanel" id="panel-edycja" aria-labelledby="tab-edycja" class="mt-3">
-                  @if (uploading() === 'body') {<p class="mb-2 text-[12.5px] text-ink-soft" role="status">Wysyłamy zdjęcie…</p>}
+                  @if (uploading() === 'body') {<p class="mb-2 text-[13px] text-ink-soft" role="status">Wysyłamy zdjęcie…</p>}
                   <sv-drop-zone title="Upuść zdjęcie do tekstu" hint="Wstawimy je tam, gdzie stoi kursor · JPG lub PNG do 10 MB"
                     [backdrop]="false" [disabled]="!canWrite || !!uploading()" (files)="dropBody($event)">
                   <sv-rich-text-editor #editor [long]="true" label="Treść wpisu" placeholder="Zacznij pisać wpis…" [embeds]="embeds()"
@@ -176,9 +176,9 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
               <fieldset class="mt-4">
                 <legend class="sr-only">Kiedy opublikować</legend>
                 <div class="grid grid-cols-2 gap-1 rounded-[10px] bg-canvas p-1">
-                  <label class="cursor-pointer rounded-[8px] px-2 py-1.5 text-center text-[12.5px] font-medium has-[:checked]:bg-card has-[:checked]:text-ink has-[:checked]:shadow-sm text-ink-soft">
+                  <label class="cursor-pointer rounded-[8px] px-2 py-1.5 text-center text-[13px] font-medium has-[:checked]:bg-card has-[:checked]:text-ink has-[:checked]:shadow-sm text-ink-soft">
                     <input type="radio" class="sr-only" name="when" value="now" [(ngModel)]="when" />Od razu</label>
-                  <label class="cursor-pointer rounded-[8px] px-2 py-1.5 text-center text-[12.5px] font-medium has-[:checked]:bg-card has-[:checked]:text-ink has-[:checked]:shadow-sm text-ink-soft">
+                  <label class="cursor-pointer rounded-[8px] px-2 py-1.5 text-center text-[13px] font-medium has-[:checked]:bg-card has-[:checked]:text-ink has-[:checked]:shadow-sm text-ink-soft">
                     <input type="radio" class="sr-only" name="when" value="later" [(ngModel)]="when" />Zaplanuj</label>
                 </div>
                 @if (when === 'later') {
@@ -247,7 +247,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
                     leadingIcon="categories" (valueChange)="categoryChange($event ?? '')" />
                 }
                 @if (canWrite && !addingCategory()) {
-                  <button type="button" class="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:underline" title="Zmień nazwę, kolejność albo usuń kategorie"
+                  <button type="button" class="mt-1.5 inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline" title="Zmień nazwę, kolejność albo usuń kategorie"
                     (click)="managingCategories.set(true)">Zarządzaj kategoriami</button>
                 }
               </sv-field>

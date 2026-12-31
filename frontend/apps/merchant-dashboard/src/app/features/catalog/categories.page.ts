@@ -155,7 +155,7 @@ interface CategoryForm {
           </li>
         }
       </ul>
-      @if (bulkBusy()) {<p class="mt-3 text-[12.5px] text-ink-muted" aria-live="polite">Dodano {{ bulkDone() }} z {{ bulkTotal() }}…</p>}
+      @if (bulkBusy()) {<p class="mt-3 text-[13px] text-ink-muted" aria-live="polite">Dodano {{ bulkDone() }} z {{ bulkTotal() }}…</p>}
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" [disabled]="bulkBusy()" (click)="bulkOpen.set(false)">Anuluj</button>
         <button sv-button type="button" [loading]="bulkBusy()" (click)="bulkArt()">Dodaj grafiki</button>

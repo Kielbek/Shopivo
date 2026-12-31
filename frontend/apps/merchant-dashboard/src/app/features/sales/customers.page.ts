@@ -110,7 +110,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
                     @if (name(c) !== c.email) {<p class="text-[12px] text-ink-muted [overflow-wrap:anywhere]">{{ c.email }}</p>}
                     @if (c.tags.length) {
                       <p class="mt-1 flex flex-wrap gap-1">@for (t of c.tags.slice(0, 3); track t) {<span class="sv-chip">{{ t }}</span>}
-                        @if (c.tags.length > 3) {<span class="text-[11.5px] text-ink-muted">+{{ c.tags.length - 3 }}</span>}</p>
+                        @if (c.tags.length > 3) {<span class="text-[12px] text-ink-muted">+{{ c.tags.length - 3 }}</span>}</p>
                     }
                   </td>
                   <td>@if (c.acceptsMarketing) {<sv-badge tone="success">Zasubskrybowano</sv-badge>} @else {<sv-badge>Nie subskrybuje</sv-badge>}</td>
@@ -142,16 +142,16 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         <legend class="sr-only">Zakres eksportu</legend>
         @if (canWrite) {
           <label class="sv-choice"><input type="radio" name="scope" class="sv-radio" value="ALL" [(ngModel)]="scope" />
-            <span><span class="block font-medium text-ink">Wszyscy klienci</span><span class="block text-[12.5px] text-ink-muted">Pełna baza sklepu, również osoby spoza aktywnych filtrów</span></span></label>
+            <span><span class="block font-medium text-ink">Wszyscy klienci</span><span class="block text-[13px] text-ink-muted">Pełna baza sklepu, również osoby spoza aktywnych filtrów</span></span></label>
           <label class="sv-choice" [class.opacity-50]="!selected().size"><input type="radio" name="scope" class="sv-radio" value="SELECTED" [(ngModel)]="scope" [disabled]="!selected().size" />
-            <span><span class="block font-medium text-ink">Zaznaczeni</span><span class="block text-[12.5px] text-ink-muted">{{ selected().size }} {{ plural(selected().size) }}</span></span></label>
+            <span><span class="block font-medium text-ink">Zaznaczeni</span><span class="block text-[13px] text-ink-muted">{{ selected().size }} {{ plural(selected().size) }}</span></span></label>
         }
         @if (canExportMarketing) {
           <label class="sv-choice"><input type="radio" name="scope" class="sv-radio" value="MARKETING" [(ngModel)]="scope" />
-            <span><span class="block font-medium text-ink">Tylko subskrybenci e-maili</span><span class="block text-[12.5px] text-ink-muted">E-mail, imię, nazwisko i data zgody — do programu do newslettera</span></span></label>
+            <span><span class="block font-medium text-ink">Tylko subskrybenci e-maili</span><span class="block text-[13px] text-ink-muted">E-mail, imię, nazwisko i data zgody — do programu do newslettera</span></span></label>
         }
       </fieldset>
-      <p class="mt-4 text-[12.5px] text-ink-muted">Plik CSV otworzysz w Excelu lub Arkuszach Google. Kolumny są takie same jak przy imporcie, więc możesz poprawić dane i wczytać je z powrotem.
+      <p class="mt-4 text-[13px] text-ink-muted">Plik CSV otworzysz w Excelu lub Arkuszach Google. Kolumny są takie same jak przy imporcie, więc możesz poprawić dane i wczytać je z powrotem.
         Plik zawiera dane osobowe — przechowuj go bezpiecznie.</p>
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="exportOpen.set(false)">Anuluj</button>
@@ -165,7 +165,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         <div class="space-y-3 text-[13.5px]">
           <sv-alert [tone]="r.skipped ? 'warning' : 'success'">Dodano: {{ r.created }} · zaktualizowano: {{ r.updated }}@if (r.skipped) { · pominięto: {{ r.skipped }}}</sv-alert>
           @if (r.errors.length) {
-            <ul class="max-h-48 space-y-1 overflow-y-auto rounded-[var(--radius-control)] bg-canvas p-3 text-[12.5px] text-ink-soft">
+            <ul class="max-h-48 space-y-1 overflow-y-auto rounded-[var(--radius-control)] bg-canvas p-3 text-[13px] text-ink-soft">
               @for (e of r.errors; track $index) {<li>{{ e }}</li>}
             </ul>
           }

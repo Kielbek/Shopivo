@@ -54,13 +54,13 @@ const TYPES = {
     :host(.compact) .empty { min-height: 0; padding: 24px 16px; }
     :host(.compact) .empty sv-illustration { width: 96px; height: 60px; margin-bottom: 12px; }
     :host(.compact) .empty-title { font-size: 14px; }
-    .compact-time { display: none; font-size: 11.5px; color: var(--color-ink-muted); }
+    .compact-time { display: none; font-size: 12px; color: var(--color-ink-muted); }
     :host(.compact) .visit { padding: 13px 16px; gap: 11px; align-items: flex-start; }
     :host(.compact) .subject { font-size: 13px; }
     :host(.compact) .event { padding: 0; }
     :host(.compact) .event:hover { background: var(--color-hover); }
     :host(.compact) .dot { background: var(--color-primary); }
-    :host(.compact) .detail { color: #c3c8c6; font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    :host(.compact) .detail { color: #c3c8c6; font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     :host(.compact) .compact-time { color: var(--color-ink-muted); display: block; margin-top: 3px; }
     @media (max-width: 680px) {
       .empty { min-height: max(300px, calc(100dvh - 340px)); }
@@ -236,7 +236,7 @@ export class NotificationFeed {
       @if (!store) {<a class="mb-5 inline-flex items-center gap-2 text-sm text-primary" routerLink="/sklepy"><svg [lucideIcon]="icons.arrowLeft" [size]="16" />Moje sklepy</a>}
       <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 class="text-[25px] font-semibold tracking-[-0.03em] text-ink">Powiadomienia</h1>
+          <h1 class="text-[24px] font-semibold tracking-[-0.03em] text-ink">Powiadomienia</h1>
           <p class="mt-1 text-[13px] text-ink-muted">{{ store ? 'Ostatnie 14 dni' : 'Zaproszenia do zespołów sklepów' }}@if (store) { · Nieprzeczytane: {{ store.unseen() }} }</p>
         </div>
         <div class="flex items-center gap-2">

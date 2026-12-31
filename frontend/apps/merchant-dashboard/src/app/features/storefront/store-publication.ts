@@ -26,7 +26,7 @@ import { StoreContext } from '../store/store-context';
     .window > * { grid-area: 1 / 1; }
     .window img { display: block; width: 100%; aspect-ratio: 1.85; object-fit: cover; object-position: top; background: white; }
     .window sv-illustration { width: 86%; height: auto; aspect-ratio: 1.6; }
-    .status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 20px; font-size: 11.5px; font-weight: 500; background: var(--color-warning-soft); color: #885006; }
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 20px; font-size: 12px; font-weight: 500; background: var(--color-warning-soft); color: #885006; }
     .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #d78a04; }
     .status.live { background: var(--color-success-soft); color: var(--color-success-ink); }
     .status.live::before { background: #20834b; }
@@ -66,7 +66,7 @@ import { StoreContext } from '../store/store-context';
         }
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2 id="pub-title" class="truncate text-[17px] font-semibold tracking-[-0.02em] text-ink" [title]="store.name">{{ store.name }}</h2>
+            <h2 id="pub-title" class="truncate text-[18px] font-semibold tracking-[-0.02em] text-ink" [title]="store.name">{{ store.name }}</h2>
             <span class="status" [class.live]="published()">{{ published() ? 'Opublikowany' : 'Nieopublikowany' }}</span>
           </div>
           @if (store.primaryHostname) {

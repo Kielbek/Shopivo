@@ -56,7 +56,7 @@ export class CardComponent {
   template: `
     <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
-        <h2 class="text-[14.5px] font-semibold text-ink">{{ title() }}</h2>
+        <h2 class="text-[15px] font-semibold text-ink">{{ title() }}</h2>
         @if (description()) {<p class="mt-0.5 max-w-2xl text-[13px] leading-[1.55] text-ink-soft">{{ description() }}</p>}
       </div>
       <ng-content select="[section-actions]" />

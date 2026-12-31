@@ -51,7 +51,7 @@ export function sameParts(a: BundleRow[], b: BundleRow[]): boolean {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sv-card p-5" aria-labelledby="bundle-heading">
-      <h2 id="bundle-heading" class="text-[14.5px] font-semibold text-ink">Zestaw</h2>
+      <h2 id="bundle-heading" class="text-[15px] font-semibold text-ink">Zestaw</h2>
       <p class="mt-0.5 text-[13px] text-ink-soft">Sprzedawaj kilka produktów razem w jednej cenie. Stan zestawu wynika ze stanów składników,
         a zamówienie zdejmuje z magazynu składniki.</p>
 
@@ -71,7 +71,7 @@ export function sameParts(a: BundleRow[], b: BundleRow[]): boolean {
                   <p class="text-[12px] tabular-nums text-ink-muted">{{ money(r.priceMinor) }} / szt. ·
                     {{ r.available === null ? 'stan nieśledzony' : 'dostępne ' + r.available + ' szt.' }}</p>
                 </div>
-                <label class="flex items-center gap-2 text-[12.5px] text-ink-soft">Ilość
+                <label class="flex items-center gap-2 text-[13px] text-ink-soft">Ilość
                   <input type="number" class="sv-input !h-8 w-[72px] tabular-nums" min="1" [max]="maxQty" step="1" [value]="r.quantity"
                     [disabled]="!canWrite() || saving()" [attr.aria-label]="'Ilość: ' + r.productName"
                     (change)="setQuantity(i, $any($event.target).value)" /></label>
@@ -90,7 +90,7 @@ export function sameParts(a: BundleRow[], b: BundleRow[]): boolean {
             <div><dt class="text-ink-muted">Dostępne zestawy</dt><dd class="font-semibold tabular-nums text-ink" data-sets>{{ sets === null ? 'bez limitu' : sets }}</dd></div>
           </dl>
           @if (inactive().length) {
-            <p class="mt-3 text-[12.5px] text-ink-muted">Nie są w sprzedaży osobno: {{ inactive().join(', ') }}. Zestaw nadal można kupić.</p>
+            <p class="mt-3 text-[13px] text-ink-muted">Nie są w sprzedaży osobno: {{ inactive().join(', ') }}. Zestaw nadal można kupić.</p>
           }
         } @else {
           <p class="mt-4 text-[13px] text-ink-muted">To zwykły produkt. Dodaj składniki, aby sprzedawać go jako zestaw.</p>
@@ -139,7 +139,7 @@ export function sameParts(a: BundleRow[], b: BundleRow[]): boolean {
             <div class="mt-4 flex flex-wrap items-center gap-2">
               <button sv-button size="sm" type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Zapisywanie…' : 'Zapisz skład' }}</button>
               <button sv-button variant="ghost" size="sm" type="button" [disabled]="saving()" (click)="reset()">Cofnij</button>
-              @if (!rows().length) {<span class="text-[12.5px] text-ink-muted">Produkt stanie się zwykłym produktem ze stanem 0.</span>}
+              @if (!rows().length) {<span class="text-[13px] text-ink-muted">Produkt stanie się zwykłym produktem ze stanem 0.</span>}
             </div>
           }
         }

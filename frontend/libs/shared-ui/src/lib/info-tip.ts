@@ -15,15 +15,13 @@ let nextId = 0;
   // Closed bubbles are display:none, so they never widen the page; aria-describedby still reads the hidden text.
   host: { class: 'relative inline-flex align-middle', '(mouseenter)': 'show()', '(mouseleave)': 'hide()', '(document:keydown.escape)': 'hide()' },
   template: `
-    <button type="button" class="inline-flex size-5 items-center justify-center rounded-full text-ink-muted transition-colors hover:text-primary
-      focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+    <button type="button" class="inline-flex size-5 items-center justify-center rounded-full text-ink-muted transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
       [attr.aria-label]="label()" [attr.aria-describedby]="id" [attr.aria-expanded]="open()"
       (focus)="show()" (blur)="hide()" (click)="toggle()">
       <svg [lucideIcon]="icons.question" [size]="15" />
     </button>
     <span role="tooltip" [id]="id"
-      class="absolute top-full z-50 mt-1.5 w-[min(300px,calc(100vw-32px))] rounded-[10px] bg-ink px-3 py-2.5 text-left text-[12px] font-normal leading-[18px]
-        text-white shadow-lg"
+      class="absolute top-full z-50 mt-1.5 w-[min(300px,calc(100vw-32px))] rounded-[10px] bg-ink px-3 py-2.5 text-left text-[12px] font-normal leading-[18px] text-white shadow-lg"
       [class.hidden]="!open()" [style.left.px]="offset()">
       @if (title()) {<span class="mb-1 block font-semibold">{{ title() }}</span>}
       {{ text() }}

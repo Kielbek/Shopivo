@@ -51,8 +51,8 @@ export interface EmbeddedImage { id: string; alt: string; caption: string; wide:
         <div class="flex items-center gap-2 border-b border-line px-2 py-1.5">
           <input #linkInput class="sv-input !h-8 flex-1 !text-[13px]" placeholder="https://… albo /produkty" aria-label="Adres linku"
             (keydown.enter)="$event.preventDefault(); addLink(linkInput.value)" (keydown.escape)="linking.set(false)" />
-          <button type="button" class="h-8 rounded-[8px] bg-ink px-3 text-[12.5px] font-semibold text-card" (click)="addLink(linkInput.value)">Wstaw</button>
-          <button type="button" class="h-8 rounded-[8px] px-2 text-[12.5px] text-ink-soft hover:bg-hover" (click)="linking.set(false)">Anuluj</button>
+          <button type="button" class="h-8 rounded-[8px] bg-ink px-3 text-[13px] font-semibold text-card" (click)="addLink(linkInput.value)">Wstaw</button>
+          <button type="button" class="h-8 rounded-[8px] px-2 text-[13px] text-ink-soft hover:bg-hover" (click)="linking.set(false)">Anuluj</button>
         </div>
       }
       <div #area class="sv-rich overflow-y-auto text-ink outline-none" [class]="long() ? 'min-h-[460px] px-6 py-5 text-[15px] leading-[1.7]' : 'max-h-[520px] min-h-[180px] px-3.5 py-3 text-[14px] leading-[1.6]'"
@@ -63,7 +63,7 @@ export interface EmbeddedImage { id: string; alt: string; caption: string; wide:
   styles: `
     .sv-rich:empty::before { content: attr(data-placeholder); color: var(--color-ink-muted); pointer-events: none; }
     .sv-rich :is(h2) { margin: 0.9em 0 0.35em; font-size: 18px; font-weight: 600; line-height: 1.3; }
-    .sv-rich :is(h3) { margin: 0.8em 0 0.3em; font-size: 15.5px; font-weight: 600; }
+    .sv-rich :is(h3) { margin: 0.8em 0 0.3em; font-size: 15px; font-weight: 600; }
     .sv-rich :is(p) { margin: 0 0 0.7em; }
     .sv-rich :is(ul, ol) { margin: 0 0 0.7em; padding-left: 1.4em; }
     .sv-rich ul { list-style: disc; }
@@ -81,7 +81,7 @@ export interface EmbeddedImage { id: string; alt: string; caption: string; wide:
     .sv-rich .sv-prod { display: flex; align-items: center; gap: 12px; border: 1px solid var(--color-line-strong); border-radius: 12px; padding: 10px 12px; padding-right: 150px; background: var(--color-card); }
     .sv-rich .sv-prod img, .sv-rich .sv-prod .sv-ph { width: 52px; height: 52px; flex: none; border-radius: 8px; object-fit: cover; background: var(--color-canvas); }
     .sv-rich .sv-prod b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
-    .sv-rich .sv-prod small { display: block; font-size: 12.5px; color: var(--color-ink-muted); }
+    .sv-rich .sv-prod small { display: block; font-size: 13px; color: var(--color-ink-muted); }
     .sv-rich .sv-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
     .sv-rich .sv-prod .sv-tools { top: 50%; transform: translateY(-50%); }
     .sv-rich .sv-tools button { height: 28px; padding: 0 9px; border-radius: 8px; background: rgba(255,255,255,0.94); border: 1px solid var(--color-line-strong); font-size: 12px; font-weight: 500; color: var(--color-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.06); cursor: pointer; }

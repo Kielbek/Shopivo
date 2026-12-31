@@ -33,7 +33,7 @@ const CHANNELS: Channel[] = [
   template: `
     <section [class.mt-7]="heading()" [attr.aria-labelledby]="heading() ? 'feeds-h' : null">
       @if (heading()) {
-      <h2 id="feeds-h" class="text-[14.5px] font-semibold text-ink">Porównywarki i reklamy</h2>
+      <h2 id="feeds-h" class="text-[15px] font-semibold text-ink">Porównywarki i reklamy</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Pliki z produktami Twojego sklepu dla Google, Facebooka i Instagrama oraz Ceneo.
         Tworzą się same z aktualnych produktów, cen (z promocjami) i stanów — serwisy pobierają je kilka razy dziennie, więc nic nie musisz aktualizować ręcznie.</p>
       }
@@ -44,7 +44,7 @@ const CHANNELS: Channel[] = [
         @for (c of shown(); track c.id) {
           <li class="sv-card flex flex-col" [class]="only() ? 'p-5' : 'p-4'">
             @if (!only()) {<div class="flex items-center gap-3"><sv-brand-logo [brand]="c.brand" [name]="c.name" class="h-10 w-20" /><p class="text-[14px] font-semibold leading-snug text-ink">{{ c.name }}</p></div>}
-            @if (!only()) {<p class="mt-0.5 text-[12.5px] text-ink-soft">{{ c.what }}</p>}
+            @if (!only()) {<p class="mt-0.5 text-[13px] text-ink-soft">{{ c.what }}</p>}
             @if (urlOf(c); as u) {
               <div class="mt-3 flex items-center gap-1.5">
                 <input class="sv-input !h-9 flex-1 !text-[12px]" [value]="u" readonly [attr.aria-label]="'Link do pliku: ' + c.name" (focus)="$any($event.target).select()" />
@@ -55,7 +55,7 @@ const CHANNELS: Channel[] = [
             <ol class="mt-3 list-decimal space-y-1 pl-4 text-[12px] leading-snug text-ink-soft">
               @for (s of c.steps; track s) {<li>{{ s }}</li>}
             </ol>
-            @if (!only()) {<a class="mt-auto pt-3 text-[12.5px] font-medium text-primary-strong hover:underline" [href]="c.link" target="_blank" rel="noopener">Otwórz {{ c.name.split(' (')[0] }} ↗</a>}
+            @if (!only()) {<a class="mt-auto pt-3 text-[13px] font-medium text-primary-strong hover:underline" [href]="c.link" target="_blank" rel="noopener">Otwórz {{ c.name.split(' (')[0] }} ↗</a>}
           </li>
         }
       </ul>

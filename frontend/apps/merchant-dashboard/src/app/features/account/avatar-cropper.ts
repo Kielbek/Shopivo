@@ -31,7 +31,7 @@ const MAX_ZOOM = 4;
           <span class="crop-ring" aria-hidden="true"></span>
         </div>
       </div>
-      <label class="mt-5 flex items-center gap-3 text-[12.5px] text-ink-soft">
+      <label class="mt-5 flex items-center gap-3 text-[13px] text-ink-soft">
         <span class="shrink-0">Powiększenie</span>
         <input type="range" class="sv-range min-w-0 flex-1" min="1" [max]="maxZoom" step="0.01" [value]="zoom()"
           (input)="setZoom(+$any($event.target).value)" aria-label="Powiększenie" />

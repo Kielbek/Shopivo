@@ -87,6 +87,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Jedna skala tekstu i odstępów w kartach (31.12.2026)
+
+- Rozmiary tekstu bez połówek: 12,5 → 13 px (263 miejsca), 11,5 → 12, 14,5 → 14 (nagłówki 15), 10,5 → 11, 9,5 → 10, 15,5 → 15, 17 → 18, 23/25 → 24, 26 → 28. Skala w panelu: 10, 11, 12, 13, 13,5 (przyciski i pola), 14, 15, 18, 20, 22, 24, 28 px. Także w stylach CSS komponentów.
+- Nagłówki kart: 15 px półgrube wszędzie, także nagłówek `sv-section` (było 14,5) i pojedyncze nagłówki 13,5 / 16 px.
+- Bez WIELKICH LITER: nagłówki kart w zamówieniu („Klient”, „Adres dostawy”, „Faktura”, „Pliki do pobrania”) mają ten sam styl co „Realizacja”. Etykiety grup (menu boczne, kategorie integracji, FAQ, kalendarz okazji, przegląd itd.) są pisane zwykłymi literami, 12 px, bez rozstrzelenia.
+- Odstęp wewnątrz kart: 20 px (`p-4` i `p-6` na `sv-card` → `p-5`).
+- Bez zmian: wydruk i podgląd karty rabatowej, podgląd urządzeń, podgląd treści.
+- Testy: panel 229/229, admin 5/5 i build, witryna 174/174. Sprawdzone na zrzutach.
 ## Powrót z edytora: „← Produkty” zamiast strzałki w kwadracie (31.12.2026)
 
 - `sv-edit-header` (produkt, zamówienie, klient, promocja, kampania, wpis, strona i inne edytory): zamiast kwadratu z obramowaniem i strzałką, ikony sekcji i okruszków „Produkty / Kubek…” jest jeden link „← Produkty” bez ramki. Po najechaniu ma delikatne tło, a strzałka przesuwa się lekko w lewo. Tytuł jest bezpośrednio pod nim, więc nazwa bieżącej strony nie powtarza się w okruszkach.

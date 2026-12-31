@@ -55,7 +55,7 @@ export function timeLeft(ms: number): string {
         [ngModel]="value().on" (ngModelChange)="toggle($event)" />
       <span>
         <span class="block text-[13.5px] font-semibold text-ink">Zaplanuj premierę</span>
-        <span class="block text-[12.5px] leading-snug text-ink-soft">Wybierz dzień i godzinę rozpoczęcia sprzedaży.</span>
+        <span class="block text-[13px] leading-snug text-ink-soft">Wybierz dzień i godzinę rozpoczęcia sprzedaży.</span>
       </span>
     </label>
 
@@ -89,7 +89,7 @@ export function timeLeft(ms: number): string {
                       <span class="block truncate text-[13px] font-semibold text-ink">{{ p.name }}</span>
                       <span class="block text-[12px] text-ink-soft">startuje {{ startLabel(p) }}</span>
                     </span>
-                    @if (linked()?.id === p.id) {<span class="shrink-0 text-[11.5px] font-medium text-success-ink">wybrana</span>}
+                    @if (linked()?.id === p.id) {<span class="shrink-0 text-[12px] font-medium text-success-ink">wybrana</span>}
                   </button>
                 </li>
               }
@@ -115,7 +115,7 @@ export function timeLeft(ms: number): string {
         </fieldset>
 
         @if (when(); as w) {
-          <p class="rounded-[10px] px-3 py-2.5 text-[12.5px] leading-snug" [class]="w.past ? 'bg-warning-soft text-warning-ink' : 'bg-success-soft text-success-ink'" role="status">
+          <p class="rounded-[10px] px-3 py-2.5 text-[13px] leading-snug" [class]="w.past ? 'bg-warning-soft text-warning-ink' : 'bg-success-soft text-success-ink'" role="status">
             @if (w.past) {Ta godzina już minęła{{ w.saved ? ' — produkt jest w sprzedaży.' : '. Wybierz późniejszą.' }}}
             @else {Sprzedaż ruszy <b>{{ w.label }}</b> (czas polski) — {{ w.left }}{{ w.left.endsWith('.') ? '' : '.' }}}
           </p>

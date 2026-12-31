@@ -62,7 +62,7 @@ type Tab = 'all' | 'drafts' | 'scheduled' | 'sent';
           @for (t of tabs; track t.key) {
             <button type="button" role="tab" [attr.aria-selected]="tab() === t.key" class="-mb-px shrink-0 border-b-2 px-3 py-2 text-[13px] font-medium transition-colors"
               [class]="tab() === t.key ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink'" (click)="tab.set(t.key); page.set(0)">
-              {{ t.label }} <span class="ml-1 rounded-full bg-canvas px-1.5 text-[11.5px] tabular-nums text-ink-muted">{{ counts()[t.key] }}</span>
+              {{ t.label }} <span class="ml-1 rounded-full bg-canvas px-1.5 text-[12px] tabular-nums text-ink-muted">{{ counts()[t.key] }}</span>
             </button>
           }
         </div>

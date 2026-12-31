@@ -25,12 +25,12 @@ const MAX_BYTES = 5 * 1024 * 1024;
     @if (!canWrite) {
       <sv-alert class="mt-6">Twoja rola nie pozwala dodawać ani zmieniać produktów.</sv-alert>
     } @else if (result(); as r) {
-      <section class="sv-card mt-6 p-6" aria-live="polite">
+      <section class="sv-card mt-6 p-5" aria-live="polite">
         <div class="flex items-start gap-3">
           <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-success-soft text-success-ink" aria-hidden="true">
             <svg [lucideIcon]="icons.success" [size]="18" /></span>
           <div>
-            <h2 class="text-[16px] font-semibold text-ink">Import zakończony</h2>
+            <h2 class="text-[15px] font-semibold text-ink">Import zakończony</h2>
             <p class="mt-1 text-[13.5px] text-ink-soft">Dodano {{ r.created }} {{ plural(r.created) }}, zaktualizowano {{ r.updated }}.
               @if (r.errors.length) {{{ r.errors.length }} {{ r.errors.length === 1 ? 'błąd' : 'błędów' }} — szczegóły poniżej.}</p>
             @if (r.created) {<p class="mt-1 text-[13px] text-ink-muted">Nowe produkty bez podanego statusu są szkicami — opublikujesz je z listy produktów.</p>}
@@ -114,7 +114,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
             <button sv-button type="button" [loading]="busy() === 'import'" [disabled]="!importable()" (click)="run()">
               Importuj {{ p.toCreate + p.toUpdate }} {{ plural(p.toCreate + p.toUpdate) }}</button>
             @if (p.errors.length && importable()) {
-              <span class="text-[12.5px] text-ink-muted">Wiersze z błędami zostaną pominięte. Możesz też poprawić plik i wybrać go ponownie.</span>
+              <span class="text-[13px] text-ink-muted">Wiersze z błędami zostaną pominięte. Możesz też poprawić plik i wybrać go ponownie.</span>
             }
           </div>
         </section>

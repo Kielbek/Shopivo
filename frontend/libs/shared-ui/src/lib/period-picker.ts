@@ -145,7 +145,7 @@ const MAX_DAYS = 731;
             <p class="mt-2 text-[12px] text-ink-muted" aria-live="polite">{{ picking() ? 'Wybierz dzień końca okresu.' : daysText() }}</p>
 
             <fieldset class="mt-4 border-t border-line pt-3">
-              <legend class="mb-2 pt-3 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-muted">Porównaj z</legend>
+              <legend class="mb-2 pt-3 text-[12px] font-medium text-ink-muted">Porównaj z</legend>
               <div class="grid gap-1">
                 @for (o of compares; track o.id) {
                   <label class="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-[13px] hover:bg-hover">

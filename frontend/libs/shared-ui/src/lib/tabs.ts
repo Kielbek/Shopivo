@@ -25,7 +25,7 @@ export interface TabOption {
         [class]="active() === t.id ? 'bg-tonal-hover text-ink' : 'text-ink-soft hover:bg-chip hover:text-ink'">
         {{ t.label }}
         @if (t.count !== undefined) {
-          <span class="min-w-[20px] rounded-full px-1.5 text-center text-[11.5px] font-medium tabular-nums leading-[18px]"
+          <span class="min-w-[20px] rounded-full px-1.5 text-center text-[12px] font-medium tabular-nums leading-[18px]"
             [class]="active() === t.id ? 'bg-card text-ink' : 'bg-chip text-ink-muted'">{{ t.count }}</span>
         }
       </button>

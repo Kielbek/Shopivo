@@ -92,7 +92,7 @@ const TIMEZONES: SelectOption[] = [
                     <a class="flex items-center gap-3 text-sm text-ink hover:text-blue-700" [routerLink]="['/sklep', ctx.tenantId(), 'domeny']">
                       <svg [lucideIcon]="icons.domains" [size]="17" class="text-ink-soft" />
                       <span class="min-w-0 flex-1"><span class="block text-left">Adres sklepu</span>
-                        <span class="block truncate text-[12.5px] text-ink-muted">{{ st.primaryHostname || st.slug }}</span></span>
+                        <span class="block truncate text-[13px] text-ink-muted">{{ st.primaryHostname || st.slug }}</span></span>
                       <span class="text-[13px] font-medium">Domeny</span>
                       <svg [lucideIcon]="icons.chevronRight" [size]="16" class="text-ink-muted" />
                     </a>
@@ -179,7 +179,7 @@ const TIMEZONES: SelectOption[] = [
                     <span class="seller-radio" aria-hidden="true"></span>
                   </span>
                   <span class="mt-3 block text-[14px] font-semibold text-ink">{{ o.label }}</span>
-                  <span class="mt-1 block text-[12.5px] leading-snug text-ink-muted">{{ o.hint }}</span>
+                  <span class="mt-1 block text-[13px] leading-snug text-ink-muted">{{ o.hint }}</span>
                 </label>
               }
             </div>
@@ -218,13 +218,13 @@ const TIMEZONES: SelectOption[] = [
                         {{ sellerType() === 'BUSINESS_PL' ? 'Sprawdź w wykazie VAT' : 'Sprawdź w VIES' }}
                       </button>
                       @if (!shownCheck()) {
-                        <span class="text-[12.5px] text-ink-muted">
+                        <span class="text-[13px] text-ink-muted">
                           {{ sellerType() === 'BUSINESS_PL' ? 'Wykaz podatników VAT (Biała lista) Ministerstwa Finansów.' : 'System VIES Komisji Europejskiej.' }}
                         </span>
                       }
                     </div>
                   } @else if (sellerType() === 'BUSINESS_FOREIGN' && companyValue().countryCode) {
-                    <p class="text-[12.5px] text-ink-muted">Numery spoza UE nie mają publicznego rejestru, który moglibyśmy sprawdzić — wpisz numer z dokumentów rejestrowych.</p>
+                    <p class="text-[13px] text-ink-muted">Numery spoza UE nie mają publicznego rejestru, który moglibyśmy sprawdzić — wpisz numer z dokumentów rejestrowych.</p>
                   }
                   @if (checkError(); as e) {<p class="sv-error-text mt-2" role="alert">{{ e }}</p>}
                   @if (shownCheck(); as c) {
@@ -238,7 +238,7 @@ const TIMEZONES: SelectOption[] = [
                           @if (c.name) {<p class="truncate text-ink-soft">{{ c.name }}</p>}
                           @if (c.address) {<p class="text-ink-muted">{{ c.address }}</p>}
                           @if (fill(); as f) {
-                            <button type="button" class="mt-1.5 text-[12.5px] font-medium text-primary-strong hover:underline" (click)="applyRegistry(f)" [disabled]="!canEdit">
+                            <button type="button" class="mt-1.5 text-[13px] font-medium text-primary-strong hover:underline" (click)="applyRegistry(f)" [disabled]="!canEdit">
                               {{ f.addressLine1 ? 'Uzupełnij nazwę i adres z rejestru' : 'Uzupełnij nazwę z rejestru' }}
                             </button>
                           }
@@ -249,7 +249,7 @@ const TIMEZONES: SelectOption[] = [
                           <p class="font-medium text-ink">VIES nie potwierdza tego numeru</p>
                           <p class="text-ink-muted">Numer może być nieaktywny dla transakcji w UE albo zawierać błąd. Sprawdź go w dokumentach firmy.</p>
                         }
-                        <p class="mt-1 text-[11.5px] text-ink-muted">Sprawdzono {{ c.checkedAt | date: 'd.MM.yyyy, HH:mm' }}</p>
+                        <p class="mt-1 text-[12px] text-ink-muted">Sprawdzono {{ c.checkedAt | date: 'd.MM.yyyy, HH:mm' }}</p>
                       </div>
                     </div>
                   }
@@ -315,7 +315,7 @@ const TIMEZONES: SelectOption[] = [
               <label class="flex items-center justify-between gap-4">
                 <span>
                   <span class="block text-[14px] font-medium text-ink">Ceny zawierają VAT</span>
-                  <span class="block text-[12.5px] text-ink-muted">Wprowadzasz ceny brutto. Wyłącz, jeśli wolisz podawać ceny netto.</span>
+                  <span class="block text-[13px] text-ink-muted">Wprowadzasz ceny brutto. Wyłącz, jeśli wolisz podawać ceny netto.</span>
                 </span>
                 <input type="checkbox" role="switch" formControlName="pricesIncludeTax" class="sv-switch" />
               </label>

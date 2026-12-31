@@ -18,7 +18,7 @@ import { StoreContext } from '../store/store-context';
   template: `
     <section [class.mt-7]="heading()" [attr.aria-labelledby]="heading() ? 'bl-h' : null">
       @if (heading()) {
-      <h2 id="bl-h" class="text-[14.5px] font-semibold text-ink">Allegro, Amazon i inne — przez BaseLinker</h2>
+      <h2 id="bl-h" class="text-[15px] font-semibold text-ink">Allegro, Amazon i inne — przez BaseLinker</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Twoje produkty, ceny (z promocjami) i stany trafiają do katalogu BaseLinkera, skąd wystawisz je na marketplace'ach.
         Gdy coś się tam sprzeda, stan w sklepie zmniejsza się sam — bez sprzedawania dwa razy tej samej sztuki.</p>
       }
@@ -91,7 +91,7 @@ import { StoreContext } from '../store/store-context';
               <div class="mt-4"><sv-loading variant="form" /></div>
             }
             @if (s.lastSyncAt) {
-              <p class="mt-4 rounded-[10px] px-3 py-2.5 text-[12.5px]" role="status"
+              <p class="mt-4 rounded-[10px] px-3 py-2.5 text-[13px]" role="status"
                 [class]="s.lastSyncStatus === 'ERROR' ? 'bg-danger-soft text-danger-ink' : s.lastSyncStatus === 'WARNING' ? 'bg-warning-soft text-warning-ink' : 'bg-canvas text-ink-soft'">
                 Ostatnia synchronizacja {{ s.lastSyncAt | svDate: 'datetime' }}: {{ s.lastSyncMessage }}
                 · produkty w BaseLinkerze: {{ s.linkedProducts }} · sprzedaże z marketplace'ów: {{ s.marketplaceSales }}</p>

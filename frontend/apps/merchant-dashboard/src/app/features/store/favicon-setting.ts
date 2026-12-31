@@ -46,7 +46,7 @@ const PNG_SIZE = 512;
       @if (canEdit) {
         <p class="text-[13px] text-ink-soft">Wybierz kwadratowy plik SVG, PNG lub JPEG. Zalecany rozmiar to 512 × 512 px.</p>
         @if (notSquare()) {
-          <p class="mt-1 text-[12.5px] text-warning-ink">Ten obraz nie jest kwadratowy — przeglądarka go zwęzi lub przytnie.</p>
+          <p class="mt-1 text-[13px] text-warning-ink">Ten obraz nie jest kwadratowy — przeglądarka go zwęzi lub przytnie.</p>
         }
         <div class="relative mt-3 flex flex-wrap gap-2">
           <button sv-button size="sm" type="button" [disabled]="busy()" (click)="makerOpen.set(true)">Utwórz ikonę</button>

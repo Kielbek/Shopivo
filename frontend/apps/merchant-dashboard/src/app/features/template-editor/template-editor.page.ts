@@ -79,7 +79,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
         <span class="te-sep hidden md:block"></span>
         <div class="hidden min-w-0 xl:block">
           <p class="truncate text-[13.5px] font-semibold leading-[1.2] text-ink">{{ tpl()?.name }}</p>
-          <p class="flex items-center gap-1.5 whitespace-nowrap text-[11.5px] leading-[1.3] text-ink-muted" role="status" aria-live="polite">
+          <p class="flex items-center gap-1.5 whitespace-nowrap text-[12px] leading-[1.3] text-ink-muted" role="status" aria-live="polite">
             <span class="te-dot" [attr.data-state]="dotState()" aria-hidden="true"></span>{{ statusText() }}</p>
         </div>
       </div>
@@ -290,12 +290,12 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
                     <svg class="mt-px shrink-0 text-primary" [lucideIcon]="icons.check" [size]="14" />
                     <span>{{ need.text }} <a class="te-link" [href]="need.link" target="_blank" rel="noopener">{{ need.linkLabel }}</a></span></p>
                 } @else {
-                  <div class="mb-5 rounded-[10px] border border-warning-ink/25 bg-warning-soft px-3 py-3 text-[12.5px] leading-snug text-warning-ink" role="status">
+                  <div class="mb-5 rounded-[10px] border border-warning-ink/25 bg-warning-soft px-3 py-3 text-[13px] leading-snug text-warning-ink" role="status">
                     <p class="font-semibold">{{ need.title }}</p>
                     <p class="mt-1">{{ need.text }}</p>
-                    <a class="mt-2 inline-flex items-center gap-1 rounded-[8px] bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-card hover:opacity-90" [href]="need.link" target="_blank" rel="noopener">
+                    <a class="mt-2 inline-flex items-center gap-1 rounded-[8px] bg-ink px-3 py-1.5 text-[13px] font-semibold text-card hover:opacity-90" [href]="need.link" target="_blank" rel="noopener">
                       {{ need.linkLabel }}<svg [lucideIcon]="icons.external" [size]="13" /></a>
-                    <p class="mt-2 text-[11.5px] opacity-80">Otworzy się w nowej karcie. Po powrocie podgląd odświeży się sam.</p>
+                    <p class="mt-2 text-[12px] opacity-80">Otworzy się w nowej karcie. Po powrocie podgląd odświeży się sam.</p>
                   </div>
                 }
               }
@@ -313,7 +313,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
                 <div class="space-y-3 px-4 pb-4 text-[12px] text-ink-soft">
                   <label class="block"><span class="te-label">Od</span><input type="datetime-local" class="sv-input" [value]="sc.from ?? ''" (change)="changeSchedule({ ...sc, from: $any($event.target).value })" /></label>
                   <label class="block"><span class="te-label">Do</span><input type="datetime-local" class="sv-input" [value]="sc.to ?? ''" [attr.min]="sc.from || null" (change)="changeSchedule({ ...sc, to: $any($event.target).value })" /></label>
-                  <p class="text-[11.5px] leading-snug text-ink-muted">Czas polski. Poza tym czasem klienci nie widzą sekcji; w edytorze zostaje widoczna z opisem terminu. Puste pole = bez ograniczenia.</p>
+                  <p class="text-[12px] leading-snug text-ink-muted">Czas polski. Poza tym czasem klienci nie widzą sekcji; w edytorze zostaje widoczna z opisem terminu. Puste pole = bez ograniczenia.</p>
                   @if (x.schedule) {<button type="button" class="te-link" (click)="changeSchedule(null)">Pokazuj zawsze</button>}
                 </div>
               </details>
@@ -325,7 +325,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
                   @if (own) {<span class="te-chip is-live">{{ own }} własne</span>}
                   <svg class="te-chev" [lucideIcon]="icons.chevronDown" [size]="15" /></summary>
                 <div class="space-y-3 px-4 pb-4">
-                  <p class="text-[11.5px] leading-snug text-ink-muted">Puste pole = kolor ze sklepu („Kolory szablonu”).</p>
+                  <p class="text-[12px] leading-snug text-ink-muted">Puste pole = kolor ze sklepu („Kolory szablonu”).</p>
                   @for (c of tpl()!.colors; track c.id) {
                     <div>
                       <p class="te-label">{{ c.label }}</p>
@@ -342,13 +342,13 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
               <p class="mt-1 text-[13px] leading-snug text-ink-soft">Wybierz sekcję na podglądzie albo na liście po lewej.</p>
               <ul class="mt-5 divide-y divide-line border-y border-line">
                 @for (h of hints; track h.text) {
-                  <li class="flex gap-3 py-3 text-[12.5px] leading-snug text-ink-soft">
+                  <li class="flex gap-3 py-3 text-[13px] leading-snug text-ink-soft">
                     <span class="grid size-7 shrink-0 place-items-center rounded-[8px] bg-canvas text-ink"><svg [lucideIcon]="icons[h.icon]" [size]="14" /></span>
                     <span class="pt-[5px]">{{ h.text }}</span>
                   </li>
                 }
               </ul>
-              <p class="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-muted"><span><kbd class="te-kbd">Ctrl</kbd>+<kbd class="te-kbd">Z</kbd> cofnij</span><span><kbd class="te-kbd">Esc</kbd> odznacz</span></p>
+              <p class="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-ink-muted"><span><kbd class="te-kbd">Ctrl</kbd>+<kbd class="te-kbd">Z</kbd> cofnij</span><span><kbd class="te-kbd">Esc</kbd> odznacz</span></p>
             </div>
           }
         </aside>
@@ -494,10 +494,10 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-row-act:hover { color: var(--color-ink); background: rgb(0 0 0 / .05); }
     .te-row:hover .te-row-act, .te-row-act.is-on { display: grid; }
     .te-blocks { margin: 2px 0 6px 31px; padding-left: 8px; border-left: 1px solid var(--color-line); }
-    .te-sub { display: flex; align-items: center; gap: 2px; border-radius: 6px; font-size: 12.5px; color: var(--color-ink-soft); }
+    .te-sub { display: flex; align-items: center; gap: 2px; border-radius: 6px; font-size: 13px; color: var(--color-ink-soft); }
     .te-sub:hover { background: var(--color-hover); color: var(--color-ink); }
     .te-sub.is-sel { background: var(--te-brand-soft); color: var(--color-ink); font-weight: 500; }
-    .te-add { display: flex; width: 100%; align-items: center; gap: 8px; margin-top: 2px; padding: 7px 8px; border-radius: 8px; font-size: 12.5px;
+    .te-add { display: flex; width: 100%; align-items: center; gap: 8px; margin-top: 2px; padding: 7px 8px; border-radius: 8px; font-size: 13px;
       font-weight: 500; color: var(--color-ink-muted); text-align: left; transition: background-color .12s, color .12s; }
     .te-add:hover { background: var(--color-hover); color: var(--color-ink); }
     .te-add-sm { padding: 6px 8px; margin-top: 0; }
@@ -510,7 +510,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
       box-shadow: 0 0 0 1px rgb(15 18 16 / .08), 0 12px 32px -12px rgb(15 18 16 / .22); }
     .te-meta { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; height: 26px;
       padding: 0 12px; border-radius: 999px; background: rgb(255 255 255 / .92); box-shadow: 0 0 0 1px rgb(15 18 16 / .07), 0 2px 8px -2px rgb(15 18 16 / .12);
-      font-size: 11.5px; font-weight: 500; color: var(--color-ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+      font-size: 12px; font-weight: 500; color: var(--color-ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .te-spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #d6e4f8; border-top-color: var(--te-brand); animation: te-rot .7s linear infinite; }
     @keyframes te-rot { to { transform: rotate(360deg); } }
 
@@ -518,15 +518,15 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-panel-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
       padding: 14px 12px 12px 16px; background: var(--color-card); border-bottom: 1px solid var(--color-line); }
     .te-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--color-ink-muted); }
-    .te-title { margin-top: 2px; font-size: 15.5px; font-weight: 600; line-height: 1.25; color: var(--color-ink); }
+    .te-title { margin-top: 2px; font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--color-ink); }
     .te-tools { display: flex; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--color-line); }
-    .te-tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 1; height: 44px; border-radius: 8px; font-size: 10.5px; font-weight: 500; color: var(--color-ink-soft); transition: background-color .12s, color .12s; }
+    .te-tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 1; height: 44px; border-radius: 8px; font-size: 11px; font-weight: 500; color: var(--color-ink-soft); transition: background-color .12s, color .12s; }
     .te-tools button:hover { background: var(--color-hover); color: var(--color-ink); }
     .te-tools button.is-danger:hover { background: var(--color-danger-soft); color: var(--color-danger-ink); }
     .te-panel-body { padding: 16px; }
-    .te-note { font-size: 12.5px; line-height: 1.45; color: var(--color-ink-soft); }
+    .te-note { font-size: 13px; line-height: 1.45; color: var(--color-ink-soft); }
     .te-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--color-ink-soft); }
-    .te-link { font-size: 12.5px; font-weight: 600; color: var(--te-brand); }
+    .te-link { font-size: 13px; font-weight: 600; color: var(--te-brand); }
     .te-link:hover { text-decoration: underline; text-underline-offset: 3px; }
     .te-disc { border-top: 1px solid var(--color-line); }
     .te-disc:last-of-type { border-bottom: 1px solid var(--color-line); }
@@ -548,7 +548,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
       .te-body[data-pane='sections'] > .te-side, .te-body[data-pane='settings'] > .te-panel { display: flex; width: 100%; border: 0; }
       .te-body[data-pane='preview'] > .te-stage { display: flex; }
       .te-panes { display: grid; grid-template-columns: repeat(3, 1fr); flex-shrink: 0; background: var(--color-card); border-top: 1px solid var(--color-line); padding-bottom: env(safe-area-inset-bottom); }
-      .te-panes button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 9px; font-size: 11.5px; font-weight: 500; color: var(--color-ink-soft); }
+      .te-panes button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 9px; font-size: 12px; font-weight: 500; color: var(--color-ink-soft); }
       .te-panes button[aria-pressed='true'] { color: var(--color-ink); box-shadow: inset 0 2px 0 var(--color-ink); }
       .te-panes-dot { position: absolute; top: 7px; left: calc(50% + 10px); width: 7px; height: 7px; border-radius: 50%; background: var(--color-primary); }
     }

@@ -36,7 +36,7 @@ export function parseAmount(text: string): number | null {
                 <p class="mb-2 font-semibold text-warning-ink">Wpłata do rozliczenia po anulowaniu</p>
               }
               <p class="font-medium text-ink">Zwroty{{ r.providerName ? ' przez ' + r.providerName : '' }}</p>
-              <p class="text-[12.5px] text-ink-muted">Potwierdzono u operatora {{ r.refundedMinor | svMoney: r.currency ?? 'PLN' }} z {{ r.paidMinor | svMoney: r.currency ?? 'PLN' }}</p>
+              <p class="text-[13px] text-ink-muted">Potwierdzono u operatora {{ r.refundedMinor | svMoney: r.currency ?? 'PLN' }} z {{ r.paidMinor | svMoney: r.currency ?? 'PLN' }}</p>
             </div>
             @if (canWrite && r.refundable && !settled()) {
               <button sv-button size="sm" variant="secondary" type="button" (click)="openDialog()">Zwróć pieniądze</button>
@@ -46,12 +46,12 @@ export function parseAmount(text: string): number | null {
             <p class="mt-2 text-warning-ink" role="status">W realizacji {{ r.pendingMinor | svMoney: r.currency ?? 'PLN' }} · Dostępne do zwrotu {{ left() | svMoney: r.currency ?? 'PLN' }}</p>
           }
           @if (!r.refundable && r.unavailableReason && r.refundedMinor < r.paidMinor) {
-            <p class="mt-2 text-[12.5px] text-ink-soft">{{ r.unavailableReason }}</p>
+            <p class="mt-2 text-[13px] text-ink-soft">{{ r.unavailableReason }}</p>
           }
           @if (r.refunds.length) {
             <ul class="mt-3 space-y-1.5" aria-label="Zwroty">
               @for (x of r.refunds; track x.id) {
-                <li class="flex justify-between gap-3 text-[12.5px]">
+                <li class="flex justify-between gap-3 text-[13px]">
                   <span class="text-ink-soft">{{ x.createdAt | svDate }} · {{ statusLabel(x.status) }}
                   @if (canWrite && x.status === 'PROCESSING') {
                     <button class="sv-link ml-1" type="button" [disabled]="busy()" (click)="check(x.id)">Sprawdź status</button>
