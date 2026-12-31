@@ -2622,7 +2622,7 @@
     const empty = tools.querySelector('.sp-history-empty');
     const rows = Array.from(list.children, row => {
       const status = row.querySelector('.account-badge')?.textContent.trim();
-      const labels = row.querySelectorAll('.sp-ord-meta, .sp-case-link, .sp-case-head, .sp-case-product');
+      const labels = row.querySelectorAll('.sp-ord-meta:first-child strong, .sp-case-link strong, .sp-case-head strong, .sp-case-head a, .sp-case-product');
       const text = [row.dataset.products, ...Array.from(labels, label => label.textContent)].join(' ');
       return { row, status, text: fold(text) };
     });
@@ -2639,7 +2639,7 @@
     function refresh() {
       const selected = filters.querySelector('[aria-pressed="true"]');
       const status = selected === filters.firstElementChild ? null : selected.textContent;
-      const terms = fold(search.value).trim().split(/\s+/);
+      const terms = fold(search.value).trim().replace(/^#(?=\d)/, '').split(/\s+/);
       let count = 0;
       for (const item of rows) {
         item.row.hidden = Boolean(status && status !== item.status) || !terms.every(term => item.text.includes(term));

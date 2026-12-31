@@ -404,3 +404,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium, AutoMoto z danymi testowymi, lista zamówień, brak wyników i filtrowane zgłoszenia na 13 szerokościach 320–1920 px. Sprawdzono numer reklamacji, zamówienia, pisownię bez polskich znaków, przecięcie filtrów i reset. Dziewięć pełnych zrzutów w Historia-filtry.zip.
 - [x] Playwright dla wyszukiwania i resetu, 141 testów Vitest, 4 testy runtime, TypeScript storefrontu i specyfikacji, template:check.
 - [ ] Sprawdzenie wizualne filtrów w pozostałych motywach oraz na rzeczywistym koncie z pełną historią.
+
+### Historia konta — weryfikacja po 5b97fbe
+
+- [x] District, Velmira, Nordivo, Lullora, Bawiloo, Bąbel, Fala, Lunea, Maison, Rytm, Verra i Volto. Lokalny silnik z testowym API w Chromium. Lista, brak wyników i filtrowane zgłoszenia bez przewijania poziomego na 13 szerokościach od 320 do 1920 px. Sprawdzono numer zamówienia i reklamacji, produkt spoza widocznych miniatur, status i reset.
+- [x] Usunięto fałszywe dopasowania numerów do roku i kwoty. Obsługa #1082. Dwa testy Playwright obejmują też 50 testowych zamówień, długi kod produktu i ukrycie filtrów przy jednym statusie. 141 testów Vitest, 4 runtime, TypeScript specyfikacji i template:check przeszły.
+- [x] Historia-13-motywow.zip zawiera 78 pełnych zrzutów (390 i 1440 px, w tym wcześniejsze AutoMoto) i index.html. Sprawdzono załadowanie oraz szerokość każdego obrazu w galerii.
+- [ ] Pozostaje test z rzeczywistym kontem z pełną historią w backendzie.

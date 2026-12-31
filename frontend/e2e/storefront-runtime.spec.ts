@@ -268,7 +268,7 @@ for (const theme of ['automoto', 'bawiloo', 'district', 'lullora', 'nordivo', 'v
 test('account history combines product search with status and resets both', async ({ page }) => {
   const orders = [
     { number: 1082, status: 'Wysłane', search_products: 'Olej silnikowy' },
-    { number: 997, status: 'Zrealizowane', search_products: 'Zestaw Łożysko koła XL' },
+    { number: 997, total: 108200, date: '12 maja 2026', status: 'Zrealizowane', search_products: 'Zestaw Łożysko koła XL' },
   ];
   const account = { tab: 'zamowienia', orders, tabs: [] };
   const markup = await platformLiquid.parseAndRender(platformSource('main-account'), { account, shop: platformShop });
@@ -287,9 +287,36 @@ test('account history combines product search with status and resets both', asyn
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('');
   await expect(rows).toHaveCount(2);
+  await search.fill('2026');
+  await expect(rows).toHaveCount(0);
   await search.fill('1082');
   await expect(rows).toHaveCount(1);
+  await search.fill('#1082');
+  await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('Wysłane');
+});
+
+test('account history fits long product codes and finds the oldest of 50 orders', async ({ page }) => {
+  const name = 'Kurtka puchowa ' + 'ABC123'.repeat(12);
+  const orders = Array.from({ length: 50 }, (_, index) => ({
+    number: 1050 - index, status: 'Wysłane', total: 19900, currency: 'PLN',
+    items: [{ name, quantity: 1 }], search_products: name, item_count: 1,
+  }));
+  const account = { tab: 'zamowienia', orders, tabs: [] };
+  const markup = await platformLiquid.parseAndRender(platformSource('main-account'), { account, shop: platformShop });
+  await page.route(origin + '/account', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', markup + '</body>') }));
+  await page.goto(origin + '/account');
+  await page.addStyleTag({ path: join(sharedRoot, 'shared.css') });
+  await page.addScriptTag({ content: runtime });
+  await expect(page.locator('.sp-history-status')).toBeHidden();
+  await expect(page.locator('.sp-acc-note')).toContainText('50 ostatnich');
+  await page.locator('[data-history] input').fill('#1001');
+  await expect(page.locator('.sp-ord:visible')).toHaveCount(1);
+  for (const width of [320, 390, 540, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const clipped = await page.locator('.sp-ord:visible .sp-ord-desc').evaluate(el => el.scrollWidth > el.clientWidth);
+    expect(clipped, 'product name at ' + width).toBe(false);
+  }
 });
 
 test('platform account password control works without any theme script', async ({ page }) => {
