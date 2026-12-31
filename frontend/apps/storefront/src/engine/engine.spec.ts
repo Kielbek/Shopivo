@@ -1446,6 +1446,25 @@ describe('platform account orders', () => {
     }
   });
 
+  it('keeps the active tab when paging claims and counts all pending products in each theme', async () => {
+    const customer = { email: 'klient@example.com', first_name: 'Ala',
+      tabs: [{ id: 'opinie', url: '/konto?zakladka=opinie', label: 'Do oceny' }], review_total: 7 };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (account: Record<string, unknown>) => r.renderPage({ pkg: p, api: fakeApi([]), store,
+        pageType: 'account', page: { account: { ...customer, ...account } }, cart: toCart(null), head: '', footer: '' });
+      const claims = await render({ tab: 'zwroty', returns: [], order_filter: { claims: true, active: true, options: [], query: 'olej' } });
+      expect(claims, p.code).toContain('name="zakladka" value="zwroty"');
+      expect(claims, p.code).toContain('href="/konto?zakladka=zwroty">Wyczyść filtry');
+      expect(claims, p.code).toContain('Brak wyników.');
+      const tasks = await render({ tab: 'opinie', review_offset: 6, review_end: 7, review_previous: '/konto?zakladka=opinie&od=0',
+        reviews: [{ order_number: 1001, product_id: 'p', name: 'Filtr' }] });
+      expect(tasks, p.code).toContain('data-review-count> (7)');
+      expect(tasks, p.code).toContain('7–7 / 7');
+      expect(tasks, p.code).toContain('/konto?zakladka=opinie&amp;od=0');
+    }
+  });
+
   it('distinguishes rejection from completion and escapes both messages in the return history', async () => {
     const claim = {
       kind: 'Reklamacja', number: 12, order_number: 1042, order_url: '/konto/zamowienia/1042',

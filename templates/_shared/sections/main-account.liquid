@@ -65,16 +65,27 @@
 {%- else %}{% render 'platform-empty', text: 'Tutaj znajdziesz swoje zamówienia i sprawdzisz ich status.', icon: 'box' %}{% endif %}
 {%- when 'zwroty' %}
 <p class="sp-acc-note sp-acc-note--top">Zwrot lub reklamację zgłosisz w <a href="/konto">szczegółach zamówienia</a>. Termin zwrotu to {{ shop.return_days | default: 14 }} dni od odbioru.</p>
+{% if account.order_filter %}{% render 'shop-history-tools', filter: account.order_filter %}{% endif %}
 {%- if account.returns.size > 0 %}
-{% if account.returns.size > 1 %}{% render 'shop-history-tools' %}{% endif %}
+{% if account.newer_orders or account.older_orders %}{% render 'shop-order-pages', account: account %}{% endif %}
+{% if account.returns.size > 1 and account.order_filter == nil %}{% render 'shop-history-tools' %}{% endif %}
 <ul class="sp-acc-list">
 {% for r in account.returns %}<li class="sp-ord sp-case">{% render 'shop-return-case', claim: r %}</li>{% endfor %}
 </ul>
+{% if account.returns.size > 3 %}
+  {% if account.newer_orders or account.older_orders %}{% render 'shop-order-pages', account: account %}{% endif %}
+{% endif %}
+{% elsif account.order_filter.active %}
+  <div class="sp-history-empty" role="status">
+    <strong>Brak wyników.</strong>
+    <span class="sp-acc-muted">Zmień status lub wpisz inny numer albo nazwę produktu.</span>
+  </div>
 {%- else %}{% render 'platform-empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: 'Przejdź do zamówień', link: '/konto', icon: 'return' %}{% endif %}
 {%- when 'opinie' %}
 {%- if account.reviews.size > 0 %}
 <p class="sp-acc-note sp-acc-note--top">Po sprawdzeniu przez sklep Twoja opinia pojawi się na stronie produktu.</p>
-<ul class="sp-acc-list" data-review-list>
+{% render 'shop-review-pages', account: account %}
+<ul class="sp-acc-list" data-review-list data-total="{{ account.review_total | default: account.reviews.size }}" data-offset="{{ account.review_offset | default: 0 }}">
 {% for r in account.reviews %}
 {% assign review_id = 'review-' | append: forloop.index %}
 <li class="sp-acc-box">
@@ -102,6 +113,7 @@
     <strong data-review-score></strong>
     <span>Dziękujemy — opinia została przesłana do sprawdzenia.</span>
   </div></li>{% endfor %}</ul>
+{% if account.reviews.size > 3 %}{% render 'shop-review-pages', account: account %}{% endif %}
 {%- else %}{% render 'platform-empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'star' %}{% endif %}
 {%- when 'punkty' %}
 {% render 'shop-account-loyalty', loyalty: account.loyalty %}

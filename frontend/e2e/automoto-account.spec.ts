@@ -651,3 +651,67 @@ test('AutoMoto: historia ponad 50 zakupów i powrót z ostatniej strony', async 
     await shop.close();
   }
 });
+
+test('AutoMoto: starsze zgłoszenia i oceny bez pomijania produktów po wystawieniu opinii', async ({ page, browser }) => {
+  test.slow();
+  const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  try {
+    const { origin, tenant, order, customer, line } = await completedPurchase(page, shop);
+    const api = new PanelApi(page.request);
+    const path = '/tenants/' + tenant + '/orders';
+    const numbers = [order.number];
+    for (let i = 0; i < 6; i++) {
+      const next = await api.send<{ id: string; version: number; number: number }>('POST', path, {
+        lines: [line], customer: { ...customer, paymentMethod: 'MANUAL', termsAccepted: false },
+      }, 201);
+      const url = path + '/' + next.id;
+      await api.send('POST', url + '/paid', { version: next.version }, 200);
+      for (const status of ['SHIPPED', 'COMPLETED']) {
+        const { version } = await api.send<{ version: number }>('GET', url);
+        await api.send('POST', url + '/status', { status, version }, 200);
+      }
+      numbers.push(next.number);
+    }
+    for (const number of numbers) {
+      await shop.goto(origin + '/konto/zamowienia/' + number);
+      await shop.locator('[data-account-open=return]').click();
+      const form = shop.locator('[data-shop-form=return]');
+      await form.locator('[value=WITHDRAWAL]').check();
+      await form.locator('[data-return-more]').click();
+      await form.locator('[type=submit]').click();
+      await expect(shop.locator('.sp-return + [data-shop-done]')).toBeVisible();
+    }
+    await shop.goto(origin + '/konto?zakladka=zwroty');
+    const pager = shop.locator('.sp-history-pages').first();
+    const cases = shop.locator('.sp-case');
+    await expect(cases).toHaveCount(6);
+    await shop.locator('form.sp-history input[type=search]').fill('filtr oleju');
+    await shop.locator('form.sp-history button[type=submit]').first().click();
+    await pager.getByText('Starsze →').click();
+    await expect(cases).toHaveCount(1);
+    await expect(cases).toContainText('Zamówienie nr ' + order.number);
+    await expect(shop.locator('form.sp-history input[type=search]')).toHaveValue('filtr oleju');
+    await shop.goto(origin + '/konto?zakladka=opinie');
+    const tasks = shop.locator('[data-review-list] > li');
+    const counters = shop.locator('[data-review-count]');
+    await expect(tasks).toHaveCount(6);
+    await expect(counters).toHaveText(['(7)', '(7)']);
+    await tasks.first().getByRole('button', { name: 'Oceń produkt' }).click();
+    const dialog = shop.locator('dialog[open]');
+    await selectFourStars(dialog);
+    await dialog.locator('[type=submit]').click();
+    await expect(counters).toHaveText(['(6)', '(6)']);
+    await pager.getByText('Starsze →').click();
+    await expect(tasks).toHaveCount(1);
+    await expect(tasks).toContainText('Zamówienie nr ' + order.number);
+    await tasks.getByRole('button', { name: 'Oceń produkt' }).click();
+    await selectFourStars(dialog);
+    await dialog.locator('[type=submit]').click();
+    await expect(counters).toHaveText(['(5)', '(5)']);
+    await shop.reload();
+    await expect(tasks).toHaveCount(5);
+    await expect(pager).toHaveCount(0);
+  } finally {
+    await shop.close();
+  }
+});

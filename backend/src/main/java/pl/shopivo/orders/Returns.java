@@ -207,11 +207,46 @@ public class Returns {
     /** Load only the customer's actual claims, irrespective of how many purchases followed. */
     @Transactional(readOnly = true)
     public List<ReturnView> forCustomerEmail(String email) {
+        return customerPage(email, 0, Integer.MAX_VALUE, "", null);
+    }
+
+    private static final String CUSTOMER_CASES = """
+            from return_requests r join orders o on o.id = r.order_id and o.tenant_id = r.tenant_id
+            where r.tenant_id = ? and lower(o.email) = lower(?)
+            """;
+
+    @Transactional(readOnly = true)
+    public List<String> customerStatuses(String email) {
+        return jdbc.queryForList("select distinct r.status " + CUSTOMER_CASES, String.class, TenantContext.requireTenantId(), email);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReturnView> customerPage(String email, int offset, int limit, String query, Status status) {
         UUID tenant = TenantContext.requireTenantId();
-        List<UUID> ids = jdbc.queryForList("""
-                select r.id from return_requests r join orders o on o.id = r.order_id and o.tenant_id = r.tenant_id
-                where r.tenant_id = ? and lower(o.email) = lower(?)
-                """, UUID.class, tenant, email);
+        var sql = new StringBuilder("select r.id " + CUSTOMER_CASES);
+        var args = new ArrayList<Object>(List.of(tenant, email));
+        if (status != null) {
+            sql.append(" and r.status = ?");
+            args.add(status.name());
+        }
+        if (!query.isBlank()) {
+            sql.append("""
+                     and not exists (
+                       select 1 from regexp_split_to_table(lower(?), '[[:space:]]+') as terms(term)
+                       where strpos(translate(lower(concat_ws(' ', r.number, o.number,
+                            case when r.kind = 'WITHDRAWAL' then 'zwrot' else 'reklamacja' end,
+                            (select string_agg(concat_ws(' ', i.name, i.variant_title, i.sku), ' ')
+                             from return_request_items ri join order_items i on i.id = ri.order_item_id
+                             where ri.return_id = r.id and ri.tenant_id = r.tenant_id
+                               and i.tenant_id = r.tenant_id and i.order_id = r.order_id))),
+                            'ąćęłńóśźż', 'acelnoszz'), translate(term, 'ąćęłńóśźż', 'acelnoszz')) = 0)
+                    """);
+            args.add(query);
+        }
+        sql.append(" order by r.created_at desc, r.number desc limit ? offset ?");
+        args.add(limit);
+        args.add(offset);
+        List<UUID> ids = jdbc.queryForList(sql.toString(), UUID.class, args.toArray());
         if (ids.isEmpty()) return List.of();
         var lines = itemsForReturns(ids, true);
         return jdbc.query(SELECT + """

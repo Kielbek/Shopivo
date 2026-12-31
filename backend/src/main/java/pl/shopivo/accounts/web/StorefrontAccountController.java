@@ -401,6 +401,14 @@ class StorefrontAccountController {
     }
 
     /** Products the customer bought (completed, paid orders) and has not reviewed yet. */
+    @GetMapping("/reviews/pending/page")
+    ResponseEntity<Reviews.PendingPage> pendingPage(HttpServletRequest request,
+            @RequestParam(defaultValue = "10") int limit, @RequestParam(defaultValue = "0") int offset) {
+        UUID tenant = guard(request);
+        UUID id = signedIn(tenant, request).id();
+        return noStore(run(tenant, () -> accounts.reviewPage(id, Math.max(offset, 0), Math.clamp(limit, 0, 50))));
+    }
+
     @GetMapping("/reviews/pending")
     ResponseEntity<List<Reviews.Reviewable>> reviewable(HttpServletRequest request) {
         UUID tenant = guard(request);
@@ -432,6 +440,19 @@ class StorefrontAccountController {
             return new CustomerReturn(r.number(), r.orderNumber(), r.kind().name(), r.status().name(), r.reason(), r.closingNote() != null ? r.closingNote() : r.merchantNote(),
                     r.valueMinor(), r.currency(), r.items(), r.createdAt(), r.decidedAt(), r.completedAt());
         }
+    }
+
+    record ReturnHistory(List<CustomerReturn> items, List<String> statuses) {}
+
+    @GetMapping("/returns/history")
+    ResponseEntity<ReturnHistory> returnHistory(HttpServletRequest request, @RequestParam(defaultValue = "11") int limit,
+            @RequestParam(defaultValue = "0") int offset, @RequestParam(defaultValue = "") String q,
+            @RequestParam(required = false) pl.shopivo.orders.Returns.Status status) {
+        UUID tenant = guard(request);
+        UUID id = signedIn(tenant, request).id();
+        if (q.length() > 120) return ResponseEntity.badRequest().build();
+        var page = run(tenant, () -> accounts.casePage(id, Math.max(offset, 0), Math.clamp(limit, 1, 50), q.strip(), status));
+        return noStore(new ReturnHistory(page.items().stream().map(CustomerReturn::of).toList(), page.statuses()));
     }
 
     @GetMapping("/returns")

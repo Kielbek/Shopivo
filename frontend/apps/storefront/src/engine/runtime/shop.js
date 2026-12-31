@@ -1895,7 +1895,19 @@
             const score = done.querySelector('[data-review-score]');
             if (score) score.textContent = form.querySelector('input[name="rating"]:checked').getAttribute('aria-label');
             if (list) {
-              const remaining = list.querySelectorAll('[data-account-open]:not([hidden])').length;
+              const visible = list.querySelectorAll('[data-account-open]:not([hidden])').length;
+              const offset = Number(list.dataset.offset || 0);
+              const remaining = list.dataset.total ? Math.max(0, Number(list.dataset.total) - 1) : visible;
+              list.dataset.total = String(remaining);
+              // Submitted products leave the pending list. Shift the next page back so no item is skipped.
+              document.querySelectorAll('[data-review-next]').forEach(link => {
+                const url = new URL(link.href);
+                url.searchParams.set('od', String(offset + visible));
+                link.href = url.href;
+              });
+              document.querySelectorAll('[data-review-range]').forEach(range => {
+                range.textContent = visible ? (offset + 1) + '–' + (offset + visible) + ' / ' + remaining : '';
+              });
               document.querySelectorAll('[data-review-count]').forEach((counter) => {
                 counter.hidden = remaining === 0;
                 counter.textContent = ' (' + remaining + ')';
