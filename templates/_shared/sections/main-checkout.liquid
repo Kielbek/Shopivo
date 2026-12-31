@@ -72,7 +72,7 @@
 <aside class="sp-co-summary checkout-summary">
 <h2 class="sp-co-summary-title">Twoje zamówienie</h2>
 <ul class="sp-co-lines">
-{%- for line in cart.lines %}<li class="sp-co-line"><span class="sp-co-thumb">{% if line.image %}<img src="{{ line.image | image_url: 'w200' }}" alt="" loading="lazy">{% endif %}<span class="sp-co-qty" aria-label="Ilość">{{ line.quantity }}</span></span><span class="sp-co-line-name"><strong>{{ line.name }}</strong>{% if line.variant_title != blank and line.variant_title != line.name %}<small>{{ line.variant_title }}</small>{% endif %}<small>{{ line.quantity }} szt. × {{ line.unit_price | money: cart.currency }}</small></span><strong class="sp-co-line-total">{{ line.line_total | money: cart.currency }}</strong></li>{% endfor %}
+{%- for line in cart.lines %}<li class="sp-co-line">{% render 'shop-order-thumbnail', item: line, checkout: true %}<span class="sp-co-line-name"><strong>{{ line.name }}</strong>{% if line.variant_title != blank and line.variant_title != line.name %}<small>{{ line.variant_title }}</small>{% endif %}<small>{{ line.quantity }} szt. × {{ line.unit_price | money: cart.currency }}</small></span><strong class="sp-co-line-total">{{ line.line_total | money: cart.currency }}</strong></li>{% endfor %}
 </ul>
 {%- if checkout.requires_shipping != false %}{% render 'platform-free-shipping', cart: cart %}{% endif %}
 {% render 'platform-discount-code', cart: cart %}

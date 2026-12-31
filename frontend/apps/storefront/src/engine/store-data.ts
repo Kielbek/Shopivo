@@ -286,7 +286,7 @@ export interface ApiCheckoutOptions {
 }
 export interface ApiOrder {
   number: number; status: string; paymentStatus: string; paymentMethod: string;
-  items: { name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number }[];
+  items: { name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number; imageUrl?: string | null }[];
   subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number; totalMinor: number; currency: string; shippingMethodName: string | null;
   /** What a gift card paid; the rest (amount_due) is what the customer pays by the chosen method. */
   giftCardMinor?: number;
@@ -612,7 +612,7 @@ export function toOrder(o: ApiOrder, prefix = '') {
     number: o.number, name: prefix + o.number, status: o.status, payment_status: o.paymentStatus, payment_method: o.paymentMethod,
     paid: o.paymentStatus === 'PAID', canceled: o.status === 'CANCELED',
     awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
-    items: o.items.map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor })),
+    items: o.items.map((i) => ({ name: i.name, image: lineImage(i.imageUrl, i.name), variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor })),
     subtotal: o.subtotalMinor, shipping: o.shippingMinor, payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, gift_wrap_fee: o.giftWrapFeeMinor ?? 0, total: o.totalMinor, currency: o.currency,
     discount: o.discountMinor ?? 0, discount_code: o.discountCode ?? null,
     gift_card: o.giftCardMinor ?? 0, amount_due: o.totalMinor - (o.giftCardMinor ?? 0),

@@ -342,7 +342,10 @@ describe('gift cards at checkout and on the order', () => {
     const withCard = toCart({ ...base, giftCards: true, giftCard: { last4: 'Q7XZ', balanceMinor: 5000, problem: null } } as never);
     const usedUp = toCart({ ...base, giftCards: true, giftCard: { last4: 'Q7XZ', balanceMinor: 0, problem: 'Saldo <karty> zostało już wykorzystane.' } } as never);
     expect(withCard.gift_card).toEqual({ last4: 'Q7XZ', balance: 5000, problem: null, active: true });
-    const order = toOrder({ number: 7, status: 'NEW', paymentStatus: 'UNPAID', paymentMethod: 'BANK_TRANSFER', items: [], subtotalMinor: 13000,
+    const order = toOrder({ number: 7, status: 'NEW', paymentStatus: 'UNPAID', paymentMethod: 'BANK_TRANSFER', items: [
+      { name: 'Buty', variantTitle: '42', quantity: 1, lineTotalMinor: 12000, imageUrl: '/api/v1/theme-assets/automoto/p-1-w400.jpg' },
+      { name: 'Sznurówki', variantTitle: null, quantity: 2, lineTotalMinor: 1000 },
+    ], subtotalMinor: 13000,
       shippingMinor: 1500, paymentFeeMinor: 0, totalMinor: 14500, giftCardMinor: 5000, currency: 'PLN', shippingMethodName: 'Kurier',
       bankTransfer: { bankAccountHolder: 'Sklep', bankAccountNumber: 'PL61109010140000071219812874', bankName: null, unpaidCancelDays: 7 }, pickupPoint: null } as never);
     expect(order).toMatchObject({ total: 14500, gift_card: 5000, amount_due: 9500 });
@@ -371,6 +374,10 @@ describe('gift cards at checkout and on the order', () => {
       expect(problem, p.code).toContain('Saldo &lt;karty&gt; zostało już wykorzystane.');
       expect(problem, p.code).not.toContain('data-shop-gift-card="');
       const page = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'order', page: { order }, cart: toCart(null), head: '', footer: '' });
+      expect(page, p.code).toContain('src="/api/v1/theme-assets/automoto/p-1-w400.jpg" alt=""');
+      expect(page, p.code).toContain('class="sp-ord-noimg"');
+      expect(page, p.code).toContain('<small>42</small>');
+      expect(page, p.code).toContain('<small>2 szt.</small>');
       expect(page, p.code).toMatch(/Karta podarunkowa<\/dt><dd>−50,00\s?zł/);
       expect(page, p.code).toMatch(/Do zapłaty<\/dt><dd>95,00\s?zł/);
       expect(page, p.code).toMatch(/Kwota<\/dt><dd[^>]*><span>95,00\s?zł<\/span><button[^>]*data-shop-transfer-copy="amount"/);

@@ -52,8 +52,10 @@
 </section>
 {%- endif %}
 {%- if order.pickup_point %}<p class="mt-6 text-sm">Dostawa do paczkomatu <strong>{{ order.pickup_point.code }}</strong> — {{ order.pickup_point.address }}</p>{% endif %}
-<ul class="mt-8 grid gap-3 rule-y py-pad-4 text-sm">
-{%- for item in order.items %}<li class="flex justify-between gap-3"><span>{{ item.quantity }} × {{ item.name }}{% if item.variant_title != blank %} ({{ item.variant_title }}){% endif %}</span><span>{{ item.line_total | money: order.currency }}</span></li>{% endfor %}
+<ul class="sp-ord-lines">
+{% for item in order.items %}
+  <li>{% render 'shop-order-line', item: item, currency: order.currency %}</li>
+{% endfor %}
 </ul>
 <dl class="mt-4 grid gap-2 text-sm">
 {%- if order.discount > 0 %}<div class="flex justify-between shop-discount-line"><dt>Rabat · {{ order.discount_code }}</dt><dd>−{{ order.discount | money: order.currency }}</dd></div>{% endif %}

@@ -432,3 +432,8 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] AutoMoto, lokalny backend, Chromium. Na istniejącym koncie z 51 zakupami sprawdzono najstarszy zakup, reklamację i zwrot po jednej sztuce (po 49 zł), przesłanie oceny 4/5 i brak produktu do ponownej oceny po odświeżeniu. Na drugim koncie sprawdzono różne miniatury dwóch produktów w obu zakładkach, łączną wartość 178 zł, odpowiedź sklepu i historię zgłoszenia.
 - [x] Pięć stanów na 13 szerokościach, pełne zrzuty zakup-{ocena,sprawy,wyslana}-{390,1440}.jpg i produkty-{zwroty,opinie}-{390,1440}.jpg. TypeScript, 142 testy Vitest, kompilacja zmienionych klas Java i trzy metody z CustomerOrderTest i CustomerHistoryTest. W scenariuszu Playwright użyto przygotowanych wcześniej kont zamiast ponownego zakładania sklepu.
 - [ ] Przy bardzo długich listach rozważyć paginację zgłoszeń oraz produktów do oceny. Obecnie każda z tych list jest pobierana w całości.
+
+### Zdjęcia w podsumowaniu po 33c390b
+
+- [x] Potwierdzenie zamówienia wykorzystuje imageUrl z API. Wspólne miniatury w kasie, na potwierdzeniu i w szczegółach konta. Ikona torby dla produktów bez zdjęcia.
+- [x] 142 testy Vitest wraz z renderowaniem 13 motywów. AutoMoto z lokalnym backendem, rzeczywisty zakup testowy dwóch produktów za pobraniem i częściowy zwrot. Dekodowanie dwóch różnych zdjęć w trzech widokach, kontrola szerokości od 320 do 1920 px, pełne zrzuty foto-{kasa,potwierdzenie,konto}-{390,820,1440}.jpg.
