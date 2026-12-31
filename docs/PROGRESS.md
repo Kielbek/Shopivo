@@ -81,6 +81,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Nagłówki widoków na telefonie (31.12.2026)
+
+- Na telefonie tytuł widoku i przyciski stoją w jednej linii (tytuł po lewej, przyciski po prawej), opis pod spodem. Wcześniej przyciski spadały pod opis i były rozciągnięte do 44 px wysokości.
+- Przyciski w nagłówku na telefonie mają 36 px wysokości, napis w jednej linii. Długi tytuł łamie się na dwie linie, a przyciski zostają obok.
+- Statystyki (6 zakładek): wybór okresu i przycisk „CSV” w jednej linii zamiast dwóch pełnej szerokości.
+- Klienci: na telefonie „Dodaj” zamiast „Dodaj klienta” (jak „Dodaj” w Produktach), pełna nazwa w aria-label.
+- Usunięte jednorazowe reguły nagłówka listy produktów.
+- Sprawdzone na zrzutach 20 widoków (iPhone 13). Testy: panel 229/229.
 ## Przegląd panelu na telefonie (31.12.2026)
 
 - Automatyczny przegląd 66 widoków panelu na iPhone 13 (390 px): przewijanie strony w bok i elementy wychodzące poza ekran. Wynik: żaden widok nie wychodzi poza ekran. Zrzuty 14 kluczowych widoków obejrzane ręcznie.

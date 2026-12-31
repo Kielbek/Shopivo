@@ -243,12 +243,10 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-products-page .catalog-overview dd { font-size: 16px; }
   sv-products-page .list-status-tabs { flex-wrap: wrap; gap: 2px; }
   sv-products-page .list-status-tabs button { padding-inline: 7px; }
-  sv-products-page sv-page-header { gap: 6px; }
 }
 
 @media (width < 23rem) {
   sv-products-page .list-status-tabs button { padding-inline: 4px; font-size: 11px; }
-  sv-products-page sv-page-header [sv-button] { padding-inline: 11px; }
 }
 
 /* ------------------------------------------------------------------ Dark mode (Konto → Wygląd, theme-init.js)
@@ -395,7 +393,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-store-shell #sv-main :is(input.sv-input, select.sv-input, textarea.sv-input, input[type="search"]) {
     min-height: 44px; font-size: 16px;
   }
-  sv-store-shell #sv-main [sv-button]:is(.h-9, .h-10), sv-store-shell sv-page-header [sv-button] { min-height: 44px; }
+  sv-store-shell #sv-main [sv-button]:is(.h-9, .h-10) { min-height: 44px; }
   sv-store-shell sv-page-header h1 { font-size: clamp(22px, 6.2vw, 26px); letter-spacing: -.04em; }
   sv-store-shell sv-page-header > div:last-child:empty { display: none; }
   sv-store-shell sv-unsaved-bar [role="region"] { top: auto; bottom: calc(var(--dock-height) + 8px); padding-inline: 8px; }
@@ -518,8 +516,6 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-store-shell sv-edit-header > div { margin-top: 12px; }
   sv-store-shell sv-edit-header h1 { font-size: 23px; letter-spacing: -.035em; }
   sv-store-shell sv-edit-header > div > div:empty { display: none; }
-  sv-store-shell sv-page-header > div:has([sv-button]) { max-width: 100%; }
-  sv-store-shell sv-page-header [sv-button] { max-width: 100%; white-space: normal; line-height: 1.3; height: auto; padding-block: 9px; }
   sv-store-shell sv-card > .px-5, sv-store-shell sv-card > .p-5 { padding-inline: 16px; }
   sv-store-shell sv-card > div > .-mx-5 { margin-inline: -16px; padding-inline: 16px; }
   sv-store-shell sv-field, sv-store-shell .sv-label { min-width: 0; }
@@ -686,4 +682,18 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
     sv-store-shell sv-dialog dialog[open] { translate: 0 100%; }
     sv-store-shell sv-dialog dialog[open]::backdrop { opacity: 0; }
   }
+}
+
+/* Phone page header: title on the left with compact actions on the same line, description below (as in native
+   commerce apps). Actions that do not fit next to the title move to their own line under it. */
+@media (width < 40rem) {
+  sv-store-shell sv-page-header { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 6px; }
+  sv-store-shell sv-page-header > div:first-child { display: contents; }
+  sv-store-shell sv-page-header h1 { order: 1; flex: 1 1 0%; min-width: 9rem; }
+  sv-store-shell sv-page-header > div:first-child > :not(h1) { order: 3; flex-basis: 100%; margin-top: 0; }
+  sv-store-shell sv-page-header > div:last-child { order: 2; margin-left: auto; flex-wrap: nowrap; gap: 8px; }
+  sv-store-shell sv-page-header :is([sv-button], [sv-button].h-9, sv-menu button) {
+    height: 36px; min-height: 36px; padding-inline: 14px; font-size: 13.5px; white-space: nowrap;
+  }
+  sv-store-shell sv-page-header [sv-button] svg { width: 16px; height: 16px; }
 }

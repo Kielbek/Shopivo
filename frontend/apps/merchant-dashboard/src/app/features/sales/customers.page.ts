@@ -35,7 +35,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         </sv-menu>
       }
       @if (canWrite) {
-        <a sv-button routerLink="nowy"><svg [lucideIcon]="icons.userPlus" />Dodaj klienta</a>
+        <a sv-button routerLink="nowy" aria-label="Dodaj klienta"><svg [lucideIcon]="icons.userPlus" /><span>Dodaj<span class="max-sm:hidden"> klienta</span></span></a>
       }
     </sv-page-header>
     <sv-section-tabs section="klienci" />

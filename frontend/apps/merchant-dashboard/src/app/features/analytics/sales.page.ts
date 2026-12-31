@@ -50,10 +50,10 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
       <div class="min-w-0">
         <h1 class="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">Statystyki</h1>
       </div>
-      <div class="flex flex-wrap items-center gap-2 max-sm:w-full">
-        <sv-period-picker class="max-sm:w-full" [timeZone]="zone()" [value]="period()" (valueChange)="setPeriod($event)" />
-        <button sv-button variant="secondary" type="button" class="max-sm:flex-1" [disabled]="!report.hasValue()" (click)="exportCsv()">
-          <svg [lucideIcon]="icons.download" /><span>Eksportuj CSV</span>
+      <div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap">
+        <sv-period-picker class="max-sm:min-w-0 max-sm:flex-1" [timeZone]="zone()" [value]="period()" (valueChange)="setPeriod($event)" />
+        <button sv-button variant="secondary" type="button" class="max-sm:shrink-0" [disabled]="!report.hasValue()" (click)="exportCsv()">
+          <svg [lucideIcon]="icons.download" /><span><span class="max-sm:hidden">Eksportuj </span>CSV</span>
         </button>
       </div>
     </header>
