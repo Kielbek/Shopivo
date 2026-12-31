@@ -369,13 +369,14 @@ public class CustomerAccounts {
     // ------------------------------------------------------------------------------------------------ returns
 
     /** What an order allows: the kinds of request still possible and, per order line, how many items can be returned. */
-    public record ReturnOptions(List<pl.shopivo.orders.Returns.Kind> kinds, java.util.Map<UUID, Integer> returnable) {
+    public record ReturnOptions(List<pl.shopivo.orders.Returns.Kind> kinds, java.util.Map<UUID, Integer> returnable,
+            List<pl.shopivo.orders.Returns.LineCase> cases) {
     }
 
     @Transactional(readOnly = true)
     public ReturnOptions returnOptions(UUID accountId, long orderNumber) {
         OrderView order = order(accountId, orderNumber);
-        return new ReturnOptions(returns.allowedKinds(order), returns.returnable(order));
+        return new ReturnOptions(returns.allowedKinds(order), returns.returnable(order), returns.lineCases(order));
     }
 
     @Transactional

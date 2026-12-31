@@ -85,6 +85,21 @@ public class Returns {
 
     // ------------------------------------------------------------------------------------------------ customer
 
+    /** Public status and reply for each line of a single verified customer order. */
+    public record LineCase(UUID orderItemId, long number, Kind kind, Status status, int quantity, String reply) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<LineCase> lineCases(OrderView order) {
+        return jdbc.query("""
+                select i.order_item_id, r.number, r.kind, r.status, i.quantity, coalesce(r.closing_note, r.merchant_note)
+                from return_requests r join return_request_items i on i.return_id = r.id and i.tenant_id = r.tenant_id
+                where r.tenant_id = ? and r.order_id = ?
+                order by r.created_at desc, r.number desc
+                """, (rs, row) -> new LineCase(rs.getObject(1, UUID.class), rs.getLong(2), Kind.valueOf(rs.getString(3)),
+                        Status.valueOf(rs.getString(4)), rs.getInt(5), rs.getString(6)), TenantContext.requireTenantId(), order.id());
+    }
+
     /** What can still be returned from an order (ordered minus requested in requests that were not rejected). */
     @Transactional(readOnly = true)
     public Map<UUID, Integer> returnable(OrderView order) {

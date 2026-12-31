@@ -1469,6 +1469,17 @@ describe('platform account orders', () => {
     expect(detail).toContain('class="sp-ord-lines"');
     expect(detail).toContain(`src="${img}" alt=""`);
     expect(detail).not.toContain('data-account-open="return"');
+    expect(detail).not.toContain('class="sp-order-case"');
+    const withCases = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account_order',
+      page: { account_order: { ...order, items: [{ ...order.items[0], cases: [
+        { kind: 'Reklamacja', number: 8, status: 'Odrzucone', quantity: 1, reply: 'Decyzja <sklep>' },
+        { kind: 'Zwrot', number: 7, status: 'Oczekuje', quantity: 1, reply: null },
+      ] }, order.items[1]] } }, cart: toCart(null), head: '', footer: '' });
+    expect(withCases.match(/class="sp-order-case"/g), p.code).toHaveLength(2);
+    expect(withCases, p.code).toContain('Reklamacja nr 8 · 1 szt.');
+    expect(withCases, p.code).toContain('Decyzja &lt;sklep&gt;');
+    expect(withCases.match(/<summary>Odpowiedź sklepu/g), p.code).toHaveLength(1);
+
     const eligible = { ...order, discount: 980, discount_code: 'START', pickup_point: { code: 'KRA01M', address: 'ul. Testowa 1' },
       status_code: 'COMPLETED', payment_method: 'ONLINE', reviews_enabled: false, can_return: true, withdrawal: false, return_kinds: ['COMPLAINT'],
       items: order.items.map((item) => ({ ...item, returnable: 1, choices: [0, 1] })) };

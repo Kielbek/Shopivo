@@ -897,6 +897,14 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .sp-ord-lines{border:1px solid var(--sp-line);border-radius:var(--sp-radius);padding:10px 16px;margin:20px 0}
 .shop-platform .sp-ord-lines li{padding:12px 0;border-bottom:1px solid var(--sp-line)}
 .shop-platform .sp-ord-lines li:last-child{border-bottom:0}
+.shop-platform .sp-order-case{grid-column:2/-1;min-width:0;padding-inline-start:12px;border-inline-start:2px solid var(--sp-line);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.shop-platform .sp-order-case-head{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.shop-platform .sp-order-case-head span{color:var(--sp-muted)}
+.shop-platform .sp-order-case summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;width:fit-content;font-weight:600}
+.shop-platform .sp-order-case summary::-webkit-details-marker{display:none}
+.shop-platform .sp-order-case details[open] svg{transform:rotate(180deg)}
+.shop-platform .sp-order-case p{white-space:pre-line;margin:0 0 4px;font-size:14px}
+@media(max-width:600px){.shop-platform .sp-order-case{grid-column:1/-1}}
 .shop-platform .sp-acc-note{font-size:14px;margin:16px 0}
 .shop-platform .sp-case{min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
 .shop-platform .sp-case-head,.shop-platform .sp-case-line,.shop-platform .sp-case-history li{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px}

@@ -385,3 +385,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Historia zgłoszeń korzysta z aktualnych zdjęć dostępnych na pozycjach zamówienia. Zdjęcia są dopasowane po ID pozycji. Brak zdjęcia lub błąd pobrania nie pozostawia pustego pola.
 - [x] Test renderowania dla 13 motywów ze zdjęciem i bez zdjęcia, 141 testów Vitest, 4 testy runtime, kontrola kontraktów i TypeScript.
 - [x] AutoMoto w Chromium z lokalnym backendem. Zgłoszenie częściowego zwrotu, dwa różne załadowane zdjęcia, wartości, przyjęcie przez sprzedawcę i kontrola pozostałych sztuk. Historia bez przewijania poziomego na 13 szerokościach 320–1920 px. Pełne zrzuty /workspace/zwrot-foto-historia-{390,820,1440}.jpg.
+
+### AutoMoto — status zgłoszenia przy produkcie po cf012d6
+
+- [x] Szczegóły zamówienia pokazują zgłoszenia według identyfikatora pozycji, od najnowszego. Każde ma numer, rodzaj, liczbę sztuk, status i osobno rozwijaną odpowiedź, jeśli sklep jej udzielił. API zwraca jedynie dane przeznaczone dla klienta.
+- [x] AutoMoto z lokalnym backendem w Chromium. Dwie reklamacje tego samego produktu (wymiana i odrzucenie) oraz częściowy zwrot dwóch produktów. Oba testy Playwright przeszły. Kontrola szerokości dokumentu na 13 szerokościach 320–1920 px, pełne zrzuty /workspace/sprawy-{reklamacje,zwrot}-{390,1440}.jpg.
+- [x] Testy renderowania dla 13 szablonów, w tym brak odpowiedzi i bezpieczne wyświetlanie treści sklepu. 141 testów Vitest, TypeScript storefrontu i scenariusza oraz kontrola kontraktów przeszły.

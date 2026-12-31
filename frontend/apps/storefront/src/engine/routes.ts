@@ -351,7 +351,13 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     };
   }
 
-  function accountOrderPage(o: ApiCustomerOrder, options: { kinds: string[]; returnable: Record<string, number> }, prefix: string, reviewsEnabled: boolean): PageResult {
+  type ReturnOptions = {
+    kinds: string[];
+    returnable: Record<string, number>;
+    cases?: { orderItemId: string; number: number; kind: string; status: string; quantity: number; reply: string | null }[];
+  };
+
+  function accountOrderPage(o: ApiCustomerOrder, options: ReturnOptions, prefix: string, reviewsEnabled: boolean): PageResult {
     return {
       type: 'account_order', status: 200, title: `Zamówienie nr ${prefix}${o.number}`, data: {
         account_order: {
@@ -367,6 +373,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             postal_code: o.shippingAddress.postalCode, city: o.shippingAddress.city } : null,
           items: o.items.map((i) => ({ id: i.id, name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor,
             image: lineImage(i.imageUrl, i.name),
+            cases: (options.cases ?? []).filter(c => c.orderItemId === i.id).map(c => ({
+              number: c.number, kind: c.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja',
+              status: RETURN_STATUS[c.status] ?? c.status, quantity: c.quantity, reply: c.reply,
+            })),
             returnable: options.returnable[i.id] ?? 0, choices: Array.from({ length: (options.returnable[i.id] ?? 0) + 1 }, (_, n) => n) })),
           return_kinds: options.kinds, can_return: options.kinds.length > 0 && Object.values(options.returnable).some((n) => n > 0),
           withdrawal: options.kinds.includes('WITHDRAWAL'),
@@ -433,7 +443,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           if (e instanceof ApiError && (e.status === 404 || e.status === 400)) return { type: 'not_found', data: {}, title: 'Nie znaleziono zamówienia', status: 404 };
           throw e;
         }
-        const options = await api.optional<{ kinds: string[]; returnable: Record<string, number> }>(`/account/orders/${o.number}/return-options`, { kinds: [], returnable: {} });
+        const options = await api.optional<ReturnOptions>(`/account/orders/${o.number}/return-options`, { kinds: [], returnable: {} });
         return accountOrderPage(o, options, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled);
       }
       case 'review':

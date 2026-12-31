@@ -311,6 +311,17 @@ test('AutoMoto: reklamacja jednej sztuki, przyjęcie i wymiana w panelu sprzedaw
     await expect(rejected.locator('ol li')).toHaveCount(2);
     await expect(rejected.locator('ol')).toContainText('Odrzucone');
     expect((await emailTo(email, 'Zgłoszenie odrzucone')).subject).toContain('Reklamacja nr ' + next);
+    await rejected.getByRole('link', { name: 'Zamówienie nr ' + order.number }).click();
+    const cases = shop.locator('.sp-order-case');
+    await expect(cases).toHaveCount(2);
+    await expect(cases.first()).toContainText('Reklamacja nr ' + next);
+    await expect(cases.first()).toContainText('Odrzucone');
+    await expect(cases.last()).toContainText('Zakończone');
+    await cases.first().locator('summary').click();
+    await expect(cases.first().locator('p')).toHaveText(rejection);
+    await expect(cases.last().locator('p')).toBeHidden();
+    await cases.last().locator('summary').click();
+    await expect(cases.last().locator('p')).toHaveText(closed);
   } finally {
     await shop.close();
   }
@@ -518,6 +529,14 @@ test('AutoMoto: częściowy zwrot dwóch produktów i pozostałe sztuki', async 
     await entry.locator('summary').click();
     await expect(entry.locator('ol li')).toHaveCount(2);
     await shop.goto(url);
+    const cases = shop.locator('.sp-order-case');
+    await expect(cases).toHaveCount(2);
+    for (const item of await cases.all()) {
+      await expect(item).toContainText('Zwrot nr ' + number + ' · 1 szt.');
+      await expect(item).toContainText('Przyjęte');
+    }
+    await cases.first().locator('summary').click();
+    await expect(cases.first().locator('p')).toHaveText(note);
     await open.click();
     await expect(all).toBeHidden();
     await expect(form.locator('[data-return-item]')).toHaveCount(1);
