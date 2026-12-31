@@ -88,7 +88,7 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 - Na telefonie zakładki (np. Do moderacji / Opublikowane / Odrzucone, Wszystkie / Nieprzeczytane / Bez odpowiedzi, kategorie integracji, statusy kampanii) nie są już szarą siatką kafelków. Mają ten sam wygląd co na komputerze, w jednym rzędzie przewijanym w bok.
 - `sv-tabs`: po wyświetleniu wybrana zakładka przewija się do widoku, gdy rząd się nie mieści.
-- Testy: panel 229/229, witryna 161/161. Sprawdzone na zrzutach (iPhone 13).
+- Testy: panel 229/229, witryna 174/174. Sprawdzone na zrzutach (iPhone 13).
 ## Zakładki raportów w Statystykach na telefonie (31.12.2026)
 
 - Zakładki Sprzedaż / Produkty / Klienci / Marketing / Realizacja / Ruch i konwersja na telefonie nie są już szarą siatką kafelków. To jeden pasek z podkreśleniem aktywnej zakładki, jak na komputerze, przewijany w bok od krawędzi do krawędzi ekranu.
