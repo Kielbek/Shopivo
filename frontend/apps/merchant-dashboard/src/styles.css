@@ -21,8 +21,8 @@ sv-store-shell {
   --color-neon: var(--color-primary);
   --color-neon-deep: var(--color-primary-strong);
   --color-neon-soft: var(--color-primary-soft);
-  --radius-card: 17px;
-  --radius-control: 9px;
+  --radius-card: 16px;
+  --radius-control: 10px;
   --shadow-card: 0 0 0 1px #28201812, 0 2px 6px #28201805;
 }
 
@@ -343,7 +343,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
     --color-canvas: #f7f8fa;
     --color-line: #e6e8ed;
     --color-line-strong: #d6dae1;
-    --radius-card: 17px;
+    --radius-card: 16px;
     --shadow-card: 0 1px 3px #16244306, 0 0 0 1px #1624430c;
   }
   sv-store-shell #sv-main {
@@ -388,7 +388,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   }
   sv-store-shell aside nav a { min-height: 46px; font-size: 14px; }
   sv-store-shell aside button[aria-label="Zamknij menu"] { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }
-  sv-store-shell #sv-nav-search { height: 44px; font-size: 16px; border-radius: 13px; }
+  sv-store-shell #sv-nav-search { height: 44px; font-size: 16px; border-radius: 12px; }
   sv-store-shell #sv-nav-results { top: 50px; width: calc(100% - 24px); }
   sv-store-shell #sv-main :is(input.sv-input, select.sv-input, textarea.sv-input, input[type="search"]) {
     min-height: 44px; font-size: 16px;
@@ -409,7 +409,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-store-shell sv-store-publication .actions [sv-button] { min-height: 42px; }
   sv-store-shell :is(sv-orders-page, sv-products-page) .list-toolbar { padding: 12px; gap: 12px; }
   sv-store-shell :is(sv-orders-page, sv-products-page) .list-tools :is(button,input) { height: 44px; }
-  sv-store-shell :is(sv-orders-page, sv-products-page) .list-search { border-radius: 13px; }
+  sv-store-shell :is(sv-orders-page, sv-products-page) .list-search { border-radius: 12px; }
   sv-store-shell :is(sv-orders-page, sv-products-page) .list-search input { font-size: 16px; }
   sv-store-shell .list-status-tabs button { min-height: 39px; }
   sv-store-shell .list-status-tabs button[aria-selected="true"] { background: #eaf1ff; color: #204e9d; }
@@ -436,7 +436,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
     min-height: 40px; flex: 1 1 auto; padding: 0 10px; font-size: 13px;
   }
   sv-store-shell sv-orders-page .order-metrics {
-    background: var(--color-card); border-radius: 15px; box-shadow: var(--shadow-card); margin-bottom: 14px;
+    background: var(--color-card); border-radius: 12px; box-shadow: var(--shadow-card); margin-bottom: 14px;
   }
   sv-store-shell sv-orders-page .order-metrics .order-summary {
     min-height: 56px; padding: 10px 40px 10px 15px; gap: 4px 8px; font-size: 13px;
@@ -565,7 +565,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
     display: flex; flex: 1 1 auto; align-items: center; justify-content: center;
     font-size: 13px; font-weight: 500; letter-spacing: -.015em; line-height: 1.2; text-align: center;
     margin: 0; min-height: 40px; height: auto; padding: 7px 9px; white-space: normal;
-    border: 0; border-radius: 11px; background: #eceff4; color: #464d58;
+    border: 0; border-radius: 10px; background: #eceff4; color: #464d58;
   }
   sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type a[aria-current],
   sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] button[aria-pressed="true"] {
@@ -574,7 +574,7 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-store-shell sv-newsletter-page > .grid:has(> button.sv-card) {
     grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 16px;
   }
-  sv-store-shell sv-newsletter-page > .grid > button.sv-card { min-width: 0; padding: 12px 8px; border-radius: 13px; }
+  sv-store-shell sv-newsletter-page > .grid > button.sv-card { min-width: 0; padding: 12px 8px; border-radius: 12px; }
   sv-store-shell sv-newsletter-page button.sv-card p:first-child { font-size: clamp(11px,3vw,13px); overflow-wrap: anywhere; }
   sv-store-shell sv-newsletter-page button.sv-card p:last-child { font-size: 21px; }
   sv-store-shell sv-faq-manager sv-card [sv-button] { max-width: 100%; white-space: normal; height: auto; min-height: 44px; }

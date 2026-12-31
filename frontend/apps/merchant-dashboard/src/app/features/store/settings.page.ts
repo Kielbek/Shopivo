@@ -330,7 +330,7 @@ const TIMEZONES: SelectOption[] = [
   styles: `
     :host { display:block; container: settings / inline-size; }
     .layout { display:grid; gap:18px; grid-template-columns:minmax(0,1fr) 308px; }
-    .settings-row { background:var(--color-card); border:1px solid var(--color-line); border-radius:17px;
+    .settings-row { background:var(--color-card); border:1px solid var(--color-line); border-radius:16px;
       padding:21px; box-shadow:0 1px 2px rgb(0 0 0 / 4%); }
     .settings-row + .settings-row, form + .settings-row, .shortcut { margin-top:18px; }
     .shortcut { display:flex; gap:12px; align-items:center; }
@@ -350,7 +350,7 @@ const TIMEZONES: SelectOption[] = [
       .settings-row .grid { grid-template-columns:minmax(0,1fr); }
       .settings-row .grid > * { grid-column:1/-1; }
     }
-    .seller-card { display: block; cursor: pointer; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-card);
+    .seller-card { display: block; cursor: pointer; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-card);
       padding: 1rem; transition: border-color .15s, box-shadow .15s; }
     .seller-card:hover { border-color: var(--color-line-strong); }
     .seller-card.is-on { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); }

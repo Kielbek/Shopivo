@@ -65,7 +65,7 @@ export class CommerceHeaderComponent {
   styles: `
     :host { container: card / inline-size; }
     .symbol { display:grid; place-items:center; width:35px; height:35px; flex:none;
-      border-radius:11px; color:var(--color-primary); background:var(--color-primary-soft); }
+      border-radius:10px; color:var(--color-primary); background:var(--color-primary-soft); }
     .rows { margin-inline:20px; border-top:1px solid var(--color-line); }
     @container card (max-width:520px) {
       header { padding:16px; }

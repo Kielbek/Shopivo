@@ -71,7 +71,7 @@ export function timeLeft(ms: number): string {
         </div>
         <div class="flex flex-wrap gap-1.5" role="group" aria-label="Szybki wybór">
           @for (q of quick; track q.label) {
-            <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] font-medium text-ink-soft hover:border-ink hover:text-ink disabled:opacity-50"
+            <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] font-medium text-ink-soft hover:border-field-hover hover:text-ink disabled:opacity-50"
               [disabled]="disabled()" (click)="pick(q.at())">{{ q.label }}</button>
           }
         </div>

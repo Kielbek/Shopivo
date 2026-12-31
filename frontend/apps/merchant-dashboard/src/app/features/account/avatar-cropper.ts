@@ -43,7 +43,7 @@ const MAX_ZOOM = 4;
     </sv-dialog>
   `,
   styles: `
-    .crop-stage { position: relative; overflow: hidden; border-radius: 14px; background: var(--color-canvas);
+    .crop-stage { position: relative; overflow: hidden; border-radius: 12px; background: var(--color-canvas);
       cursor: grab; touch-action: none; user-select: none; outline: none; }
     .crop-stage:active { cursor: grabbing; }
     .crop-stage:focus-visible { box-shadow: 0 0 0 2px var(--color-card), 0 0 0 4px var(--color-primary); }

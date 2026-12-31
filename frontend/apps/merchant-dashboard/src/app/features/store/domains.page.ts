@@ -240,7 +240,7 @@ const POLL_MS = 30_000;
     article + article { margin-top:12px; }
     .address { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:14px; padding:19px 21px; }
     .symbol { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:var(--color-chip); color:var(--color-ink-soft); }
-    .main .symbol { width:46px; height:46px; color:var(--color-primary); background:var(--color-primary-soft); border-radius:14px; }
+    .main .symbol { width:46px; height:46px; color:var(--color-primary); background:var(--color-primary-soft); border-radius:12px; }
     h3 { font-weight:550; font-size:14px; }
     .main h3 { font-size:17px; letter-spacing:-.02em; }
     h3 svg { display:inline; margin-left:3px; color:var(--color-ink-soft); }
@@ -275,7 +275,7 @@ const POLL_MS = 30_000;
     .verify p { color:var(--color-ink); font-size:12.5px; }
     .limit { margin:14px 0; }
     .note, .problem { padding:12px; border-radius:10px; margin-top:12px; }
-    .choice { padding:12px; margin-top:10px; border:1px solid var(--color-line); border-radius:11px; cursor:pointer; color:var(--color-ink); }
+    .choice { padding:12px; margin-top:10px; border:1px solid var(--color-line); border-radius:10px; cursor:pointer; color:var(--color-ink); }
     .choice:has(:checked) { border-color:var(--color-primary); background:var(--color-primary-soft); }
     .choice input { accent-color:#245ab8; }
     ol { list-style:decimal; padding-left:19px; color:var(--color-ink-soft); font-size:13px; }

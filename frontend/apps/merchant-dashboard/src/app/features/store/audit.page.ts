@@ -118,7 +118,7 @@ function area(action: string) {
     h1 {font-size:24px;letter-spacing:-.03em;font-weight:600}
     .filters {padding:16px 19px}
     .info {padding:0 20px 14px;font-size:12px;color:var(--color-ink-soft)}
-    .search,select {min-width:0;height:36px;border:1px solid var(--color-line);border-radius:11px;padding:0 11px;background:var(--color-card)}
+    .search,select {min-width:0;height:36px;border:1px solid var(--color-line);border-radius:10px;padding:0 11px;background:var(--color-card)}
     .search {flex:1;color:var(--color-ink-muted)}
     input {flex:1;min-width:0;color:var(--color-ink);outline:none}
     .search:focus-within,select:focus-visible,summary:focus-visible {outline:2px solid var(--color-primary);outline-offset:-2px}

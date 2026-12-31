@@ -47,7 +47,7 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
       <ul class="mt-4 grid gap-3">
         @for (p of shown(); track p.id) {
           <li class="relative">
-            <a [routerLink]="[p.id]" class="group flex flex-col gap-4 rounded-[var(--radius-card,16px)] border border-line bg-card p-4 pr-14 transition-colors hover:border-ink-muted sm:flex-row sm:items-center sm:p-5 sm:pr-16">
+            <a [routerLink]="[p.id]" class="group flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-card p-4 pr-14 transition-colors hover:border-ink-muted sm:flex-row sm:items-center sm:p-5 sm:pr-16">
               <img [src]="art(p)" alt="" class="aspect-[1200/628] w-full shrink-0 rounded-[10px] sm:w-36" [class.grayscale]="p.status === 'ENDED'"
                 [class.opacity-60]="p.status === 'ENDED'" />
               <span class="min-w-0 flex-1">

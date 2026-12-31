@@ -52,7 +52,7 @@ type Device = 'desktop' | 'phone';
       </p>
 
       <!-- live demo -->
-      <section class="mt-6 overflow-hidden rounded-[16px] border border-line bg-canvas" aria-label="Podgląd szablonu">
+      <section class="mt-6 overflow-hidden rounded-[var(--radius-card)] border border-line bg-canvas" aria-label="Podgląd szablonu">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-card px-4 py-2.5">
           <p class="text-[13px] text-ink-soft">Przykładowy sklep z produktami szablonu (osobny adres demo, nie Twój sklep) — klikaj, przeglądaj kategorie i produkty.</p>
           <div class="flex rounded-[10px] bg-canvas p-1" role="group" aria-label="Urządzenie">

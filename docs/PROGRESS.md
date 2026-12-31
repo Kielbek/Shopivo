@@ -85,6 +85,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Jedna skala zaokrągleń i obramowań w panelu (31.12.2026)
+
+- Skala zaokrągleń: przyciski, etykiety i zakładki — pełne; karty, okna i panel powiadomień — 16 px (`--radius-card`); pola i bloki wewnątrz kart, menu — 12 px; pola formularzy i przełączniki — 10 px (`--radius-control`); miniatury i małe ikony — 8 px; drobne elementy — 6 i 4 px.
+- Podmienione wartości spoza skali w szablonach i stylach panelu oraz `shared-ui` (3, 5, 7, 9, 11, 13, 14, 15, 17, 18, 20 px). Bez zmian: ramki urządzeń w podglądzie, ikona sklepu (22%) i wydruk kart rabatowych.
+- Edytor rabatu: karty mają promień kart jak w reszcie panelu (wcześniej 12 px).
+- Obramowania: przyciski „Więcej” w zamówieniu, produkcie i kampanii mają to samo obramowanie, wysokość i cień co przyciski drugorzędne (wcześniej ciemniejsze obramowanie i 40 px). Małe przyciski-etykiety mają jeden kolor obramowania po najechaniu. Pole wyszukiwania w Zespole ma obramowanie pola formularza.
+- Testy: panel 229/229, admin 5/5 i build, witryna 174/174. Sprawdzone na zrzutach (komputer i iPhone 13).
 ## Przyciski w edytorach na telefonie (31.12.2026)
 
 - Edytor produktu: zamiast trzech obrysowanych przycisków (Podgląd, Duplikuj, Usuń) jest „Podgląd” i menu „Więcej” z „Duplikuj” i „Usuń produkt”, tak jak „Więcej” w zamówieniu. Tak samo na komputerze. „Opublikuj” przy szkicu bez zmian.

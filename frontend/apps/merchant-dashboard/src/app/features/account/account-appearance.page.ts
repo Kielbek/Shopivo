@@ -52,11 +52,11 @@ interface Option { value: ThemeChoice; label: string; hint: string }
   styles: `
     .preview { position: absolute; inset: 0; display: flex; gap: 6px; padding: 8px 0 0 8px; background: #0F1210; }
     .p-nav { display: flex; width: 18%; flex-direction: column; gap: 5px; padding-top: 4px; }
-    .p-nav i { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.16); }
+    .p-nav i { display: block; height: 5px; border-radius: 4px; background: rgba(255,255,255,.16); }
     .p-main { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px 0 0 0; background: #FAF9F7; }
-    .p-main b { display: block; width: 45%; height: 7px; border-radius: 3px; background: #D9DAD6; }
+    .p-main b { display: block; width: 45%; height: 7px; border-radius: 4px; background: #D9DAD6; }
     .p-card { display: flex; flex-direction: column; gap: 5px; padding: 7px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px #E8E6E2; }
-    .p-card i { display: block; height: 5px; border-radius: 3px; background: #E7E8E4; }
+    .p-card i { display: block; height: 5px; border-radius: 4px; background: #E7E8E4; }
     .is-dark .p-main { background: #141615; }
     .is-dark .p-main b { background: #3A3F3C; }
     .is-dark .p-card { background: #1C1E1D; box-shadow: 0 0 0 1px #2B2F2D; }

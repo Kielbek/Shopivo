@@ -100,7 +100,7 @@ export type LoadingVariant = 'list' | 'table' | 'form' | 'cards' | 'detail' | 'p
               <span class="sv-shimmer-dark mt-5 block h-2.5 w-24 rounded-[4px]"></span>
               @for (w of [66, 60]; track $index) {<span class="sv-shimmer-dark mt-2 block h-7 rounded-[8px]" [style.width.%]="w"></span>}
             </div>
-            <div class="min-w-0 flex-1 bg-card px-4 py-6 sm:px-6 lg:my-2.5 lg:mr-2.5 lg:rounded-[18px] lg:px-10 lg:py-9">
+            <div class="min-w-0 flex-1 bg-card px-4 py-6 sm:px-6 lg:my-2.5 lg:mr-2.5 lg:rounded-[var(--radius-card)] lg:px-10 lg:py-9">
               <div class="mx-auto max-w-[1360px]">
                 <span class="sv-shimmer block h-6 w-52 rounded-[6px]"></span>
                 <span class="sv-shimmer mt-3 block h-3.5 w-80 max-w-full rounded-[4px]"></span>

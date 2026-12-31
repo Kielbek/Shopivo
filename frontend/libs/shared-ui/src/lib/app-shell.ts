@@ -88,7 +88,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
         </aside>
       }
 
-      <div #panel [attr.inert]="!isDesktop() && drawerOpen() ? '' : null" [class.sv-workspace]="sidebarOnly()" class="flex min-w-0 flex-1 flex-col bg-card lg:my-2.5 lg:mr-2.5 lg:overflow-y-auto lg:rounded-[18px]">
+      <div #panel [attr.inert]="!isDesktop() && drawerOpen() ? '' : null" [class.sv-workspace]="sidebarOnly()" class="flex min-w-0 flex-1 flex-col bg-card lg:my-2.5 lg:mr-2.5 lg:overflow-y-auto lg:rounded-[var(--radius-card)]">
         @if (mobileLinks(); as links) {
           <nav class="merchant-dock lg:hidden" aria-label="Skróty panelu">
             @for (it of links; track it.link) {
@@ -192,7 +192,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
           (focus)="searchFocused.set(true)" (keydown)="onSearchKey($event)" (blur)="closeSearchSoon()" role="combobox" aria-autocomplete="list"
           [attr.aria-expanded]="showResults()" [attr.aria-controls]="showResults() ? 'sv-nav-results' : null"
           [attr.aria-activedescendant]="showResults() && results()[activeIndex()] ? 'sv-nav-result-' + activeIndex() : null" />
-        <kbd class="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded-[5px] border border-nav-line px-1.5 text-[10px] font-medium text-nav-muted sm:block">/</kbd>
+        <kbd class="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded-[6] border border-nav-line px-1.5 text-[10px] font-medium text-nav-muted sm:block">/</kbd>
         @if (showResults()) {
           <ul id="sv-nav-results" role="listbox" class="absolute left-3 top-11 z-40 max-h-[min(26rem,calc(100dvh-8rem))] w-[min(28rem,calc(100vw-1.5rem))] overflow-auto rounded-[12px] border border-line bg-card p-1.5 text-ink shadow-[var(--shadow-pop)]">
             @for (r of results(); track $index; let i = $index) {

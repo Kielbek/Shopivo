@@ -42,7 +42,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
         <div edit-actions class="flex flex-wrap items-center gap-2">
           <button sv-button class="order-print" variant="secondary" (click)="print()"><svg [lucideIcon]="icons.printer" />Drukuj</button>
           @if (canWrite && (o.status !== 'COMPLETED' || o.paymentStatus === 'UNPAID')) {
-            <sv-menu label="Więcej akcji" triggerClass="h-10 gap-1.5 rounded-full border border-line-strong bg-card px-4 text-[13.5px] font-medium text-ink hover:bg-hover">
+            <sv-menu label="Więcej akcji" triggerClass="h-9 gap-1.5 rounded-full border border-field-line bg-card px-4 text-[13.5px] font-medium text-ink shadow-[0_1px_0_rgba(15,18,16,0.05)] hover:border-field-hover hover:bg-hover">
               <span menu-trigger class="flex items-center gap-1.5">Więcej<svg [lucideIcon]="icons.chevronDown" [size]="15" /></span>
               @if (o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {
                 <button sv-menu-item type="button" (click)="run(api.markPaid(t(), o.id, o.version), 'Oznaczono jako opłacone.')"><svg [lucideIcon]="icons.payments" />Oznacz jako opłacone</button>
@@ -264,14 +264,14 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             </section>
           }
           @if (o.customerNote) {
-            <section class="rounded-[var(--radius-card,16px)] border border-warning/40 bg-warning-soft px-5 py-4" aria-label="Uwagi klienta">
+            <section class="rounded-[var(--radius-card)] border border-warning/40 bg-warning-soft px-5 py-4" aria-label="Uwagi klienta">
               <p class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-warning-ink"><svg [lucideIcon]="icons.info" [size]="14" />Uwagi klienta</p>
               <p class="mt-1.5 text-[13.5px] leading-5 text-ink">{{ o.customerNote }}</p>
             </section>
           }
 
           @if (o.giftWrap || o.giftMessage) {
-            <section class="rounded-[var(--radius-card,16px)] border border-line bg-surface px-5 py-4" aria-label="Prezent">
+            <section class="rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4" aria-label="Prezent">
               <p class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-ink-muted"><svg [lucideIcon]="icons.gift" [size]="14" />To prezent</p>
               @if (o.giftWrap) {
                 <p class="mt-1.5 text-[13.5px] font-semibold text-ink">Zapakuj na prezent</p>

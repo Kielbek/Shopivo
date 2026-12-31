@@ -464,7 +464,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-pagegroup { padding: 10px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-ink-muted); }
     .te-pagegroup:first-child { padding-top: 4px; }
     .te-seg { padding: 3px; gap: 2px; border-radius: 10px; background: var(--color-canvas); }
-    .te-seg button { display: grid; place-items: center; width: 34px; height: 28px; border-radius: 7px; color: var(--color-ink-muted); transition: all .15s; }
+    .te-seg button { display: grid; place-items: center; width: 34px; height: 28px; border-radius: 8px; color: var(--color-ink-muted); transition: all .15s; }
     .te-seg button:hover { color: var(--color-ink); }
     .te-seg button[aria-checked="true"] { background: var(--color-card); color: var(--color-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 0 0 1px rgb(0 0 0 / .04); }
     .te-publish { background: var(--te-brand) !important; color: #fff !important; border-color: transparent !important; padding-inline: 16px !important; }
@@ -488,7 +488,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-row.is-drop { box-shadow: inset 0 2px 0 var(--te-brand); }
     .te-grip { display: grid; place-items: center; width: 16px; flex: none; cursor: grab; color: var(--color-ink-muted); opacity: 0; transition: opacity .12s; }
     .group:hover > .te-grip { opacity: 1; }
-    .te-ico { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 7px; background: var(--color-canvas); color: var(--color-ink-soft); }
+    .te-ico { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 8px; background: var(--color-canvas); color: var(--color-ink-soft); }
     .te-row.is-sel .te-ico { background: var(--te-brand); color: #fff; }
     .te-row-act { display: none; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--color-ink-muted); }
     .te-row-act:hover { color: var(--color-ink); background: rgb(0 0 0 / .05); }
@@ -539,7 +539,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-disc[open] .te-chev { transform: rotate(180deg); }
     .te-chip { padding: 2px 8px; border-radius: 999px; background: var(--color-canvas); font-size: 11px; font-weight: 500; color: var(--color-ink-soft); }
     .te-chip.is-live { background: var(--te-brand-soft); color: var(--te-brand); }
-    .te-kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px;
+    .te-kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 6px;
       background: var(--color-card); font: 600 10.5px/1.4 ui-monospace, monospace; color: var(--color-ink-soft); text-align: center; }
     @media (max-width: 1365px) { .te-side { width: 256px; } .te-panel { width: 296px; } :host ::ng-deep .te-page { width: 236px; } }
     .te-panes { display: none; }

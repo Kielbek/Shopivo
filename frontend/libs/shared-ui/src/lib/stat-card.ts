@@ -18,7 +18,7 @@ export type StatTone = 'coral' | 'violet' | 'orange' | 'blue' | 'green';
     <p class="[overflow-wrap:anywhere] text-[12.5px] font-medium text-ink-muted">{{ label() }}</p>
     <div class="min-w-0">
       @if (loading()) {
-        <span class="sv-shimmer mt-1.5 block h-5 w-20 max-w-full rounded-[5px]" aria-hidden="true"></span><span class="sr-only">Wczytywanie…</span>
+        <span class="sv-shimmer mt-1.5 block h-5 w-20 max-w-full rounded-[6]" aria-hidden="true"></span><span class="sr-only">Wczytywanie…</span>
       } @else if (value() !== null) {
         <p class="mt-0.5 [overflow-wrap:anywhere] text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink tabular-nums">{{ value() }}</p>
       } @else {

@@ -197,9 +197,9 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             <a sv-menu-item routerLink="/konto"><sv-nav-icon name="settings" />Ustawienia konta</a>
             <div class="flex items-center justify-between gap-2 py-1 pl-2.5 pr-1">
               <span id="sv-theme-label" class="text-[13px] text-ink-soft">Motyw</span>
-              <div class="flex items-center gap-0.5 rounded-[9px] bg-white/[0.05] p-0.5" role="group" aria-labelledby="sv-theme-label">
+              <div class="flex items-center gap-0.5 rounded-[10] bg-white/[0.05] p-0.5" role="group" aria-labelledby="sv-theme-label">
                 @for (t of themes; track t.value) {
-                  <button type="button" class="grid size-7 place-items-center rounded-[7px] transition-colors"
+                  <button type="button" class="grid size-7 place-items-center rounded-[8] transition-colors"
                     [class]="theme.choice() === t.value ? 'bg-white/[0.14] text-ink' : 'text-ink-muted hover:text-ink'"
                     [attr.aria-pressed]="theme.choice() === t.value" [attr.aria-label]="t.label" [title]="t.label" (click)="chooseTheme(t.value)">
                     <svg [lucideIcon]="icons[t.icon]" [size]="16" [strokeWidth]="1.6" /></button>

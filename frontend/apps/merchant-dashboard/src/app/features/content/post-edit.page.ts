@@ -190,7 +190,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
                   </div>
                   <div class="mt-2 flex flex-wrap gap-1.5">
                     @for (q of quickPicks; track q.label) {
-                      <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft hover:border-ink-muted hover:text-ink" (click)="pick(q.days, q.time)">{{ q.label }}</button>
+                      <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft hover:border-field-hover hover:text-ink" (click)="pick(q.days, q.time)">{{ q.label }}</button>
                     }
                   </div>
                   <p class="mt-2 text-[12px]" [class]="scheduleError() ? 'text-danger-ink' : 'text-ink-muted'" aria-live="polite">

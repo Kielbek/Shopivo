@@ -360,9 +360,9 @@ type FaqEdit = { topic: string; question: string; answer: string };
     .editorHeading,.filter,.save,.chips,.chips button { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
     .editorHeading,.filter { justify-content:space-between; }
     .editorHeading > div { flex:1 1 270px; }
-    .suggestions { margin:18px 0; padding:16px; background:#f5f7fb; border-radius:13px; }
+    .suggestions { margin:18px 0; padding:16px; background:#f5f7fb; border-radius:12px; }
     .chips { margin-top:10px; gap:7px; }
-    .chips button { font-size:12.5px; background:white; border:1px solid var(--color-line); border-radius:18px;
+    .chips button { font-size:12.5px; background:white; border:1px solid var(--color-line); border-radius:999px;
       padding:6px 11px; gap:5px; cursor:pointer; overflow-wrap:anywhere; text-align:left; }
     .chips button:hover { border-color:#346ad1; }
     .chips svg, summary { color:#245ab8; }
@@ -372,7 +372,7 @@ type FaqEdit = { topic: string; question: string; answer: string };
     .filter input { max-width:295px; }
     .phrase { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) 32px; align-items:center; gap:10px; margin-top:10px; }
     .phrase p { grid-column:1/-1; }
-    .delete { display:grid; place-items:center; height:34px; border-radius:9px; color:var(--color-ink-soft); cursor:pointer; }
+    .delete { display:grid; place-items:center; height:34px; border-radius:10px; color:var(--color-ink-soft); cursor:pointer; }
     .delete:hover { background:#fff1f1; color:#a42626; }
     .save { justify-content:end; border-top:1px solid var(--color-line); margin-top:18px; padding-top:16px; }
     @container translations (max-width:680px) {

@@ -158,9 +158,9 @@ import { StoreContext } from './store-context';
     .progress { grid-area:progress; }
     .summary { justify-content:space-between; gap:6px; }
     .summary b { font-weight:550; color:var(--color-ink); }
-    progress { display:block; width:100%; height:6px; margin-top:8px; border-radius:5px; overflow:hidden; accent-color:#3063c6; }
+    progress { display:block; width:100%; height:6px; margin-top:8px; border-radius:6px; overflow:hidden; accent-color:#3063c6; }
     progress::-webkit-progress-bar { background:var(--color-chip); }
-    progress::-webkit-progress-value { background:var(--color-primary); border-radius:5px; }
+    progress::-webkit-progress-value { background:var(--color-primary); border-radius:6px; }
     .help { align-items:start; }
     .help svg { flex:none; margin-top:2px; }
     .help p { margin-top:6px; font-size:13px; line-height:1.55; }

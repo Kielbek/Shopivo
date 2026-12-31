@@ -216,7 +216,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     .tabs button { border-radius:10px; padding:9px 12px; font-size:13px; font-weight:500; color:var(--color-ink-soft); }
     .tabs button:hover, .tabs [aria-pressed=true] { background:var(--color-chip); color:var(--color-ink); }
     .tabs span { font-size:12px; color:var(--color-ink-soft); font-variant-numeric:tabular-nums; }
-    .search { width:240px; padding:0 12px; border:1px solid var(--color-line-strong); border-radius:11px; color:var(--color-ink-soft); }
+    .search { width:240px; padding:0 12px; border:1px solid var(--color-field-line); border-radius:10px; color:var(--color-ink-soft); }
     .search input { min-width:0; flex:1; height:36px; outline:none; color:var(--color-ink); font-size:13px; }
     .search:focus-within, .options label:has(:focus-visible) { outline:2px solid #3265ce; outline-offset:2px; }
     .line { display:grid; grid-template-columns:minmax(0,1fr) 25% 19% 34px; align-items:center; gap:14px;
@@ -240,13 +240,13 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     .date span { display:none; }
     .roster:has(.invitation) .line { grid-template-columns:minmax(0,1fr) 21% 15% 200px; }
     .actions { justify-content:end; gap:4px; }
-    .person { flex-wrap:wrap; padding:14px; background:var(--color-table-head); border-radius:14px; margin-top:7px; }
+    .person { flex-wrap:wrap; padding:14px; background:var(--color-table-head); border-radius:12px; margin-top:7px; }
     .person div { flex:1 1 155px; }
     .person > span { font-size:12px; font-weight:500; }
     fieldset { margin-top:20px; min-width:0; }
     legend { margin-bottom:10px; }
     .options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-    .options label { padding:10px 12px; min-height:44px; border:1px solid var(--color-line); border-radius:11px; color:var(--color-ink); font-weight:500; }
+    .options label { padding:10px 12px; min-height:44px; border:1px solid var(--color-line); border-radius:10px; color:var(--color-ink); font-weight:500; }
     .options label:hover { border-color:#adb6c4; }
     .options label:has(:checked) { border-color:var(--color-primary); color:var(--color-primary); background:var(--color-primary-soft); }
     .options input { accent-color:#245ab8; width:15px; height:15px; flex:none; }
@@ -256,7 +256,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     .diff > span { color:var(--color-ink); }
     .diff div { font-size:12px; gap:7px; flex:none; }
     .diff b { font-size:12px; font-weight:500; }
-    .up, .down { border-radius:7px; padding:1px 8px; }
+    .up, .down { border-radius:8px; padding:1px 8px; }
     .up { background:var(--color-success-soft); color:var(--color-success-ink); }
     .down { background:var(--color-danger-soft); color:var(--color-danger-ink); }
     @container team (max-width:710px) {

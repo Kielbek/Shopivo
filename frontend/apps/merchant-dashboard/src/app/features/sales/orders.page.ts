@@ -220,7 +220,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </table>
         </div>
         @if (preview(); as pv) {
-          <div class="fixed z-50 max-h-[min(280px,90vh)] overflow-auto w-[320px] max-w-[calc(100vw-1rem)] rounded-[14px] border border-line bg-card p-4 text-left shadow-[var(--shadow-pop)]" [style.top.px]="pv.top" [style.left.px]="pv.left" (mouseenter)="keep()" (mouseleave)="unhover()" role="tooltip">
+          <div class="fixed z-50 max-h-[min(280px,90vh)] overflow-auto w-[320px] max-w-[calc(100vw-1rem)] rounded-[12] border border-line bg-card p-4 text-left shadow-[var(--shadow-pop)]" [style.top.px]="pv.top" [style.left.px]="pv.left" (mouseenter)="keep()" (mouseleave)="unhover()" role="tooltip">
             @if (previewOrder(); as d) {
               <p class="text-[12px] font-medium uppercase tracking-[0.05em] text-ink-muted">Zawartość</p>
               <ul class="mt-2 space-y-1.5">

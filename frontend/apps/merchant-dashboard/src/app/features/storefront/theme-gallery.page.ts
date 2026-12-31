@@ -54,7 +54,7 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
     } @else {
       @if (current(); as cur) {
         <!-- the store's template -->
-        <section class="mt-6 overflow-hidden rounded-[16px] border border-line bg-card" aria-labelledby="cur-name">
+        <section class="mt-6 overflow-hidden rounded-[var(--radius-card)] border border-line bg-card" aria-labelledby="cur-name">
           <div class="flex flex-col gap-5 p-4 lg:flex-row lg:items-center sm:p-5">
             <div class="relative w-full shrink-0 overflow-hidden rounded-[10px] border border-line bg-canvas lg:w-[220px]">
               @if (previewOf(cur.code); as src) {
@@ -126,7 +126,7 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
         @for (p of list(); track p.code) {
           @let meta = metaFor(p.code);
           <li>
-            <article class="group flex h-full flex-col overflow-hidden rounded-[16px] border border-line bg-card transition-[box-shadow,border-color] hover:border-line-strong hover:shadow-[0_12px_32px_rgba(15,18,16,0.08)]">
+            <article class="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-card transition-[box-shadow,border-color] hover:border-line-strong hover:shadow-[0_12px_32px_rgba(15,18,16,0.08)]">
               <a class="theme-cover" [routerLink]="[p.code]" [attr.aria-label]="'Podgląd szablonu ' + p.name">
                 <div class="theme-window">
                   <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>

@@ -69,7 +69,7 @@ export function testAddresses(text: string): string[] {
       }
       @if (campaign(); as c) {
         @if (canWrite) {
-          <sv-menu edit-actions label="Więcej akcji" triggerClass="h-10 gap-1.5 rounded-full border border-line-strong bg-card px-4 text-[13.5px] font-medium text-ink hover:bg-hover">
+          <sv-menu edit-actions label="Więcej akcji" triggerClass="h-9 gap-1.5 rounded-full border border-field-line bg-card px-4 text-[13.5px] font-medium text-ink shadow-[0_1px_0_rgba(15,18,16,0.05)] hover:border-field-hover hover:bg-hover">
             <span menu-trigger class="flex items-center gap-1.5">Więcej<svg [lucideIcon]="icons.chevronDown" [size]="15" /></span>
             <button sv-menu-item type="button" (click)="duplicate()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
             @if (c.status !== 'SENDING') {
@@ -432,7 +432,7 @@ export function testAddresses(text: string): string[] {
                     </div>
                     <div class="mt-2 flex flex-wrap gap-1.5">
                       @for (q of quickPicks; track q.label) {
-                        <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft hover:border-ink-muted hover:text-ink" (click)="pick(q.days, q.time)">{{ q.label }}</button>
+                        <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-soft hover:border-field-hover hover:text-ink" (click)="pick(q.days, q.time)">{{ q.label }}</button>
                       }
                     </div>
                     <p class="mt-2 text-[12px]" [class]="scheduleError() ? 'text-danger-ink' : 'text-ink-muted'" aria-live="polite">
@@ -462,7 +462,7 @@ export function testAddresses(text: string): string[] {
               <div class="mx-auto transition-[max-width] duration-200" [style.max-width.px]="device() === 'phone' ? 340 : 580"
                 [class]="device() === 'phone' ? 'px-3 py-5' : 'px-4 py-7'">
                 <p class="mb-4 px-1 text-[17px] font-bold tracking-[-0.01em] text-ink">{{ storeName() }}</p>
-                <div class="overflow-hidden rounded-[14px] border border-line bg-white">
+                <div class="overflow-hidden rounded-[12] border border-line bg-white">
                   <div class="h-1 bg-[#161916]"></div>
                   <div class="text-[14px] leading-[1.6] text-ink" [class]="device() === 'phone' ? 'px-5 pb-6 pt-5' : 'px-7 pb-7 pt-6'">
                     @if (campaign()?.image; as img) {

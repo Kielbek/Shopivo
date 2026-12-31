@@ -22,7 +22,7 @@ interface Module { name: string; path: string; icon: IconName; route: string; on
       <ul class="mt-3 grid gap-3 md:grid-cols-3">
         @for (m of modules(); track m.route) {
           <li>
-            <a class="group flex h-full items-start gap-3 rounded-[14px] border border-line bg-card p-4 transition-colors hover:border-line-strong hover:bg-hover"
+            <a class="group flex h-full items-start gap-3 rounded-[12] border border-line bg-card p-4 transition-colors hover:border-line-strong hover:bg-hover"
               [routerLink]="['/sklep', ctx.tenantId(), m.route]">
               <span class="flex size-9 shrink-0 items-center justify-center rounded-[10px]" [class]="m.on ? 'bg-primary-soft text-primary-strong' : 'bg-canvas text-ink-muted ring-1 ring-line'">
                 <svg [lucideIcon]="icons[m.icon]" [size]="17" /></span>

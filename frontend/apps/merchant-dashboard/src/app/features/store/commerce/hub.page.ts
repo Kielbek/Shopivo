@@ -110,7 +110,7 @@ type Row = { label: string; value: string; muted?: boolean; paused?: boolean; se
     .heading:hover, .expand:hover { background:var(--color-canvas); }
     .heading:focus-visible, .expand:focus-visible { outline:2px solid #3466cf; outline-offset:-3px; }
     .symbol, .action { justify-content:center; flex-shrink:0; }
-    .symbol { width:36px; height:36px; border-radius:11px; background:var(--color-primary-soft); color:var(--color-primary); }
+    .symbol { width:36px; height:36px; border-radius:10px; background:var(--color-primary-soft); color:var(--color-primary); }
     .action { margin-left:auto; width:31px; height:31px; border:1px solid var(--color-line); border-radius:50%; }
     dl { margin:0 20px; }
     .pair { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:42px;

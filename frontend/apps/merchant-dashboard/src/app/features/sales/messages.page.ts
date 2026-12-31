@@ -32,7 +32,7 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustrat
     <sv-page-header title="Wiadomości" description="Pytania klientów z formularza kontaktowego w sklepie. Odpowiedź trafia do klienta e-mailem." />
     <sv-section-tabs section="klienci" />
 
-    <div class="mt-5 grid min-h-[560px] overflow-hidden rounded-[16px] border border-line bg-card lg:grid-cols-[380px_minmax(0,1fr)]">
+    <div class="mt-5 grid min-h-[560px] overflow-hidden rounded-[var(--radius-card)] border border-line bg-card lg:grid-cols-[380px_minmax(0,1fr)]">
       <!-- List -->
       <section class="flex min-w-0 flex-col border-line lg:border-r" [class.hidden]="!!messageId()" [class.lg:flex]="true" aria-label="Lista wiadomości">
         <div class="space-y-3 border-b border-line p-4">
@@ -141,13 +141,13 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustrat
 
             <article class="max-w-[640px]">
               <p class="mb-1.5 text-[12px] text-ink-muted">{{ m.name }} · {{ m.createdAt | svDate }}</p>
-              <div class="whitespace-pre-line break-words rounded-[14px] rounded-tl-[4px] border border-line bg-card px-4 py-3 text-[13.5px] leading-6 text-ink">{{ m.message }}</div>
+              <div class="whitespace-pre-line break-words rounded-[12] rounded-tl-[4px] border border-line bg-card px-4 py-3 text-[13.5px] leading-6 text-ink">{{ m.message }}</div>
             </article>
 
             @for (r of m.replies; track r.id) {
               <article class="ml-auto max-w-[640px]">
                 <p class="mb-1.5 text-right text-[12px] text-ink-muted">{{ r.sentByName || 'Sklep' }} · {{ r.createdAt | svDate }} · wysłano e-mailem</p>
-                <div class="whitespace-pre-line break-words rounded-[14px] rounded-tr-[4px] bg-primary-soft px-4 py-3 text-[13.5px] leading-6 text-ink">{{ r.body }}</div>
+                <div class="whitespace-pre-line break-words rounded-[12] rounded-tr-[4px] bg-primary-soft px-4 py-3 text-[13.5px] leading-6 text-ink">{{ r.body }}</div>
               </article>
             }
           </div>

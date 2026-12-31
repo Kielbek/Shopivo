@@ -35,7 +35,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
   styles: `
     .sec { margin-top: 28px; }
     .sec > h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--color-ink); }
-    .crd { border-radius: 12px; background: var(--color-card); box-shadow: var(--shadow-card); padding: 16px; font-size: 13px; color: var(--color-ink); }
+    .crd { border-radius: var(--radius-card); background: var(--color-card); box-shadow: var(--shadow-card); padding: 16px; font-size: 13px; color: var(--color-ink); }
     .lbl { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--color-ink); }
     .hlp { margin-top: 6px; font-size: 12px; color: var(--color-ink-muted); }
     .opt { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
@@ -47,7 +47,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
     input[type='radio'] { width: 15px; height: 15px; accent-color: var(--color-ink); }
     .divider { margin: 16px -16px; border-top: 1px solid var(--color-line); }
     .side h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--color-ink); }
-    .side { border-radius: 12px; background: var(--color-card); box-shadow: var(--shadow-card); padding: 4px 16px; }
+    .side { border-radius: var(--radius-card); background: var(--color-card); box-shadow: var(--shadow-card); padding: 4px 16px; }
     .side section { padding: 14px 0; border-bottom: 1px solid var(--color-line); }
     .side section:last-child { border-bottom: 0; }
   `,

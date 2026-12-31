@@ -53,7 +53,7 @@ export class ListKeysDirective {
       (click)="open.set(!open())">?</button>
   `,
   styles: `.kbd { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border: 1px solid var(--color-line-strong);
-    border-bottom-width: 2px; border-radius: 5px; background: var(--color-card); font: 600 11px/1 var(--font-sans); color: var(--color-ink-soft); }`,
+    border-bottom-width: 2px; border-radius: 6px; background: var(--color-card); font: 600 11px/1 var(--font-sans); color: var(--color-ink-soft); }`,
 })
 export class ListKeysHintComponent {
   readonly select = input(false);

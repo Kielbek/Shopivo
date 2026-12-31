@@ -398,7 +398,7 @@ type Dialog =
     .row,.symbol {display:flex;align-items:center}
     .row {justify-content:space-between;flex-wrap:wrap;gap:14px}
     .pad {padding:19px 21px}
-    .symbol {width:44px;height:44px;justify-content:center;border-radius:14px;background:var(--color-primary-soft);color:var(--color-primary)}
+    .symbol {width:44px;height:44px;justify-content:center;border-radius:12px;background:var(--color-primary-soft);color:var(--color-primary)}
     h2 {font-size:16px;font-weight:600;letter-spacing:-.02em}
     .facts,.charge,.note {border-top:1px solid var(--color-line)}
     .facts {display:flex;flex-wrap:wrap;gap:18px}

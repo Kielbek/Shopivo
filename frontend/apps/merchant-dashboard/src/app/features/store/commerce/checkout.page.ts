@@ -21,7 +21,7 @@ interface Draft extends CheckoutPreferences {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display:block; container: checkout / inline-size; }
-    .sections { display:flex; flex-wrap:wrap; gap:4px; background:var(--color-chip); border-radius:14px; padding:4px; margin:18px 0; width:fit-content; }
+    .sections { display:flex; flex-wrap:wrap; gap:4px; background:var(--color-chip); border-radius:12px; padding:4px; margin:18px 0; width:fit-content; }
     .sections button { padding:9px 17px; font-size:13px; font-weight:500; color:var(--color-ink-soft); border-radius:10px; cursor:pointer; }
     .sections button:hover { color:var(--color-ink); }
     .sections [aria-pressed=true] { color:var(--color-ink); background:var(--color-card); box-shadow:0 1px 3px #0002; }

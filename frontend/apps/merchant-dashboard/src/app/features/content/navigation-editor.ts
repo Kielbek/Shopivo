@@ -96,7 +96,7 @@ interface Row extends NavigationItem { kind: string; icon: IconName; problem: st
                 @if (quick().length) {
                   <div class="mt-2 flex flex-wrap gap-2">
                     @for (q of quick(); track q.key) {
-                      <button type="button" class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[12.5px] text-ink transition-colors hover:border-line-strong hover:bg-hover" (click)="addTarget(q.key)">
+                      <button type="button" class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[12.5px] text-ink transition-colors hover:border-field-hover hover:bg-hover" (click)="addTarget(q.key)">
                         <svg [lucideIcon]="icons.plus" [size]="13" />{{ q.label }}</button>
                     }
                   </div>
@@ -157,7 +157,7 @@ interface Row extends NavigationItem { kind: string; icon: IconName; problem: st
               <div class="h-10 bg-canvas"></div>
             </div>
             <p class="mt-4 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Telefon</p>
-            <div class="mx-auto mt-2 w-[200px] overflow-hidden rounded-[14px] border border-line bg-white">
+            <div class="mx-auto mt-2 w-[200px] overflow-hidden rounded-[12] border border-line bg-white">
               <div class="flex items-center justify-between border-b border-line px-3 py-2">
                 <svg class="text-ink" [lucideIcon]="icons.menu" [size]="14" />
                 <span class="max-w-[100px] truncate text-[11px] font-bold text-ink">{{ storeName() }}</span>

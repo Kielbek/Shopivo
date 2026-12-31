@@ -22,7 +22,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
       <div class="grid gap-5 md:grid-cols-[minmax(0,1fr)_236px]">
         <!-- preview: on top on phones, on the right on desktop -->
         <aside class="order-first md:order-last" aria-label="Podgląd">
-          <div class="flex items-center gap-4 rounded-[16px] bg-canvas p-3 md:sticky md:top-0 md:flex-col md:items-stretch md:gap-3 md:p-4">
+          <div class="flex items-center gap-4 rounded-[var(--radius-card)] bg-canvas p-3 md:sticky md:top-0 md:flex-col md:items-stretch md:gap-3 md:p-4">
             <div class="grid shrink-0 place-items-center md:py-2">
               @if (preview(); as p) {
                 <img [src]="p" alt="Podgląd ikony" class="size-[84px] drop-shadow-[0_6px_14px_rgba(15,23,42,0.18)] md:size-[120px]" />
@@ -34,7 +34,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
               <!-- browser tab -->
               <div class="rounded-t-[8px] border border-b-0 border-line bg-surface px-2 pt-1.5">
                 <div class="flex items-center gap-1.5 rounded-t-[6px] bg-card px-2 py-1.5 shadow-[0_0_0_1px_var(--color-line)]">
-                  @if (preview(); as p) {<img [src]="p" alt="" class="size-4 shrink-0" />} @else {<span class="size-4 shrink-0 rounded-[3px] bg-line"></span>}
+                  @if (preview(); as p) {<img [src]="p" alt="" class="size-4 shrink-0" />} @else {<span class="size-4 shrink-0 rounded-[4] bg-line"></span>}
                   <span class="min-w-0 flex-1 truncate text-[11.5px] text-ink">{{ storeName() }}</span>
                   <span class="text-[11px] text-ink-muted">×</span>
                 </div>
@@ -42,7 +42,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
               <div class="flex items-center gap-3">
                 <!-- phone home screen -->
                 <div class="grid w-[76px] shrink-0 justify-items-center gap-1 rounded-[12px] bg-[linear-gradient(160deg,#1e293b,#475569)] px-2 pb-1.5 pt-2.5">
-                  @if (preview(); as p) {<img [src]="p" alt="" class="size-11 rounded-[11px]" />} @else {<span class="size-11 rounded-[11px] bg-white/20"></span>}
+                  @if (preview(); as p) {<img [src]="p" alt="" class="size-11 rounded-[10]" />} @else {<span class="size-11 rounded-[10] bg-white/20"></span>}
                   <span class="w-full truncate text-center text-[9.5px] text-white">{{ storeName() }}</span>
                 </div>
                 <!-- panel store switcher -->

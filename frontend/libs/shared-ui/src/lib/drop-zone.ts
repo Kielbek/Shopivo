@@ -23,7 +23,7 @@ import { icons } from './icons';
     <ng-content />
     @if (active()) {
       @if (backdrop()) {<div class="fixed inset-0 z-[-1] bg-ink/15 backdrop-blur-[3px]" aria-hidden="true" (dragover)="$event.preventDefault()" (drop)="drop($event)"></div>}
-      <div class="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[var(--radius-card,14px)] border-2 border-dashed border-primary
+      <div class="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[var(--radius-card)] border-2 border-dashed border-primary
         bg-card px-4 text-center"
         (dragenter)="over.set(true)" (dragleave)="over.set(false)" (dragover)="$event.preventDefault()" (drop)="drop($event)">
         <span class="pointer-events-none absolute inset-0 rounded-[inherit] bg-primary-soft transition-opacity" [class.opacity-70]="!over()" aria-hidden="true"></span>

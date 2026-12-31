@@ -104,7 +104,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                 @if (!name().trim()) {
                   <div class="-mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Podpowiedzi nazwy">
                     @for (n of nameIdeas; track n) {
-                      <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] font-medium text-ink-soft hover:border-ink hover:text-ink" (click)="name.set(n)">{{ n }}</button>
+                      <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] font-medium text-ink-soft hover:border-field-hover hover:text-ink" (click)="name.set(n)">{{ n }}</button>
                     }
                   </div>
                 }
@@ -273,7 +273,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                   </div>
                   <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Szybki wybór końca">
                     @for (q of picks(); track q.label) {
-                      <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] font-medium text-ink-soft hover:border-ink hover:text-ink"
+                      <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] font-medium text-ink-soft hover:border-field-hover hover:text-ink"
                         (click)="endDate.set(q.date); endTime.set(q.time)">{{ q.label }}</button>
                     }
                   </div>

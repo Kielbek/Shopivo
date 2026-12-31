@@ -13,7 +13,7 @@ import { icons } from './icons';
   template: `
     <dialog #dialog (close)="closed.emit()" (cancel)="closed.emit()" (click)="onBackdrop($event)" autofocus [style.transform]="drag() ? 'translateY(' + drag() + 'px)' : null" tabindex="-1" [style.max-width.px]="width()"
       [class.sv-sheet]="sheet()"
-      class="m-auto w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-hidden rounded-[20px] outline-none border border-line bg-card p-0 text-ink shadow-[var(--shadow-pop)] backdrop:bg-night/40 backdrop:backdrop-blur-[1px]"
+      class="m-auto w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-hidden rounded-[var(--radius-card)] outline-none border border-line bg-card p-0 text-ink shadow-[var(--shadow-pop)] backdrop:bg-night/40 backdrop:backdrop-blur-[1px]"
       [attr.aria-labelledby]="titleId">
       <!-- Header and actions stay in place; only the content between them scrolls. -->
       <!-- Phones (sheet): a handle to pull the sheet down and close it. A span so the layout rules for the

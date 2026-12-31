@@ -73,7 +73,7 @@ export function industryArtId(id: StoreIndustry): string {
     <div role="group" [class.shortlist]="onboarding()" [attr.aria-label]="label()" class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3" [class.lg:grid-cols-4]="wide()">
       @for (i of filtered(); track i.id) {
         <button type="button" role="checkbox" [attr.aria-checked]="isOn(i.id)" [tabIndex]="tabIndexOf(i.id)"
-          class="group relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border text-left transition-[border-color,box-shadow]
+          class="group relative flex min-w-0 flex-col overflow-hidden rounded-[12] border text-left transition-[border-color,box-shadow]
             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           [class]="isOn(i.id) ? 'border-ink shadow-[0_0_0_1px_var(--color-ink)]' : 'border-line bg-card hover:border-line-strong'"
           (click)="toggle(i.id)" (keydown)="key($event, i.id)">

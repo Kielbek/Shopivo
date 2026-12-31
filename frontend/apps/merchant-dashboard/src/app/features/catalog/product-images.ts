@@ -121,7 +121,7 @@ interface Tile { key: string; url: string; alt: string; saved: ProductImage | nu
     @if (fileDrag() && canWrite()) {
       <!-- The rest of the page blurs; the photos card itself becomes the drop target with a dashed frame. -->
       <div class="fixed inset-0 z-[-1] bg-ink/15 backdrop-blur-[3px]" aria-hidden="true" (dragover)="$event.preventDefault()" (drop)="overlayDrop($event)"></div>
-      <div class="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[var(--radius-card,14px)] border-2 border-dashed border-primary
+      <div class="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-[var(--radius-card)] border-2 border-dashed border-primary
         bg-primary-soft/90 text-center" [class.!bg-primary-soft]="overCard()"
         (dragenter)="overCard.set(true)" (dragleave)="overCard.set(false)" (dragover)="$event.preventDefault()" (drop)="overlayDrop($event)">
         <span class="pointer-events-none flex size-12 items-center justify-center rounded-full bg-card text-primary shadow-sm"

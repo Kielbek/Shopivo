@@ -153,7 +153,7 @@ function emptyVariant(): VariantRow {
             @if (canWrite) {
               <ng-container edit-actions>
                 @if (productUrl(); as u) {<a sv-button variant="secondary" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
-                <sv-menu label="Więcej akcji" triggerClass="h-10 gap-1.5 rounded-full border border-line-strong bg-card px-4 text-[13.5px] font-medium text-ink hover:bg-hover">
+                <sv-menu label="Więcej akcji" triggerClass="h-9 gap-1.5 rounded-full border border-field-line bg-card px-4 text-[13.5px] font-medium text-ink shadow-[0_1px_0_rgba(15,18,16,0.05)] hover:border-field-hover hover:bg-hover">
                   <span menu-trigger class="flex items-center gap-1.5">Więcej<svg [lucideIcon]="icons.chevronDown" [size]="15" /></span>
                   <button sv-menu-item type="button" [disabled]="duplicating()" (click)="duplicate()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
                   <button sv-menu-item type="button" class="!text-danger-ink" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń produkt</button>

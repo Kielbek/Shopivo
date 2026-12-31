@@ -106,7 +106,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
     <sv-dialog [heading]="'Zmiana stanu: ' + (adjusting()?.productName ?? '')" [open]="!!adjusting()" (closed)="adjusting.set(null)">
       @if (adjusting(); as r) {
         <form id="adjust-form" class="space-y-5 pb-1" (ngSubmit)="adjust()">
-          <div class="flex items-center gap-4 rounded-[14px] bg-canvas px-4 py-3">
+          <div class="flex items-center gap-4 rounded-[12] bg-canvas px-4 py-3">
             <div class="min-w-0 flex-1">
               <p class="truncate text-[13px] font-medium text-ink">{{ r.variantTitle || 'Wariant domyślny' }}</p>
               <p class="text-[12px] text-ink-muted">@if (r.reserved) {Zarezerwowane w zamówieniach: {{ r.reserved }} · }Dostępne do sprzedaży: {{ r.onHand - r.reserved }}</p>
