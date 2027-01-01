@@ -488,3 +488,11 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 
 - [x] We wszystkich 13 motywach boczny panel zawiera wyłącznie drzewo kategorii, niezależne od pozycji menu na komputerze. District zachowuje rozmycie i oddzielne wyszukiwanie z dolnego paska.
 - [x] Testy Chromium z testowym katalogiem na 6 szerokościach, z dotychczasowym desktopowym menu Lullory przy 768 px. Sprawdzone podkategorie, pomijanie pustych gałęzi, brak dodatkowych odnośników i formularzy, osobna wyszukiwarka District. 145 testów silnika, 4 runtime oraz kontrakt.
+
+## Zakup wybranych pozycji koszyka — 13 motywów
+
+- [x] Wybór wariantów, zaznaczanie wszystkich, ilości, produkty na później i podsumowanie wybranych pozycji.
+- [x] Checkout sprawdza aktualność wyboru. Po zamówieniu pozostałe pozycje przechodzą do nowego koszyka. Przy wdrożeniu wymagana migracja Flyway V129.
+- [x] Chromium z testowym API — koszyk w 13 szerokościach i przejście do podsumowania w każdym motywie. Pełne zrzuty 390 i 1440 px.
+- [x] TypeScript, kontrakt szablonów, 146 testów silnika, 4 testy runtime, 26 OrdersIT na osobnej bazie PostgreSQL z Redis. Po testach wizualnych skorygowano licznik sztuk w checkout i sprawdzono testem silnika.
+- [ ] Weryfikacja na środowisku docelowym po migracji. Bez rzeczywistej płatności.

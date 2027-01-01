@@ -62,14 +62,14 @@ public class Carts {
     /** Applies a discount code typed by the customer; refused (not stored) when it does not apply to this cart. */
     @Transactional
     public CartView applyCode(String token, String typed) {
-        CartRow cart = open(token);
+        CartRow cart = lockForChange(token);
         // One field for both: a gift card code has its own form (16 characters) and is tried first
         if (GiftCards.looksLikeCode(typed)) {
             UUID card = giftCards.find(typed);
             if (card != null) {
                 boolean buysCards = Boolean.TRUE.equals(jdbc.queryForObject("""
                         select exists(select 1 from cart_items ci join product_variants v on v.id = ci.variant_id join products p on p.id = v.product_id
-                        where ci.cart_id = ? and p.gift_card)""", Boolean.class, cart.id()));
+                        where ci.cart_id = ? and ci.selected and p.gift_card)""", Boolean.class, cart.id()));
                 if (buysCards) throw new BusinessRuleException("GIFT_CARD_FOR_GIFT_CARD", "Karty podarunkowej nie można kupić inną kartą podarunkową.");
                 GiftCards.CartCard c = giftCards.forCart(card);
                 if (c.problem() != null) throw new BusinessRuleException("GIFT_CARD_NOT_USABLE", c.problem());
@@ -93,7 +93,7 @@ public class Carts {
 
     @Transactional
     public CartView removeGiftCard(String token) {
-        CartRow cart = open(token);
+        CartRow cart = lockForChange(token);
         jdbc.update("update carts set gift_card_id = null, updated_at = now() where id = ? and tenant_id = ?", cart.id(), TenantContext.requireTenantId());
         return view(cart.id());
     }
@@ -106,7 +106,7 @@ public class Carts {
 
     @Transactional
     public CartView removeCode(String token) {
-        CartRow cart = open(token);
+        CartRow cart = lockForChange(token);
         jdbc.update("update carts set discount_code_id = null, discount_unique_code_id = null, updated_at = now() where id = ? and tenant_id = ?", cart.id(),
                 TenantContext.requireTenantId());
         return view(cart.id());
@@ -129,7 +129,11 @@ public class Carts {
 
     /** Available cart lines at current prices (timed promotions included), as discount codes see them. */
     List<DiscountCodes.Line> discountLines(UUID cartId) {
-        List<Item> items = items(cartId);
+        return discountLines(items(cartId));
+    }
+
+    private List<DiscountCodes.Line> discountLines(List<Item> all) {
+        List<Item> items = all.stream().filter(Item::selected).toList();
         Map<UUID, VariantSnapshot> variants = catalog.variants(items.stream().map(Item::variantId).toList());
         boolean grossPrices = stores.currentSettings().pricesIncludeTax();
         List<DiscountCodes.Line> out = new ArrayList<>();
@@ -147,7 +151,7 @@ public class Carts {
                 v.compareAtMinor() != null && v.compareAtMinor() > v.priceMinor());
     }
 
-    record Item(UUID variantId, int quantity) {
+    record Item(UUID variantId, int quantity, boolean selected) {
     }
 
     @Transactional
@@ -191,7 +195,7 @@ public class Carts {
      */
     @Transactional
     public CartView add(String token, UUID variantId, int quantity, String source) {
-        CartRow cart = open(token);
+        CartRow cart = lockForChange(token);
         if (quantity < 1 || quantity > MAX_QUANTITY) throw new BusinessRuleException("INVALID_QUANTITY", "Nieprawidłowa ilość.");
         int current = items(cart.id()).stream().filter(i -> i.variantId().equals(variantId)).mapToInt(Item::quantity).findFirst().orElse(0);
         if (current == 0 && items(cart.id()).size() >= MAX_LINES) {
@@ -204,7 +208,7 @@ public class Carts {
 
     @Transactional
     public CartView update(String token, UUID variantId, int quantity) {
-        CartRow cart = open(token);
+        CartRow cart = lockForChange(token);
         if (quantity < 0 || quantity > MAX_QUANTITY) throw new BusinessRuleException("INVALID_QUANTITY", "Nieprawidłowa ilość.");
         if (quantity == 0) {
             jdbc.update("delete from cart_items where cart_id = ? and variant_id = ? and tenant_id = ?", cart.id(), variantId,
@@ -247,8 +251,49 @@ public class Carts {
     }
 
     List<Item> items(UUID cartId) {
-        return jdbc.query("select variant_id, quantity from cart_items where cart_id = ? and tenant_id = ? order by added_at",
-                (rs, i) -> new Item(rs.getObject(1, UUID.class), rs.getInt(2)), cartId, TenantContext.requireTenantId());
+        return jdbc.query("select variant_id, quantity, selected from cart_items where cart_id = ? and tenant_id = ? order by added_at",
+                (rs, i) -> new Item(rs.getObject(1, UUID.class), rs.getInt(2), rs.getBoolean(3)), cartId, TenantContext.requireTenantId());
+    }
+
+    private CartRow lockForChange(String token) {
+        CartRow row = lockOpen(token);
+        if (!"OPEN".equals(row.status())) throw new NotFoundException("Nie znaleziono koszyka.");
+        return row;
+    }
+
+    @Transactional
+    public CartView select(String token, List<UUID> variantIds) {
+        UUID id = lockForChange(token).id();
+        var selected = new java.util.HashSet<>(variantIds);
+        var all = items(id);
+        if (!all.stream().map(Item::variantId).toList().containsAll(selected)) {
+            throw new BusinessRuleException("CART_CHANGED", "Koszyk się zmienił. Odśwież stronę.");
+        }
+        var changes = all.stream().filter(i -> i.selected() != selected.contains(i.variantId())).toList();
+        if (!changes.isEmpty()) {
+            UUID tenant = TenantContext.requireTenantId();
+            jdbc.batchUpdate("update cart_items set selected = ? where cart_id = ? and tenant_id = ? and variant_id = ?",
+                    changes, MAX_LINES, (ps, item) -> {
+                        ps.setBoolean(1, selected.contains(item.variantId()));
+                        ps.setObject(2, id);
+                        ps.setObject(3, tenant);
+                        ps.setObject(4, item.variantId());
+                    });
+            touch(id);
+        }
+        return view(id);
+    }
+
+    // Within the locked checkout transaction. The original token stays converted to prevent duplicate orders.
+    String moveRemaining(UUID cartId) {
+        UUID tenant = TenantContext.requireTenantId();
+        String token = Tokens.newToken();
+        UUID next = UuidV7.generate();
+        jdbc.update("insert into carts (id, tenant_id, token_hash, currency) values (?, ?, ?, ?)",
+                next, tenant, Tokens.sha256(token), currencies.current());
+        jdbc.update("update cart_items set cart_id = ?, selected = true where cart_id = ? and tenant_id = ? and not selected",
+                next, cartId, tenant);
+        return token;
     }
 
     void markConverted(UUID cartId, UUID orderId) {
@@ -284,7 +329,7 @@ public class Carts {
         List<CartLine> lines = new ArrayList<>();
         long subtotal = 0;
         int count = 0;
-        boolean ready = !items.isEmpty();
+        boolean ready = items.stream().anyMatch(Item::selected);
         boolean requiresShipping = false;
         String currency = currencies.current();
         Map<UUID, String[]> unpriced = unpriced(items.stream().map(Item::variantId).filter(id -> !variants.containsKey(id)).toList());
@@ -293,7 +338,7 @@ public class Carts {
         for (Item item : items) {
             VariantSnapshot v = variants.get(item.variantId());
             if (v == null) {
-                ready = false;
+                if (item.selected()) ready = false;
                 // No price in the customer's currency: shown as unavailable, never sold at a guessed price
                 String[] u = unpriced.get(item.variantId());
                 if (u != null) {
@@ -301,7 +346,7 @@ public class Carts {
                 }
                 continue;
             }
-            requiresShipping |= v.type() == ProductType.PHYSICAL;
+            requiresShipping |= item.selected() && v.type() == ProductType.PHYSICAL;
             boolean available = v.status() == ProductStatus.ACTIVE && v.released() && v.canSell(item.quantity());
             long unit = OrderPlacement.grossUnitPrice(v, grossPrices);
             long line = unit * item.quantity();
@@ -314,15 +359,15 @@ public class Carts {
                     shown.containsKey(v.productId()) ? shown.get(v.productId()).imageUrl() : null,
                     shown.containsKey(v.productId()) ? shown.get(v.productId()).imageColor() : null));
             if (available) {
-                subtotal += line;
+                if (item.selected()) subtotal += line;
                 count += item.quantity();
-            } else {
+            } else if (item.selected()) {
                 ready = false;
             }
         }
         OrderModel.CartDiscount discount = null;
         // The typed code, or else the automatic discount that gives the most
-        DiscountCodes.Result r = codes.best(codeOf(cartId), uniqueCodeOf(cartId), discountLines(cartId), null);
+        DiscountCodes.Result r = codes.best(codeOf(cartId), uniqueCodeOf(cartId), discountLines(items), null);
         if (r != null && r.name() != null) {
             discount = new OrderModel.CartDiscount(r.code(), r.label(), r.discountMinor(), r.freeShipping(), r.problem(), r.automatic(), r.name(),
                     r.freeShippingMaxMinor());
@@ -334,7 +379,8 @@ public class Carts {
         GiftCards.CartCard card = giftCards.forCart(giftCardOf(cartId));
         OrderModel.CartGiftCard giftCard = card == null ? null : new OrderModel.CartGiftCard(card.last4(), card.balanceMinor(), card.problem());
         return new CartView(currency, lines, count, subtotal, ready, discount, missing, checkout.maxQuantity(), giftCard,
-                card != null || (!currencies.foreign() && giftCards.anyActive()), requiresShipping);
+                card != null || (!currencies.foreign() && giftCards.anyActive()), requiresShipping,
+                items.stream().filter(i -> !i.selected()).map(Item::variantId).toList());
     }
 
     /** Variants of the cart without a price in the customer's currency: product id, name, variant title, sku, slug. */

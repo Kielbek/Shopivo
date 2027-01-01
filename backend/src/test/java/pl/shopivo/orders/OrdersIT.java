@@ -73,6 +73,40 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void partialCheckoutOrdersOnlySelectedLinesAndKeepsTheRest() throws Exception {
+        Shop s = shop(5);
+        String token = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", token, Map.of("variantId", s.digital(), "quantity", 1));
+        sf("POST", s.host(), "/cart/items", token, Map.of("variantId", s.tracked(), "quantity", 2));
+        Res none = sf("PATCH", s.host(), "/cart/selection", token, Map.of("variantIds", List.of()));
+        assertThat(none.status()).as(none.body()).isEqualTo(200);
+        assertThat(none.json().get("checkoutReady").asBoolean()).isFalse();
+        var buyer = customer("koszyk@example.com", "BANK_TRANSFER", s.shippingId());
+        assertThat(sf("POST", s.host(), "/checkout", token, buyer).code()).isEqualTo("EMPTY_CART");
+        var digital = sf("PATCH", s.host(), "/cart/selection", token, Map.of("variantIds", List.of(s.digital()))).json();
+        assertThat(digital.get("requiresShipping").asBoolean()).isFalse();
+        assertThat(digital.get("subtotalMinor").asLong()).isEqualTo(2990);
+        var selected = sf("PATCH", s.host(), "/cart/selection", token, Map.of("variantIds", List.of(s.tracked()))).json();
+        assertThat(selected.get("lines").size()).isEqualTo(2);
+        assertThat(selected.get("excludedVariantIds").get(0).asString()).isEqualTo(s.digital());
+        assertThat(selected.get("subtotalMinor").asLong()).isEqualTo(24000);
+        var stale = mvc.perform(post("/api/v1/storefront/checkout").header("Host", s.host())
+                .header("X-Cart-Token", token).header("X-Cart-Lines", s.digital() + ":1")
+                .contentType(MediaType.APPLICATION_JSON).content(jsonMapper.writeValueAsString(buyer))).andReturn().getResponse();
+        assertThat(stale.getStatus()).isEqualTo(409);
+        assertThat(stale.getContentAsString()).contains("CART_CHANGED");
+        Res order = sf("POST", s.host(), "/checkout", token, buyer);
+        assertThat(order.status()).as(order.body()).isEqualTo(201);
+        assertThat(order.json().get("totalMinor").asLong()).isEqualTo(25599);
+        String next = order.json().get("remainingCartToken").asString();
+        var left = sf("GET", s.host(), "/cart", next, null).json();
+        assertThat(left.get("lines").size()).isEqualTo(1);
+        assertThat(left.get("lines").get(0).get("variantId").asString()).isEqualTo(s.digital());
+        assertThat(left.get("subtotalMinor").asLong()).isEqualTo(2990);
+        assertThat(sf("POST", s.host(), "/checkout", token, buyer).code()).isEqualTo("CART_ALREADY_ORDERED");
+    }
+
+    @Test
     void cartDistinguishesDigitalAndPhysicalShippingNeeds() throws Exception {
         Shop s = shop(5);
         String token = newCart(s.host());

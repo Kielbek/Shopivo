@@ -146,7 +146,10 @@ public class OrderPlacement {
     }
 
     /** {@code publicToken} is shown to the customer once (order status page); only its hash is stored. */
-    public record Placed(UUID orderId, long number, String publicToken, long totalMinor, String currency) {
+    public record Placed(UUID orderId, long number, String publicToken, long totalMinor, String currency, String remainingCartToken) {
+        public Placed(UUID orderId, long number, String publicToken, long totalMinor, String currency) {
+            this(orderId, number, publicToken, totalMinor, currency, null);
+        }
     }
 
     /** Storefront checkout of a cart by a guest (converts it). */
@@ -162,6 +165,11 @@ public class OrderPlacement {
      */
     @Transactional
     public Placed checkout(String cartToken, CustomerInput customer, String accountSession) {
+        return checkout(cartToken, customer, accountSession, null);
+    }
+
+    @Transactional
+    public Placed checkout(String cartToken, CustomerInput customer, String accountSession, String expectedLines) {
         var checkoutPrefs = preferences.current().checkout();
         if (checkoutPrefs.pausedOn(java.time.LocalDate.now(pl.shopivo.stores.StorePreferences.WARSAW))) {
             throw new BusinessRuleException("ORDERS_PAUSED", checkoutPrefs.pauseMessage() != null ? checkoutPrefs.pauseMessage()
@@ -178,7 +186,14 @@ public class OrderPlacement {
         if (!"OPEN".equals(cart.status())) {
             throw new ConflictException("CART_ALREADY_ORDERED", "To zamówienie zostało już złożone.");
         }
-        List<LineInput> lines = carts.items(cart.id()).stream().map(i -> new LineInput(i.variantId(), i.quantity())).toList();
+        var items = carts.items(cart.id());
+        var selected = items.stream().filter(Carts.Item::selected).toList();
+        if (selected.isEmpty()) throw new BusinessRuleException("EMPTY_CART", "Wybierz produkty do zamówienia.");
+        if (expectedLines != null && !expectedLines.equals(selected.stream()
+                .map(i -> i.variantId() + ":" + i.quantity()).sorted().collect(java.util.stream.Collectors.joining(",")))) {
+            throw new ConflictException("CART_CHANGED", "Wybór produktów się zmienił. Sprawdź koszyk przed zamówieniem.");
+        }
+        List<LineInput> lines = selected.stream().map(i -> new LineInput(i.variantId(), i.quantity())).toList();
         if (!customer.termsAccepted()) {
             throw new BusinessRuleException("TERMS_REQUIRED", "Zaakceptuj regulamin sklepu.");
         }
@@ -206,8 +221,9 @@ public class OrderPlacement {
             jdbc.update("update orders set age_confirmed_at = now() where id = ? and tenant_id = ?", placed.orderId(), tenant);
             Orders.event(jdbc, tenant, placed.orderId(), "AGE_CONFIRMED", "Klient oświadczył, że ma ukończone 18 lat", true, null);
         }
+        String remaining = selected.size() < items.size() ? carts.moveRemaining(cart.id()) : null;
         carts.markConverted(cart.id(), placed.orderId());
-        return placed;
+        return new Placed(placed.orderId(), placed.number(), placed.publicToken(), placed.totalMinor(), placed.currency(), remaining);
     }
 
     /** Order entered by the merchant (phone/e-mail sale). */

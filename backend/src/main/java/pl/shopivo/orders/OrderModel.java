@@ -78,7 +78,14 @@ public final class OrderModel {
      */
     public record CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
             CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity, CartGiftCard giftCard, boolean giftCards,
-            boolean requiresShipping) {
+            boolean requiresShipping, List<UUID> excludedVariantIds) {
+
+        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
+                CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity, CartGiftCard giftCard, boolean giftCards,
+                boolean requiresShipping) {
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, minimumMissingMinor, maxQuantity,
+                    giftCard, giftCards, requiresShipping, List.of());
+        }
 
         public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
                 CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity, CartGiftCard giftCard, boolean giftCards) {

@@ -660,6 +660,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         const [options, account, cart] = await Promise.all([
           api.isDemo ? Promise.resolve<ApiCheckoutOptions>({ shippingMethods: [], paymentMethods: [] })
             : api.get<ApiCheckoutOptions>('/checkout/options'), api.account(), cartPromise]);
+        if (cart?.excludedVariantIds?.length && cart.lines.every(line => cart.excludedVariantIds!.includes(line.variantId))) {
+          return { type: 'cart', data: {}, title: '', status: 302, redirect: '/koszyk' };
+        }
         // Przerwa w zamówieniach: no checkout; the cart says why (the template preview shows the form as it is)
         if (ordersPause(store) && !demoOf(req, t) && !sampleAccount(store, t)) return { type: 'cart', data: {}, title: '', status: 302, redirect: '/koszyk' };
         // Konta klientów: „Wymagane” — only signed-in customers order (the template preview shows the form as it is)
@@ -850,10 +853,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   }
 
   function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false,
-      visit: VisitInfo | null = null, recs: Record<string, string> | null = null, seen: string | null = null, tr: Translator | null = null, saved: string[] | null = null): string {
+      visit: VisitInfo | null = null, recs: Record<string, string> | null = null, seen: string | null = null, tr: Translator | null = null, saved: string[] | null = null, checkoutLines?: string): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const tracking = editing || demo ? null : trackingConfig(store.tracking);
-    const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, saved, accountsDisabled: accountMode(store) === 'DISABLED', orderCookie: ORDER_COOKIE, demo, drawers,
+    const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, checkoutLines, favCookie: FAV_COOKIE, saved, accountsDisabled: accountMode(store) === 'DISABLED', orderCookie: ORDER_COOKIE, demo, drawers,
       ...(visit && !editing && !demo ? { visit } : {}),
       ...(recs && !editing && !demo && Object.keys(recs).length ? { recs } : {}),
       // the product of this page joins the visitor's recently viewed (not in the editor or a template demo)
@@ -930,7 +933,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     const seen = api.isDemo ? [] : (cookie(req.headers.cookie, SEEN_COOKIE) ?? '').split(',').filter((id) => UUID.test(id));
     const viewed = [...new Set([...(current && UUID.test(current) ? [current] : []), ...seen])].slice(0, 20);
     const ctx: RenderContext = {
-      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart, store.currency), head: '', footer: '',
+      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart, store.currency, page.type === 'checkout'), head: '', footer: '',
       docs: docsOf(template.doc), editing: t.query['edycja'] === '1' && store.preview && !!store.panelOrigin,
     };
     // In another language: its texts, its switch; the editor always shows the store in Polish
@@ -1106,7 +1109,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           // the store's own visit counting: not in the merchant's preview, the editor or a template demo
           ctx.editing || info.demo || info.preview || page.status !== 200 ? null : visitInfo(page.type, page.data),
           page.status === 200 ? recommendedSlugs(page.type, page.data) : null,
-          page.type === 'product' && page.status === 200 && !info.preview ? (page.data['product'] as { id?: string } | undefined)?.id ?? null : null, tr, saved);
+          page.type === 'product' && page.status === 200 && !info.preview ? (page.data['product'] as { id?: string } | undefined)?.id ?? null : null, tr, saved,
+          page.type === 'checkout' ? (ctx.cart as ReturnType<typeof toCart>).lines
+            .map(line => line.variant_id + ':' + line.quantity).sort().join(',') : undefined);
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
         let html = withPauseBar(await renderer.renderPage(ctx),
           info.demo ? null : maintenancePause(await platformNotice(apiOrigin)) ?? ordersPause(ctx.store));

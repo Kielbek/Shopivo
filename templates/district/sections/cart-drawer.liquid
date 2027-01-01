@@ -9,7 +9,7 @@
 <div class="dd-scrim" data-shop-drawer-close></div>
 <aside class="dd-dialog" data-shop-drawer role="dialog" aria-modal="true" aria-labelledby="shop-drawer-title" tabindex="-1"><div class="dd-panel">
 <div class="dd-head"><h2 id="shop-drawer-title">{% if kind == 'cart' %}Koszyk{% else %}Ulubione{% endif %} / {{ count }}</h2><button type="button" class="dd-close" data-shop-drawer-close aria-label="{% if kind == 'cart' %}Zamknij koszyk{% else %}Zamknij ulubione{% endif %}"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14"/></svg></button></div>
-{%- if kind == 'cart' and count > 0 and shop.free_shipping_from and shop.free_shipping_from > 0 -%}
+{%- if kind == 'cart' and cart.requires_shipping and count > 0 and shop.free_shipping_from and shop.free_shipping_from > 0 -%}
 {%- assign missing = shop.free_shipping_from | minus: cart.subtotal -%}{%- assign pct = cart.subtotal | times: 100 | divided_by: shop.free_shipping_from -%}{%- if pct > 100 %}{% assign pct = 100 %}{% endif -%}
 <div class="dd-ship"><span>{% if missing > 0 %}Do darmowej dostawy {{ missing | money: cart.currency | remove: ',00' }}{% else %}Darmowa dostawa{% endif %}</span><span class="dd-meta">wybrane metody</span><i aria-hidden="true"><b style="width:{{ pct }}%"></b></i></div>
 {%- endif -%}
@@ -21,15 +21,15 @@
 <ul class="dd-list">
 {%- for line in cart.lines -%}
 <li class="dd-item"><a class="dd-thumb" href="{{ line.url }}"{% if line.color %} style="background:{{ line.color }}"{% endif %}>{% if line.image %}<img src="{{ line.image | image_url: 'w400' }}" alt="{{ line.name }}" loading="lazy">{% endif %}</a>
-<div class="dd-info"><a class="dd-name" href="{{ line.url }}">{{ line.name }}</a>{% if line.variant_title != blank and line.variant_title != line.name %}<span class="dd-meta">{{ line.variant_title }}</span>{% endif %}{% unless line.available %}<span class="dd-problem">Niedostępny w tej ilości</span>{% endunless %}
-<div class="dd-actions"><span class="dd-qty"><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | minus: 1 }}" aria-label="Zmniejsz ilość: {{ line.name }}">−</button><span aria-label="Ilość">{{ line.quantity }}</span><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | plus: 1 }}" aria-label="Zwiększ ilość: {{ line.name }}">+</button></span><button type="button" class="dd-small" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0">Usuń</button></div></div>
+<div class="dd-info"><a class="dd-name" href="{{ line.url }}">{{ line.name }}</a>{% if line.selected == false %}<small class="basket-later">Na później</small>{% endif %}{% if line.variant_title != blank and line.variant_title != line.name %}<span class="dd-meta">{{ line.variant_title }}</span>{% endif %}{% unless line.available %}<span class="dd-problem">Niedostępny w tej ilości</span>{% endunless %}
+<div class="dd-actions"><span class="dd-qty">{% render 'basket-quantity', line: line, cart: cart %}</span><button type="button" class="dd-small" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0" aria-label="Usuń z koszyka: {{ line.name }}">Usuń</button></div></div>
 <strong class="dd-price">{{ line.line_total | money: cart.currency }}</strong></li>
 {%- endfor -%}
 </ul>
 {%- render 'shop-cart-suggestions', suggestions: suggestions -%}
 <div class="dd-foot">
 <div class="dd-sum">{%- if cart.discount and cart.discount.active -%}<span class="dd-meta">Rabat ({{ cart.discount.name }}) −{{ cart.discount.amount | money: cart.currency }}</span>{%- endif -%}<b>Razem {{ cart.total | money: cart.currency }}</b><span class="dd-meta">{{ count }} {{ noun }} · dostawę wybierzesz w następnym kroku</span></div>
-<div class="dd-buttons"><a class="dd-link" href="/koszyk">Zobacz koszyk</a>{% if cart.checkout_ready %}<a class="dd-button" href="/zamowienie">Do zamówienia <svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>{% else %}<span class="dd-problem">{% if cart.min_order_missing %}Do minimum brakuje {{ cart.min_order_missing | money: cart.currency }}.{% else %}Zmień ilość niedostępnych produktów.{% endif %}</span>{% endif %}</div>
+<div class="dd-buttons"><a class="dd-link" href="/koszyk">Zobacz koszyk</a>{% if cart.partial %}<p class="basket-partial">Suma obejmuje tylko zaznaczone produkty.</p>{% elsif cart.checkout_ready %}<a class="dd-button" href="/zamowienie">Do zamówienia <svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>{% else %}<span class="dd-problem">{% if cart.min_order_missing %}Do minimum brakuje {{ cart.min_order_missing | money: cart.currency }}.{% else %}Zmień ilość niedostępnych produktów.{% endif %}</span>{% endif %}</div>
 </div>
 {%- else -%}
 <ul class="dd-list">

@@ -375,6 +375,7 @@ export interface ApiProduct {
   bundle?: { name: string; slug: string | null; variantTitle: string; quantity: number }[];
 }
 export interface ApiCart {
+  excludedVariantIds?: string[];
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
   /** How much is missing to the store's minimum order value (null when there is none or it is reached). */
   minimumMissingMinor?: number | null;
@@ -510,10 +511,18 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
   };
 }
 
-export function toCart(c: ApiCart | null, currency = 'PLN') {
+export function toCart(c: ApiCart | null, currency = 'PLN', checkout = false) {
   if (!c) return { lines: [], requires_shipping: false, item_count: 0, subtotal: 0, currency, checkout_ready: false, discount: null, total: 0, min_order_missing: null, max_quantity: null, gift_card: null, gift_cards: false };
+  const excluded = new Set(c.excludedVariantIds);
+  const selected = c.lines.filter(line => !excluded.has(line.variantId));
+  const selectedCount = selected.reduce((sum, line) => sum + line.quantity, 0);
+  const visible = checkout ? selected : c.lines;
   return {
-    currency: c.currency, requires_shipping: c.requiresShipping !== false, item_count: c.itemCount, subtotal: c.subtotalMinor, checkout_ready: c.checkoutReady,
+    selection_enabled: Array.isArray(c.excludedVariantIds),
+    selected_count: selectedCount, selected_lines: selected.length,
+    partial: selected.length !== c.lines.length,
+    currency: c.currency, requires_shipping: c.requiresShipping !== false, item_count: checkout ? selectedCount : c.itemCount,
+    subtotal: c.subtotalMinor, checkout_ready: selected.length > 0 && c.checkoutReady,
     /** Missing to the store's minimum order value; null when none applies. */
     min_order_missing: c.minimumMissingMinor ?? null,
     max_quantity: c.maxQuantity ?? null,
@@ -525,7 +534,8 @@ export function toCart(c: ApiCart | null, currency = 'PLN') {
     gift_cards: !!c.giftCards,
     /** Products minus the code's discount (delivery and fees come at checkout). */
     total: c.subtotalMinor - (c.discount && !c.discount.problem ? c.discount.amountMinor : 0),
-    lines: c.lines.map((l) => ({
+    lines: visible.map((l) => ({
+      selected: !excluded.has(l.variantId),
       variant_id: l.variantId, product_id: l.productId, name: l.name, variant_title: l.variantTitle, quantity: l.quantity,
       unit_price: l.unitPriceMinor, line_total: l.lineTotalMinor, available: l.available,
       url: l.productSlug ? '/produkt/' + encodeURIComponent(l.productSlug) : '/produkty',

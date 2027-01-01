@@ -1808,6 +1808,21 @@ describe('cart and favourites panel (cart-drawer)', () => {
     { variantId: 'v2', productId: 'p2', name: 'Talerz', variantTitle: null, quantity: 1, unitPriceMinor: 6000, lineTotalMinor: 6000, available: false,
       productSlug: 'talerz', imageUrl: null, imageColor: null }] } as never);
 
+  it('keeps unchecked lines on the cart page and out of checkout', () => {
+    const input = { currency: 'PLN', itemCount: 3, subtotalMinor: 9800, checkoutReady: true,
+      excludedVariantIds: ['v2'], lines: [
+        { variantId: 'v1', quantity: 2, available: true }, { variantId: 'v2', quantity: 1, available: false },
+      ] } as unknown as NonNullable<Parameters<typeof toCart>[0]>;
+    const full = toCart(input);
+    expect(full.lines.map(line => line.selected)).toEqual([true, false]);
+    expect(full.item_count).toBe(3);
+    const checkout = toCart(input, 'PLN', true);
+    expect(checkout.lines.map(line => line.variant_id)).toEqual(['v1']);
+    expect(checkout.item_count).toBe(2);
+    expect(checkout.checkout_ready).toBe(true);
+    expect(toCart({ ...input, excludedVariantIds: ['v1', 'v2'] }).checkout_ready).toBe(false);
+  });
+
   it('every template draws the whole panel with lines, quantities, the free-shipping progress and the blocked checkout', async () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');

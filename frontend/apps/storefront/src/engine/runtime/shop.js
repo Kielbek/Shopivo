@@ -553,15 +553,77 @@
     } catch { /* session storage is optional */ }
   }
 
+  // Keep the summary and controls in sync with server pricing. Never hide an unchecked line locally.
+  function syncSelection() {
+    const all = document.querySelector('[data-basket-all]');
+    if (all) all.indeterminate = !!document.querySelector('[data-basket-line]:checked') && !!document.querySelector('[data-basket-line]:not(:checked)');
+  }
+  syncSelection();
+  document.addEventListener('shop:section-load', syncSelection);
+
+  async function refreshBasket(root, focusSelector) {
+    const id = sectionOf(root);
+    if (!id) return location.reload();
+    const code = root.querySelector('[data-shop-discount-input]');
+    const draft = code?.closest('details')?.open ? code.value : null;
+    try {
+      await refreshSections([id]);
+    } catch { return location.reload(); }
+    const next = document.querySelector('.basket-page');
+    const input = next?.querySelector('[data-shop-discount-input]');
+    if (input && draft !== null) {
+      input.value = draft;
+      input.closest('details').open = true;
+    }
+    if (document.activeElement === document.body) next?.querySelector(focusSelector)?.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('change', async event => {
+    const input = event.target.closest?.('[data-basket-all],[data-basket-line]');
+    if (!input) return;
+    const root = input.closest('.basket-page');
+    const lines = [...root.querySelectorAll('[data-basket-line]')];
+    const all = input.hasAttribute('data-basket-all');
+    if (all) lines.forEach(line => line.checked = input.checked);
+    const variantIds = lines.filter(line => line.checked).map(line => line.value);
+    const token = cartToken();
+    if (!token) return location.reload();
+    root.setAttribute('aria-busy', 'true');
+    root.inert = true;
+    try {
+      const cart = await queueCart(() => api('PATCH', '/cart/selection', { variantIds }, token));
+      setCounts(cart.itemCount, cart);
+      await refreshBasket(root, all ? '[data-basket-all]' : '[data-basket-line][value="' + CSS.escape(input.value) + '"]');
+    } catch (error) {
+      root.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = el.defaultChecked);
+      syncSelection();
+      toast(error.message);
+    } finally {
+      root.inert = false;
+      root.removeAttribute('aria-busy');
+    }
+  });
+
   async function setQuantity(button) {
     const variant = button.dataset.shopCartSet;
     const quantity = Math.round(Math.max(0, Math.min(99, Number(button.dataset.quantity) || 0)));
     if (!UUID.test(variant)) return;
+    const basket = button.closest('.basket-page');
+    const panel = button.closest('[data-shop-drawer]');
+    if (basket) {
+      basket.inert = true;
+      basket.setAttribute('aria-busy', 'true');
+    }
     button.disabled = true;
     try {
       const cart = await changeQuantity(variant, quantity);
       if (!cart) return;
-      if (button.closest('[data-shop-drawer]')) {
+      if (basket) {
+        const focus = quantity ? '[data-shop-cart-set="' + variant + '"][data-step="' + button.dataset.step + '"]:enabled' : '[data-basket-line],.buy-empty a';
+        await refreshBasket(basket, focus);
+        return;
+      }
+      if (panel) {
         // setCounts re-renders the panel; the cart page under it shows the same lines
         const page = document.querySelector('[data-shop-section] [data-shop-cart-set]');
         const section = page && sectionOf(page);
@@ -573,6 +635,10 @@
     } catch (e) {
       toast(e.message);
     } finally {
+      if (basket) {
+        basket.inert = false;
+        basket.removeAttribute('aria-busy');
+      }
       button.disabled = false;
     }
   }
@@ -1543,9 +1609,15 @@
       if (captcha) headers['X-Captcha-Token'] = captcha;
       if (preview) headers['X-Store-Preview'] = preview;
       if (LANGUAGE) headers['X-Shop-Language'] = LANGUAGE;
+      if (config.checkoutLines) headers['X-Cart-Lines'] = config.checkoutLines;
       if (config.demo) throw new Error('To podgląd szablonu — zamówienia działają w Twoim sklepie.');
       const res = await fetch(API + '/checkout', { method: 'POST', headers, body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
+      if (!res.ok && data?.code === 'CART_CHANGED') {
+        alert(data.detail || 'Koszyk się zmienił. Sprawdź wybrane produkty.');
+        location.assign(localPath('/koszyk'));
+        return;
+      }
       if (!res.ok && data && (data.code === 'PRICES_CHANGED' || data.code === 'DISCOUNT_CODE_INVALID' || data.code === 'GIFT_CARD_INVALID')) {
         // show the current prices: the page is rendered again, with the message on top
         reloadCheckout(form, data.detail);
@@ -1553,7 +1625,7 @@
       }
       if (!res.ok) throw new Error((data && data.detail) || 'Nie udało się złożyć zamówienia. Spróbuj ponownie.');
       rememberOrder(data.orderToken);
-      saveCartToken(null);
+      if (cartToken() === token) saveCartToken(data.remainingCartToken || null);
       if (st.pay.value === 'ONLINE') {
         try {
           const pay = await api('POST', '/orders/pay', null, null, { 'X-Order-Token': data.orderToken });
