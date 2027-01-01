@@ -27,7 +27,7 @@ import pl.shopivo.stores.StorePreferences;
  * order corrects them. {@code pointsPerReward} points buy {@code rewardMinor} off an order as a personal code.
  */
 @Service
-public class Loyalty {
+public class Loyalty implements pl.shopivo.accounts.OrderPoints {
 
     public static final int MAX_UNITS = 50;
 
@@ -170,6 +170,15 @@ public class Loyalty {
     }
 
     // ---------------------------------------------------------------- customer
+
+    @Transactional(readOnly = true)
+    public Integer orderPoints(UUID accountId, UUID orderId) {
+        if (!active()) return null;
+        return jdbc.queryForObject("""
+                select sum(points) from loyalty_transactions where tenant_id = ? and account_id = ?
+                  and order_id = ? and kind in ('EARNED','REVOKED')
+                """, Integer.class, TenantContext.requireTenantId(), accountId, orderId);
+    }
 
     @Transactional(readOnly = true)
     public AccountView account(UUID accountId) {

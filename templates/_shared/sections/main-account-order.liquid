@@ -5,12 +5,18 @@
 {%- assign card = 'sp-card' -%}
 {%- assign o = account_order -%}
 <div class="sp-narrow sp-account-order">
-<a href="/konto" class="sp-back">← Moje konto</a>
+<a href="{{ o.back | default: '/konto' }}" class="sp-back">← Moje konto</a>
 {%- assign order_name = o.name | default: o.number -%}
 {%- assign heading = 'Zamówienie nr ' | append: order_name -%}
 <h1 class="sp-account-heading">{{ heading }}</h1>
 <div class="sp-order-status"><span>{{ o.date }}</span><span class="account-badge">{{ o.status }}</span><span class="account-badge">{{ o.payment }}</span></div>
 {%- if o.awaiting_online %}<form class="{{ card }} mt-6 grid gap-3" data-shop-form="order-pay"><input type="hidden" name="orderNumber" value="{{ o.number }}"><p>Zamówienie czeka na płatność online.</p><p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p><button type="submit" class="{{ gold }} self-start-x" data-busy-label="Przekierowanie…">Zapłać {{ o.amount_due | default: o.total | money: o.currency }}</button></form>{% endif %}
+{% unless o.status_code == 'CANCELED' %}
+<ol class="account-track" aria-label="Realizacja zamówienia">
+{% for step in o.steps %}<li{% if step.reached %} class="reached"{% endif %}{% if step.current %} aria-current="step"{% endif %}>{{ step.label }}</li>{% endfor %}
+</ol>
+{% endunless %}
+{% if o.points != nil %}<p class="sp-acc-note">Punkty za zamówienie <a href="/konto?zakladka=punkty"><strong>{{ o.points }} pkt</strong></a></p>{% endif %}
 <div class="sp-order-summary">
 <ul class="sp-ord-lines">{% for i in o.items %}<li>{% render 'shop-order-line', item: i, currency: o.currency %}
 {% for claim in i.cases %}
@@ -48,16 +54,25 @@
 <h2 class="sp-h3">Adres dostawy</h2>
 <address>{{ o.address.name }}<br>{{ o.address.line1 }}{% if o.address.line2 %}<br>{{ o.address.line2 }}{% endif %}<br>{{ o.address.postal_code }} {{ o.address.city }}</address>
 {% endif %}
+{% if o.tracking_url %}<a class="sp-button sp-secondary" href="{{ o.tracking_url }}" target="_blank" rel="noopener noreferrer">Śledź przesyłkę ↗</a>{% endif %}
 {% if o.tracking %}<p>Numer przesyłki: <strong>{{ o.tracking }}</strong></p>{% endif %}
 </section>
 {%- endif %}
+{% if o.withdrawal_days != nil and o.can_return %}<p class="sp-acc-note">Dni do końca terminu zwrotu: <strong>{{ o.withdrawal_days }}</strong></p>{% endif %}
 <div class="sp-order-actions">
+{% if o.reorder %}
+<button type="button" class="sp-button" data-busy-label="Dodawanie…" data-reorder>Zamów ponownie</button>
+{% for i in o.items %}<span hidden data-reorder-id="{{ i.variant_id }}" data-qty="{{ i.quantity }}">{{ i.name }}</span>{% endfor %}
+<p role="status" hidden data-reorder-result></p>
+{% endif %}
 {%- if o.can_return %}
 <button type="button" class="sp-button sp-secondary" aria-haspopup="dialog" data-account-open="return">Zwrot lub reklamacja</button>
 <dialog class="sp-account-dialog sp-return" id="account-return" aria-labelledby="return-title">
 <form data-shop-form="return">
 {% render 'account-dialog-head', id: 'return', title: 'Zwrot lub reklamacja' %}
 <div class="sp-dialog-content">
+<div class="account-step" data-return-stage tabindex="-1" aria-live="polite"></div>
+<div class="account-fields" data-return-first>
 <strong>{{ heading }}</strong>
 {% unless o.withdrawal %}<p class="sp-muted">Termin na zwrot minął — możesz zgłosić reklamację wadliwego produktu.</p>{% endunless %}
 <input type="hidden" name="orderNumber" value="{{ o.number }}">
@@ -80,23 +95,33 @@
 {% capture product_label %}{{ i.name }}{% if i.variant_title != blank %} · {{ i.variant_title }}{% endif %}{% endcapture %}
 <div class="sp-return-qty">
 <button type="button" data-return-less data-quantity-step="-1" disabled aria-label="Zmniejsz ilość: {{ product_label }}">−</button>
-<input type="number" inputmode="numeric" min="0" max="{{ i.returnable }}" value="0" data-return-item="{{ i.id }}" aria-label="Ile sztuk: {{ product_label }}">
+<input type="number" inputmode="numeric" min="0" max="{{ i.returnable }}" value="0" data-return-item="{{ i.id }}" data-net="{{ i.net }}" data-original="{{ i.quantity }}" aria-label="Ile sztuk: {{ product_label }}">
 <button type="button" data-return-more data-quantity-step="1" aria-label="Zwiększ ilość: {{ product_label }}">+</button>
 </div>
 {% endif %}
 </div>
 {% endfor %}
 </fieldset>
+</div>
+<div class="account-fields" data-return-second>
+{% render 'customer-photos' %}
 <label class="grid gap-2 text-sm"><span data-reason-optional>Powód zwrotu (opcjonalnie)</span><span data-reason-required>Opis wady (minimum 10 znaków)</span><textarea name="reason" maxlength="2000" rows="3" class="{{ field }}"></textarea></label>
 {% unless o.payment_method == 'ONLINE' %}
 <label class="grid gap-2 text-sm">Numer rachunku do zwrotu pieniędzy (opcjonalnie)<input name="refundAccount" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="26 cyfr" class="{{ field }}"><span class="text-xs sp-muted">Podaj, jeśli płaciłeś(-aś) przy odbiorze. Przy płatności online zwrócimy pieniądze tą samą metodą.</span></label>
 {% endunless %}
+</div>
+<p class="account-estimate" data-estimate data-currency="{{ o.currency }}" hidden></p>
 <p class="checkout-error text-sm font-bold" role="alert" tabindex="-1" data-shop-error></p>
 </div>
-{% render 'account-dialog-actions', label: 'Wyślij zgłoszenie', danger: false %}
+<div class="sp-dialog-actions">
+<button type="button" class="sp-button sp-secondary" data-account-close>Anuluj</button>
+<button type="button" class="sp-button sp-secondary" data-return-back hidden>Wstecz</button>
+<button type="button" class="sp-button" data-return-next hidden>Dalej</button>
+<button type="submit" class="sp-button" data-busy-label="Wysyłanie…">Wyślij zgłoszenie</button>
+</div>
 </form>
 </dialog>
-<p class="mt-4" role="status" tabindex="-1" hidden data-shop-done>Dziękujemy — zgłoszenie nr <strong data-shop-done-number></strong> zostało wysłane. Potwierdzenie wysłaliśmy e-mailem. <a class="font-bold underline" href="/konto?zakladka=zwroty">Zobacz zgłoszenia</a></p>
+<p class="mt-4" role="status" tabindex="-1" hidden data-shop-done>Dziękujemy — zgłoszenie nr <strong data-shop-done-number></strong> zostało wysłane. Sprawdź e-mail z potwierdzeniem. Odpowiedź sklepu znajdziesz w zakładce Zwroty i reklamacje. <a class="font-bold underline" href="/konto?zakladka=zwroty">Zobacz zgłoszenia</a></p>
 {%- endif %}
 {%- if o.status_code == 'COMPLETED' and o.reviews_enabled != false %}<a href="/konto?zakladka=opinie" class="{{ gold }}">Oceń produkty</a>{% endif %}
 </div>

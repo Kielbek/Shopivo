@@ -669,6 +669,7 @@ export * from './swatches';
 // ------------------------------------------------------------------------------------------------ reviews
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export interface Review {
+  photos?: string[];
   id: string; productId: string; productName: string | null; orderId: string; orderNumber: number; authorName: string; rating: number;
   body: string | null; status: ReviewStatus; reply: string | null; repliedAt: string | null; moderatedAt: string | null; createdAt: string;
 }
@@ -742,6 +743,7 @@ export type ReturnKind = 'WITHDRAWAL' | 'COMPLAINT';
 export type ReturnStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'COMPLETED';
 
 export interface ReturnRequest {
+  photos?: string[];
   id: string; number: number; orderId: string; orderNumber: number; kind: ReturnKind; status: ReturnStatus; reason: string | null;
   closingNote?: string | null; resolution?: string | null; disposition?: string | null; settlementReference?: string | null;
   refundAccount: string | null; merchantNote: string | null; customerEmail: string; customerName: string; valueMinor: number; currency: string;

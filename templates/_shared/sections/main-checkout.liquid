@@ -71,6 +71,12 @@
 </div>
 <aside class="sp-co-summary checkout-summary">
 <h2 class="sp-co-summary-title">Twoje zamówienie</h2>
+{% if cart.partial %}
+<div class="sp-co-choice">
+  <span>Pozycje na później: {{ cart.deferred_lines }}</span>
+  <a href="/koszyk">Zmień wybór</a>
+</div>
+{% endif %}
 <ul class="sp-co-lines">
 {%- for line in cart.lines %}<li class="sp-co-line">{% render 'shop-order-thumbnail', item: line, checkout: true %}<span class="sp-co-line-name"><strong>{{ line.name }}</strong>{% if line.variant_title != blank and line.variant_title != line.name %}<small>{{ line.variant_title }}</small>{% endif %}<small>{{ line.quantity }} szt. × {{ line.unit_price | money: cart.currency }}</small></span><strong class="sp-co-line-total">{{ line.line_total | money: cart.currency }}</strong></li>{% endfor %}
 </ul>
@@ -94,6 +100,10 @@
 {%- if shop.marketing_consent %}<label class="sp-checkline"><input type="checkbox" name="marketingConsent" class="sp-check"><span>Chcę otrzymywać informacje o nowościach i promocjach e-mailem (zgodę możesz wycofać w każdej chwili).</span></label>{% endif %}
 </div>
 {%- if checkout.captcha_site_key %}<div class="sp-co-captcha" data-shop-captcha="{{ checkout.captcha_site_key }}"></div>{% endif %}
+<div class="sp-co-choice" data-cart-changed role="alert" tabindex="-1" hidden>
+  <span>Koszyk się zmienił. Sprawdź produkty przed zakupem.</span>
+  <a href="/koszyk">Wróć do koszyka</a>
+</div>
 <p class="checkout-error sp-co-error" role="alert" data-shop-error></p>
 <button type="submit" class="sp-button sp-block sp-co-submit" data-busy-label="Składanie zamówienia…"{% if checkout.payment_methods.size == 0 %} disabled{% elsif checkout.requires_shipping != false and checkout.shipping_methods.size == 0 %} disabled{% endif %}>Zamawiam i płacę</button>
 <p class="sp-co-fine">Kliknięcie oznacza zamówienie z obowiązkiem zapłaty.</p>

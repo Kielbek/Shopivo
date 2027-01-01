@@ -440,6 +440,9 @@ describe('loyalty points in the account', () => {
       ],
       codes: [{ code: 'PKT-AB12CD34', amountMinor: 500, used: false, createdAt: '2026-12-20T12:00:00Z' }] } as const;
     const loyalty = toLoyalty(api as never, 'PLN', 'S-', now);
+    expect(loyalty).toMatchObject({ progress: 50, next_reward: 50, redeemable_value: 6000 });
+    const exact = toLoyalty({ ...api, balance: 100, redeemableUnits: 1 } as never, 'PLN');
+    expect(exact).toMatchObject({ progress: 0, next_reward: 100, redeemable_value: 500 });
     // 1–10 rewards and all 12 at once
     expect(loyalty.options.map((o) => o.units)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
     expect(loyalty.options[11 - 1]).toEqual({ units: 12, points: 1200, value: 6000 });
@@ -1807,6 +1810,22 @@ describe('cart and favourites panel (cart-drawer)', () => {
       productSlug: 'kubek', imageUrl: null, imageColor: '#d9e4ef' },
     { variantId: 'v2', productId: 'p2', name: 'Talerz', variantTitle: null, quantity: 1, unitPriceMinor: 6000, lineTotalMinor: 6000, available: false,
       productSlug: 'talerz', imageUrl: null, imageColor: null }] } as never);
+
+  it('keeps unchecked lines on the cart page and out of checkout', () => {
+    const input = { currency: 'PLN', itemCount: 3, subtotalMinor: 9800, checkoutReady: true,
+      excludedVariantIds: ['v2'], lines: [
+        { variantId: 'v1', quantity: 2, available: true }, { variantId: 'v2', quantity: 1, available: false },
+      ] } as unknown as NonNullable<Parameters<typeof toCart>[0]>;
+    const full = toCart(input);
+    expect(full.lines.map(line => line.selected)).toEqual([true, false]);
+    expect(full.item_count).toBe(3);
+    const checkout = toCart(input, 'PLN', true);
+    expect(checkout.lines.map(line => line.variant_id)).toEqual(['v1']);
+    expect(checkout.item_count).toBe(2);
+    expect(checkout.deferred_lines).toBe(1);
+    expect(checkout.checkout_ready).toBe(true);
+    expect(toCart({ ...input, excludedVariantIds: ['v1', 'v2'] }).checkout_ready).toBe(false);
+  });
 
   it('every template draws the whole panel with lines, quantities, the free-shipping progress and the blocked checkout', async () => {
     for (const p of packages.values()) {

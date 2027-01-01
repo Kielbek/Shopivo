@@ -1,0 +1,1 @@
+{% if photos.size > 0 %}<div class="customer-gallery">{% for photo in photos %}<details><summary><img loading="lazy" src="data:image/jpeg;base64,{{ photo }}" alt="Zdjęcie klienta {{ forloop.index }}"></summary><img loading="lazy" src="data:image/jpeg;base64,{{ photo }}" alt="Powiększone zdjęcie klienta"></details>{% endfor %}</div>{% endif %}

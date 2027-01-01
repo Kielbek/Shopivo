@@ -27,6 +27,7 @@
 <time class="shop-review__date" datetime="{{ item.iso }}">{{ item.date }}</time>
 </header>
 {%- if item.body != blank %}<p class="shop-review__body">{{ item.body | newline_to_br }}</p>{% endif -%}
+{% render 'customer-gallery', photos: item.photos %}
 {%- if item.reply != blank %}<div class="shop-review__reply"><b>Odpowiedź sklepu</b><p>{{ item.reply | newline_to_br }}</p></div>{% endif -%}
 </article>
 {%- endfor -%}

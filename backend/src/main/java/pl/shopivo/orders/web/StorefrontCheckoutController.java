@@ -112,7 +112,7 @@ class StorefrontCheckoutController {
     record Country(String code, String name) {
     }
 
-    record CheckoutResult(long number, String orderToken, long totalMinor, String currency) {
+    record CheckoutResult(long number, String orderToken, long totalMinor, String currency, String remainingCartToken) {
     }
 
     @PostMapping("/cart")
@@ -126,6 +126,13 @@ class StorefrontCheckoutController {
     @GetMapping("/cart")
     CartView cart(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token) {
         return inTenant(storefront.resolvePublished(request), () -> carts.view(token));
+    }
+
+    record Selection(@NotNull @jakarta.validation.constraints.Size(max = 100) List<@NotNull UUID> variantIds) {}
+
+    @PatchMapping("/cart/selection")
+    CartView select(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @Valid @RequestBody Selection body) {
+        return inTenant(storefront.resolvePublished(request), () -> carts.select(token, body.variantIds()));
     }
 
     @PostMapping("/cart/items")
@@ -198,8 +205,8 @@ class StorefrontCheckoutController {
             for (var c : request.getCookies()) if ("shopivo_customer".equals(c.getName())) session = c.getValue();
         }
         String accountSession = session;
-        var placed = inTenant(tenant, () -> placement.checkout(token, input, accountSession));
-        return new CheckoutResult(placed.number(), placed.publicToken(), placed.totalMinor(), placed.currency());
+        var placed = inTenant(tenant, () -> placement.checkout(token, input, accountSession, request.getHeader("X-Cart-Lines")));
+        return new CheckoutResult(placed.number(), placed.publicToken(), placed.totalMinor(), placed.currency(), placed.remainingCartToken());
     }
 
     record PaymentRedirect(String redirectUrl) {

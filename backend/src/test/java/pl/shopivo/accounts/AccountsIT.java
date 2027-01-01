@@ -18,6 +18,17 @@ import pl.shopivo.support.IntegrationTest;
 import tools.jackson.databind.JsonNode;
 
 class AccountsIT extends IntegrationTest {
+    private static String samplePhoto() {
+        var image = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var output = new java.io.ByteArrayOutputStream();
+        try {
+            javax.imageio.ImageIO.write(image, "jpg", output);
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+        return java.util.Base64.getEncoder().encodeToString(output.toByteArray());
+    }
+
 
     static final String PW = "Mocne-Haslo-Klienta-1";
 
@@ -170,6 +181,17 @@ class AccountsIT extends IntegrationTest {
                 .isEqualTo("ALREADY_REVIEWED");
         assertThat(acc(HttpMethod.GET, s.host(), "/account/reviews/pending", session, null).json().size()).isZero();
         assertThat(s.owner().get(base(s.tenant()) + "/reviews?status=PENDING").json().get("items").get(0).get("orderNumber").asLong()).isEqualTo(first);
+        var edit = Map.of("orderNumber", first, "productId", product, "rating", 4, "body", "Po miesiącu nadal polecam", "photos", List.of(samplePhoto()));
+        assertThat(acc(HttpMethod.PUT, s.host(), "/account/reviews", session, edit).status()).isEqualTo(204);
+        var written = acc(HttpMethod.GET, s.host(), "/account/reviews/written", session, null).json();
+        assertThat(written.get(0).get("photos").size()).isEqualTo(1);
+        assertThat(written.get(0).get("rating").asInt()).isEqualTo(4);
+        assertThat(written.get(0).get("status").asText()).isEqualTo("PENDING");
+        assertThat(acc(HttpMethod.PUT, s.host(), "/account/reviews", session,
+                Map.of("orderNumber", foreign, "productId", product, "rating", 1)).status()).isEqualTo(404);
+        assertThat(acc(HttpMethod.PUT, s.host(), "/account/reviews", session,
+                Map.of("orderNumber", first, "productId", product, "rating", 1, "photos", java.util.List.of("invalid"))).code())
+                .isEqualTo("INVALID_PHOTO");
         assertThat(second).isGreaterThan(first);
 
         // Addresses
@@ -305,6 +327,7 @@ class AccountsIT extends IntegrationTest {
         complete(s, number);
         JsonNode options = acc(HttpMethod.GET, s.host(), "/account/orders/" + number + "/return-options", session, null).json();
         assertThat(options.get("kinds").toString()).contains("WITHDRAWAL").contains("COMPLAINT");
+        assertThat(options.get("netAmounts").get(item).asLong()).isEqualTo(8000);
         assertThat(options.get("returnable").get(item).asInt()).isEqualTo(2);
 
         // Validation: quantity, foreign line, complaint reason, bank account
@@ -323,7 +346,7 @@ class AccountsIT extends IntegrationTest {
         assertThat(acc(HttpMethod.POST, s.host(), "/account/orders/" + foreign + "/returns", session, one).status()).isEqualTo(404);
 
         Res created = acc(HttpMethod.POST, s.host(), "/account/orders/" + number + "/returns", session,
-                Map.of("kind", "WITHDRAWAL", "refundAccount", "61 1090 1014 0000 0712 1981 2874", "items", List.of(Map.of("orderItemId", item, "quantity", 1))));
+                Map.of("kind", "WITHDRAWAL", "refundAccount", "61 1090 1014 0000 0712 1981 2874", "photos", List.of(samplePhoto()), "items", List.of(Map.of("orderItemId", item, "quantity", 1))));
         assertThat(created.status()).isEqualTo(201);
         assertThat(created.json().get("status").asString()).isEqualTo("REQUESTED");
         assertThat(created.json().get("valueMinor").asLong()).isEqualTo(4000);
@@ -337,6 +360,7 @@ class AccountsIT extends IntegrationTest {
         // Panel: list, decision (rejection needs a reason), completion, versioning
         JsonNode row = s.owner().get(base(s.tenant()) + "/returns?status=REQUESTED").json().get("items").get(0);
         String id = row.get("id").asString();
+        assertThat(row.get("photos").size()).isEqualTo(1);
         assertThat(row.get("refundAccount").asString()).isEqualTo("61109010140000071219812874");
         assertThat(s.owner().get(base(s.tenant()) + "/returns/open-count").json().get("count").asLong()).isEqualTo(1);
         assertThat(s.owner().post(base(s.tenant()) + "/returns/" + id + "/complete", Map.of("version", 0)).json().get("code").asString()).isEqualTo("NOT_ACCEPTED");

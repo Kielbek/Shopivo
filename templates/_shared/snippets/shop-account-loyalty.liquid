@@ -11,7 +11,8 @@
 {%- if loyalty.pending > 0 %}<div><p class="shop-loyalty__label">Oczekujące</p><p class="shop-loyalty__pending">{{ loyalty.pending }} pkt</p></div>{% endif %}
 </div>
 <progress aria-label="Postęp do nagrody" value="{{ loyalty.progress }}" max="{{ loyalty.points_per_reward }}"></progress>
-{% if loyalty.missing > 0 %}<p>Do pierwszej nagrody brakuje {{ loyalty.missing }} pkt.</p>{% else %}<p>Możesz już odebrać rabat.</p>{% endif %}
+{% if loyalty.redeemable_value > 0 %}<strong>Dostępny rabat: {{ loyalty.redeemable_value | money: loyalty.currency }}</strong>{% endif %}
+{% if loyalty.missing > 0 %}<p>Do pierwszej nagrody brakuje {{ loyalty.missing }} pkt.</p>{% else %}<p>Do kolejnej nagrody brakuje {{ loyalty.next_reward }} pkt.</p>{% endif %}
 <strong>{{ loyalty.points_per_reward }} pkt = {{ loyalty.reward | money: loyalty.currency }} rabatu</strong>
 </div>
 {% if loyalty.card %}
@@ -41,11 +42,29 @@
 {%- endif %}
 {%- if loyalty.codes.size > 0 %}
 <h3 class="shop-loyalty__heading">Twoje kody</h3>
-<ul class="shop-loyalty__codes">{% for c in loyalty.codes %}<li{% if c.used %} class="is-used"{% endif %}><code data-shop-loyalty-code>{{ c.code }}</code><span>{{ c.amount | money: loyalty.currency }}</span><span class="shop-loyalty__muted">{% if c.used %}wykorzystany{% else %}wpisz go w polu kodu rabatowego w zamówieniu{% endif %}</span></li>{% endfor %}</ul>
+<ul class="shop-loyalty__codes">{% for c in loyalty.codes %}<li{% if c.used %} class="is-used"{% endif %}><code data-shop-loyalty-code>{{ c.code }}</code><span>{{ c.amount | money: loyalty.currency }}</span><span class="shop-loyalty__muted">{% if c.used %}wykorzystany{% else %}<button type="button" class="sp-button sp-secondary" data-reward-copy>Kopiuj kod</button> <button type="button" class="sp-button" data-reward-use>Zastosuj w koszyku</button><span role="status" data-reward-result></span>{% endif %}</span></li>{% endfor %}</ul>
 {%- endif %}
 <h3 class="shop-loyalty__heading">Historia</h3>
 {%- if loyalty.history.size > 0 %}
-<ul class="shop-loyalty__history">{% for h in loyalty.history %}<li><div><p>{% if h.order_url %}{{ h.label }} <a href="{{ h.order_url }}">{{ h.order_name }}</a>{% else %}{{ h.label }}{% endif %}</p><p class="shop-loyalty__muted">{{ h.date }}{% if h.pending %} · do wykorzystania od {{ h.available_date }}{% endif %}</p></div><span class="shop-loyalty__points{% if h.points < 0 %} is-minus{% endif %}">{% if h.points > 0 %}+{{ h.points }}{% else %}−{{ h.points | abs }}{% endif %}</span></li>{% endfor %}</ul>
+<div data-points-history>
+  <div class="points-filter" role="group" aria-label="Historia punktów">
+    <button type="button" aria-pressed="true" data-points-filter="all">Wszystkie</button>
+    <button type="button" aria-pressed="false" data-points-filter="credit">Naliczone</button>
+    <button type="button" aria-pressed="false" data-points-filter="debit">Odjęte</button>
+  </div>
+  <ul class="shop-loyalty__history">
+  {% for h in loyalty.history %}
+    <li data-points-kind="{% if h.points > 0 %}credit{% else %}debit{% endif %}">
+      <div>
+        <p>{{ h.label }}{% if h.order_url %} <a href="{{ h.order_url }}">{{ h.order_name }}</a>{% endif %}</p>
+        <p class="shop-loyalty__muted">{{ h.date }}{% if h.pending %} · do wykorzystania od {{ h.available_date }}{% endif %}</p>
+      </div>
+      <span class="shop-loyalty__points{% if h.points < 0 %} is-minus{% endif %}">{% if h.points > 0 %}+{{ h.points }}{% else %}−{{ h.points | abs }}{% endif %} pkt</span>
+    </li>
+  {% endfor %}
+  </ul>
+  <p role="status" hidden data-points-empty>Brak operacji w tej kategorii.</p>
+</div>
 {%- else %}
 <p class="shop-loyalty__muted">Punkty pojawią się tu po pierwszym opłaconym zamówieniu.</p>
 {%- endif %}

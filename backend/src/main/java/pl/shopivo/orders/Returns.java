@@ -49,7 +49,10 @@ public class Returns {
     public record ItemInput(UUID orderItemId, int quantity) {
     }
 
-    public record ReturnInput(Kind kind, List<ItemInput> items, String reason, String refundAccount) {
+    public record ReturnInput(Kind kind, List<ItemInput> items, String reason, String refundAccount, List<String> photos) {
+        public ReturnInput(Kind kind, List<ItemInput> items, String reason, String refundAccount) {
+            this(kind, items, reason, refundAccount, List.of());
+        }
     }
 
     public record Item(UUID orderItemId, String name, String variantTitle, int quantity, long unitPriceMinor, long lineValueMinor, String imageUrl) {
@@ -58,7 +61,7 @@ public class Returns {
     public record ReturnView(UUID id, long number, UUID orderId, long orderNumber, Kind kind, Status status, String reason,
             String refundAccount, String merchantNote, String customerEmail, String customerName, long valueMinor, String currency,
             List<Item> items, Instant createdAt, Instant decidedAt, Instant completedAt, long version,
-            String closingNote, String resolution, String disposition, String settlementReference) {
+            String closingNote, String resolution, String disposition, String settlementReference, List<String> photos) {
     }
 
     /** Published after commit: the mailer tells the customer (and, for a new request, the store). */
@@ -142,6 +145,17 @@ public class Returns {
         return Duration.ofDays(Math.max(WITHDRAWAL_PERIOD.toDays(), preferences.current().aftersale().returnDays()));
     }
 
+    public Instant withdrawalDeadline(OrderView order) {
+        return order.completedAt() == null ? null : order.completedAt().plus(withdrawalPeriod());
+    }
+
+    public Map<UUID, Long> netAmounts(OrderView order) {
+        Map<UUID, Long> amounts = new HashMap<>();
+        jdbc.query("select id, line_total_minor - discount_minor from order_items where tenant_id = ? and order_id = ?",
+                rs -> { amounts.put(rs.getObject(1, UUID.class), rs.getLong(2)); }, TenantContext.requireTenantId(), order.id());
+        return amounts;
+    }
+
     /** Which kinds of request the order allows now (empty = none). */
     public List<Kind> allowedKinds(OrderView order) {
         List<Kind> kinds = new ArrayList<>();
@@ -194,9 +208,9 @@ public class Returns {
         UUID id = UuidV7.generate();
         Long number = jdbc.queryForObject("select coalesce(max(number), 0) + 1 from return_requests where tenant_id = ?", Long.class, tenant);
         jdbc.update("""
-                insert into return_requests (id, tenant_id, number, order_id, kind, status, reason, refund_account)
-                values (?, ?, ?, ?, ?, 'REQUESTED', ?, ?)
-                """, id, tenant, number, order.id(), in.kind().name(), reason, account);
+                insert into return_requests (id, tenant_id, number, order_id, kind, status, reason, refund_account, photos)
+                values (?, ?, ?, ?, ?, 'REQUESTED', ?, ?, ?)
+                """, id, tenant, number, order.id(), in.kind().name(), reason, account, pl.shopivo.shared.CustomerPhotos.encode(in.photos()));
         chosen.forEach((itemId, q) -> jdbc.update("insert into return_request_items (return_id, tenant_id, order_item_id, quantity) values (?, ?, ?, ?)",
                 id, tenant, itemId, q));
         auditLog.record(AuditEntry.tenant("orders.return.requested", tenant, "return", id));
@@ -412,7 +426,7 @@ public class Returns {
                 Kind.valueOf(rs.getString("kind")), Status.valueOf(rs.getString("status")), rs.getString("reason"), rs.getString("refund_account"),
                 rs.getString("merchant_note"), rs.getString("email"), name, value, rs.getString("currency"), items, ts(rs, "created_at"),
                 ts(rs, "decided_at"), ts(rs, "completed_at"), rs.getLong("version"), rs.getString("closing_note"), rs.getString("resolution"),
-                rs.getString("disposition"), rs.getString("settlement_reference"));
+                rs.getString("disposition"), rs.getString("settlement_reference"), pl.shopivo.shared.CustomerPhotos.read(rs.getString("photos")));
     }
 
     private static Instant ts(ResultSet rs, String col) throws SQLException {

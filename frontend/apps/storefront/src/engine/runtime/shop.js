@@ -97,6 +97,12 @@
   const CART_COOKIE = config.cartCookie || 'shopivo_cart';
   const FAV_COOKIE = config.favCookie || 'shopivo_fav';
   const CART_KEY = 'shopivo.cart';
+  const CART_REVISION = 'shopivo.cart.revision';
+  let cartRevision = local(CART_REVISION);
+  function publishCartChange() {
+    local(CART_REVISION, String(Date.now()));
+    cartRevision = local(CART_REVISION);
+  }
   const FAV_KEY = 'sf-wishlist';
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const preview = new URLSearchParams(location.search).get('podglad');
@@ -320,6 +326,7 @@
     return queueCart(async () => {
       const cart = await addToCartRaw(variantId, quantity, source);
       trackAddToCart(cart, variantId, quantity);
+      publishCartChange();
       setCounts(cart.itemCount, cart);
       return cart;
     });
@@ -330,6 +337,7 @@
       const token = cartToken();
       if (!token) return null;
       const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variantId), { quantity }, token);
+      publishCartChange();
       setCounts(cart.itemCount, cart);
       return cart;
     });
@@ -577,19 +585,81 @@
     } catch { /* session storage is optional */ }
   }
 
+  // Keep the summary and controls in sync with server pricing. Never hide an unchecked line locally.
+  function syncSelection() {
+    const all = document.querySelector('[data-basket-all]');
+    if (all) all.indeterminate = !!document.querySelector('[data-basket-line]:checked') && !!document.querySelector('[data-basket-line]:not(:checked)');
+  }
+  syncSelection();
+  document.addEventListener('shop:section-load', syncSelection);
+
+  async function refreshBasket(root, focusSelector) {
+    const id = sectionOf(root);
+    if (!id) return location.reload();
+    const code = root.querySelector('[data-shop-discount-input]');
+    const draft = code?.closest('details')?.open ? code.value : null;
+    try {
+      await refreshSections([id]);
+    } catch { return location.reload(); }
+    const next = document.querySelector('.basket-page');
+    const input = next?.querySelector('[data-shop-discount-input]');
+    if (input && draft !== null) {
+      input.value = draft;
+      input.closest('details').open = true;
+    }
+    if (focusSelector && document.activeElement === document.body) next?.querySelector(focusSelector)?.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('change', async event => {
+    const input = event.target.closest?.('[data-basket-all],[data-basket-line]');
+    if (!input) return;
+    const root = input.closest('.basket-page');
+    const lines = [...root.querySelectorAll('[data-basket-line]')];
+    const all = input.hasAttribute('data-basket-all');
+    if (all) lines.forEach(line => line.checked = input.checked);
+    const variantIds = lines.filter(line => line.checked).map(line => line.value);
+    const token = cartToken();
+    if (!token) return location.reload();
+    root.setAttribute('aria-busy', 'true');
+    root.inert = true;
+    try {
+      const cart = await queueCart(() => api('PATCH', '/cart/selection', { variantIds }, token));
+      publishCartChange();
+      setCounts(cart.itemCount, cart);
+      await refreshBasket(root, all ? '[data-basket-all]' : '[data-basket-line][value="' + CSS.escape(input.value) + '"]');
+    } catch (error) {
+      root.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = el.defaultChecked);
+      syncSelection();
+      toast(error.message);
+    } finally {
+      root.inert = false;
+      root.removeAttribute('aria-busy');
+    }
+  });
+
   async function setQuantity(button) {
     const variant = button.dataset.shopCartSet;
     const quantity = Math.round(Math.max(0, Math.min(99, Number(button.dataset.quantity) || 0)));
     if (!UUID.test(variant)) return;
+    const basket = button.closest('.basket-page');
+    const panel = button.closest('[data-shop-drawer]');
+    if (basket) {
+      basket.inert = true;
+      basket.setAttribute('aria-busy', 'true');
+    }
     button.disabled = true;
     try {
       const cart = await changeQuantity(variant, quantity);
       if (!cart) return;
-      if (button.closest('[data-shop-drawer]')) {
+      if (basket) {
+        const focus = quantity ? '[data-shop-cart-set="' + variant + '"][data-step="' + button.dataset.step + '"]:enabled' : '[data-basket-line],.buy-empty a';
+        await refreshBasket(basket, focus);
+        return;
+      }
+      if (panel) {
         // setCounts re-renders the panel; the cart page under it shows the same lines
-        const page = document.querySelector('[data-shop-section] [data-shop-cart-set]');
-        const section = page && sectionOf(page);
-        if (section) refreshSections([section]).catch(() => {});
+        const page = document.querySelector('.basket-page');
+        if (page) await refreshBasket(page);
         return;
       }
       const section = sectionOf(button);
@@ -597,6 +667,10 @@
     } catch (e) {
       toast(e.message);
     } finally {
+      if (basket) {
+        basket.inert = false;
+        basket.removeAttribute('aria-busy');
+      }
       button.disabled = false;
     }
   }
@@ -785,7 +859,7 @@
   for (const type of ['pointerover', 'focusin', 'touchstart']) {
     document.addEventListener(type, (e) => {
       const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
-      if (!link || link.closest('[data-shop-drawer]')) return;
+      if (!link || link.closest('[data-shop-drawer], [data-shop-platform-page="checkout"]')) return;
       let url;
       try {
         url = new URL(link.href, location.href);
@@ -813,7 +887,7 @@
     }
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = target.closest('a[href]');
-    if (!link || link.target === '_blank' || link.hasAttribute('hreflang') || link.closest('[data-shop-drawer]')) return;
+    if (!link || link.target === '_blank' || link.hasAttribute('hreflang') || link.closest('[data-shop-drawer], [data-shop-platform-page="checkout"]')) return;
     let url;
     try {
       url = new URL(link.href, location.href);
@@ -1487,6 +1561,7 @@
     if (submit) submit.disabled = true;
     try {
       await queueCart(() => api(remove ? 'DELETE' : 'POST', remove === 'card' ? '/cart/gift-card' : '/cart/discount', remove ? undefined : { code }, token));
+      publishCartChange();
       if (form.matches('[data-shop-cart-codes]')) {
         const section = sectionOf(form);
         if (!section) location.reload();
@@ -1517,7 +1592,45 @@
     event.target.closest('[data-shop-discount]').querySelector('[data-shop-discount-apply]')?.click();
   });
 
+  function flagChangedCart(form) {
+    const notice = form.querySelector('[data-cart-changed]');
+    if (!notice) return location.assign(localPath('/koszyk'));
+    notice.hidden = false;
+    form.querySelector('[type="submit"]').disabled = true;
+    return notice;
+  }
+
+  // Also compare revisions after a back/forward cache restore, which may miss storage events.
+  function checkCartRevision() {
+    const revision = local(CART_REVISION);
+    if (revision === cartRevision) return;
+    cartRevision = revision;
+    const form = document.querySelector('[data-shop-checkout]');
+    if (form) {
+      if (!checkoutBusy.has(form)) flagChangedCart(form);
+      return;
+    }
+    const page = document.querySelector('.basket-page');
+    if (page) void refreshBasket(page);
+    const token = cartToken();
+    if (!token) {
+      setCounts(0);
+      void drawerChanged('cart');
+    } else {
+      Shop.cart.get().then(cart => {
+        if (cart && cartToken() === token) setCounts(cart.itemCount, cart);
+      }).catch(() => {});
+    }
+  }
+  window.addEventListener?.('storage', event => {
+    if (event.key === CART_REVISION) checkCartRevision();
+  });
+  window.addEventListener?.('pageshow', event => {
+    if (event.persisted) checkCartRevision();
+  });
+
   async function submitCheckout(form) {
+    if (form.querySelector('[data-cart-changed]:not([hidden])')) return;
     if (checkoutBusy.has(form)) return;
     const error = form.querySelector('[data-shop-error]');
     const say = (t) => { if (error) error.textContent = t || ''; };
@@ -1567,9 +1680,16 @@
       if (captcha) headers['X-Captcha-Token'] = captcha;
       if (preview) headers['X-Store-Preview'] = preview;
       if (LANGUAGE) headers['X-Shop-Language'] = LANGUAGE;
+      if (config.checkoutLines) headers['X-Cart-Lines'] = config.checkoutLines;
       if (config.demo) throw new Error('To podgląd szablonu — zamówienia działają w Twoim sklepie.');
       const res = await fetch(API + '/checkout', { method: 'POST', headers, body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
+      if (!res.ok && data?.code === 'CART_CHANGED') {
+        checkoutBusy.delete(form);
+        busy(button, false);
+        flagChangedCart(form)?.focus();
+        return;
+      }
       if (!res.ok && data && (data.code === 'PRICES_CHANGED' || data.code === 'DISCOUNT_CODE_INVALID' || data.code === 'GIFT_CARD_INVALID')) {
         // show the current prices: the page is rendered again, with the message on top
         reloadCheckout(form, tr(data.detail));
@@ -1577,7 +1697,8 @@
       }
       if (!res.ok) throw new Error(tr((data && data.detail) || 'Nie udało się złożyć zamówienia. Spróbuj ponownie.'));
       rememberOrder(data.orderToken);
-      saveCartToken(null);
+      if (cartToken() === token) saveCartToken(data.remainingCartToken || null);
+      publishCartChange();
       if (st.pay.value === 'ONLINE') {
         try {
           const pay = await api('POST', '/orders/pay', null, null, { 'X-Order-Token': data.orderToken });
@@ -1870,6 +1991,9 @@
       body: { name: d.name.trim(), company: (d.company || '').trim() || null, line1: d.line1.trim(), line2: (d.line2 || '').trim() || null,
         postalCode: d.postalCode.trim(), city: d.city.trim(), countryCode: 'PL', phone: (d.phone || '').trim() || null, isDefault: !!d.isDefault } }),
     'address-delete': (d) => ({ method: 'DELETE', path: ACCOUNT + '/addresses/' + encodeURIComponent(d.id), then: 'reload', confirm: 'Usunąć ten adres?' }),
+    'review-edit': (d) => ({ method: 'PUT', path: ACCOUNT + '/reviews', then: 'reload',
+      body: { orderNumber: Number(d.orderNumber), productId: d.productId, rating: Number(d.rating), body: d.body.trim() || null,
+        photos: d.removePhotos ? [] : null } }),
     review: (d) => ({ method: 'POST', path: ACCOUNT + '/reviews', then: 'done',
       body: { orderNumber: Number(d.orderNumber), productId: d.productId, rating: Number(d.rating), body: (d.body || '').trim() || null } }),
     return: (d, form) => ({ method: 'POST', path: ACCOUNT + `/orders/${Number(d.orderNumber)}/returns`, then: 'done',
@@ -1913,7 +2037,163 @@
     return null;
   }
 
+  document.addEventListener('click', event => {
+    const filter = event.target.closest?.('[data-points-filter]');
+    if (!filter) return;
+    const history = filter.closest('[data-points-history]');
+    history.querySelectorAll('[data-points-filter]').forEach(button => button.setAttribute('aria-pressed', String(button === filter)));
+    history.querySelectorAll('[data-points-kind]').forEach(row => {
+      row.hidden = filter.dataset.pointsFilter !== 'all' && row.dataset.pointsKind !== filter.dataset.pointsFilter;
+    });
+    history.querySelector('[data-points-empty]').hidden = !!history.querySelector('[data-points-kind]:not([hidden])');
+  });
+
+  // Account actions use the same pricing, stock and discount endpoints as the cart.
+  document.addEventListener('click', async event => {
+    const button = event.target.closest?.('[data-reorder],[data-reward-copy],[data-reward-use]');
+    if (!button || button.disabled) return;
+    const reorder = button.hasAttribute('data-reorder');
+    const box = button.closest(reorder ? '.sp-order-actions' : 'li');
+    const result = box.querySelector(reorder ? '[data-reorder-result]' : '[data-reward-result]');
+    result.hidden = false;
+    result.textContent = '';
+    busy(button, true);
+    try {
+      if (reorder) {
+        const skipped = [];
+        let added = 0;
+        for (const item of box.querySelectorAll('[data-reorder-id]')) {
+          try {
+            if (!UUID.test(item.dataset.reorderId)) throw new Error();
+            await addToCart(item.dataset.reorderId, Number(item.dataset.qty));
+            added++;
+          } catch { skipped.push(item.textContent); }
+        }
+        if (!skipped.length) return location.assign(localPath('/koszyk'));
+        result.textContent = tr('Nie udało się dodać:') + ' ' + skipped.join(', ') + '. ';
+        if (added) {
+          const link = document.createElement('a');
+          link.href = localPath('/koszyk');
+          link.textContent = tr('Zobacz koszyk');
+          result.append(link);
+          button.hidden = true;
+        }
+      } else {
+        const code = box.querySelector('code').textContent.trim();
+        if (button.hasAttribute('data-reward-copy')) {
+          await navigator.clipboard.writeText(code);
+          result.textContent = tr('Skopiowano kod.');
+        } else {
+          const token = cartToken();
+          if (!token) throw new Error(tr('Najpierw dodaj produkty do koszyka.'));
+          const cart = await Shop.cart.get();
+          if (!cart?.itemCount) throw new Error(tr('Najpierw dodaj produkty do koszyka.'));
+          if (cart.discount?.code && cart.discount.code !== code && !window.confirm(tr('Zastąpić aktualny kod rabatowy?'))) return;
+          await queueCart(() => api('POST', '/cart/discount', { code }, token));
+          publishCartChange();
+          location.assign(localPath('/koszyk'));
+        }
+      }
+    } catch (error) {
+      result.textContent = button.hasAttribute('data-reward-copy') ? tr('Zaznacz i skopiuj kod ręcznie.') : error.message;
+    } finally { busy(button, false); }
+  });
+
+  async function photoData(file) {
+    if (!['image/jpeg','image/webp','image/png'].includes(file.type) || file.size > 10485760)
+      throw new Error(tr('Wybierz JPG, PNG lub WebP do 10 MB.'));
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement('canvas');
+      for (const size of [800, 640, 480, 320]) {
+        const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const jpeg = canvas.toDataURL('image/jpeg', 0.78).split(',')[1];
+        if (jpeg.length <= 120000) return jpeg;
+      }
+      throw new Error(tr('Wybierz mniejsze zdjęcie.'));
+    } finally { bitmap.close(); }
+  }
+
+  document.addEventListener('change', event => {
+    const input = event.target;
+    if (!input.matches?.('[data-customer-photos]')) return;
+    const preview = input.form.querySelector('[data-photo-preview]');
+    preview.replaceChildren();
+    const error = input.form.querySelector('[data-shop-error]');
+    error.textContent = '';
+    if (input.files.length > 2) {
+      input.value = '';
+      error.textContent = tr('Wybierz maksymalnie dwa zdjęcia.');
+      return;
+    }
+    for (const file of input.files) {
+      const img = document.createElement('img');
+      img.alt = file.name;
+      img.onload = img.onerror = () => URL.revokeObjectURL(img.src);
+      img.src = URL.createObjectURL(file);
+      preview.append(img);
+    }
+    if (input.files.length) {
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.textContent = tr('Usuń zdjęcia');
+      clear.onclick = () => { input.value = ''; preview.replaceChildren(); };
+      preview.append(clear);
+    }
+  });
+
+  function returnStep(form, second) {
+    form.querySelector('[data-return-first]').hidden = second;
+    form.querySelector('[data-return-second]').hidden = !second;
+    form.querySelector('[data-return-next]').hidden = second;
+    form.querySelector('.sp-dialog-actions [data-account-close]').hidden = second;
+    form.querySelector('[data-return-back]').hidden = !second;
+    form.querySelector('[type=submit]').hidden = !second;
+    form.querySelector('[data-return-stage]').textContent = tr(second ? '2 / 2 · Szczegóły zgłoszenia' : '1 / 2 · Wybierz produkty');
+    form.querySelector('[data-shop-error]').textContent = '';
+    form.querySelector('.sp-dialog-content').scrollTop = 0;
+  }
+  document.addEventListener('click', event => {
+    const btn = event.target.closest?.('[data-return-next],[data-return-back]');
+    if (!btn || btn.form.getAttribute('aria-busy') === 'true') return;
+    const form = btn.form;
+    const next = btn.hasAttribute('data-return-next');
+    if (next && ![...form.querySelectorAll('[data-return-item]')].some(el => Number(el.value) > 0)) {
+      const error = form.querySelector('[data-shop-error]');
+      error.textContent = tr('Wybierz co najmniej jeden produkt.');
+      error.focus();
+      return;
+    }
+    if (next && [...form.querySelectorAll('[data-return-item]')].some(input => !input.reportValidity())) return;
+    returnStep(form, next);
+    form.querySelector('[data-return-stage]').focus({ preventScroll: true });
+  });
+
+  const dialogSnapshot = form => JSON.stringify([...form.elements].map(el =>
+    el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value));
+  let changedForm = null;
+  let originalValues = '';
+  function hasEdits() {
+    return changedForm && changedForm.closest('dialog')?.open && dialogSnapshot(changedForm) !== originalValues;
+  }
+  function canDiscard() {
+    return !hasEdits() || window.confirm(tr('Odrzucić niezapisane zmiany?'));
+  }
+  window.addEventListener?.('beforeunload', event => {
+    if (hasEdits()) { event.preventDefault(); event.returnValue = true; }
+  });
+
   async function submitAction(form) {
+    if (form.querySelector('[data-return-next]:not([hidden])')) {
+      form.querySelector('[data-return-next]').click();
+      return;
+    }
     if (form.getAttribute('aria-busy') === 'true') return;
     const dialog = form.closest('.sp-account-dialog');
     const name = form.dataset.shopForm;
@@ -1954,7 +2234,10 @@
     form.setAttribute('aria-busy', 'true');
     dialog?.querySelectorAll('[data-account-close]').forEach(control => control.disabled = true);
     try {
+      const files = form.querySelector('[data-customer-photos]')?.files;
+      if (files?.length) req.body.photos = await Promise.all([...files].map(photoData));
       const result = await api(req.method, req.path, req.body, null, extra);
+      if (changedForm === form) changedForm = null;
       if (name === 'invite-review') {
         finishInvitationItem(form, true);
       } else if (req.then === 'done') {
@@ -2068,6 +2351,14 @@
       available += Number(input.max);
       if (input.validity.valid) selected += Number(input.value);
     }
+    const estimate = form.querySelector('[data-estimate]');
+    const picked = [...form.querySelectorAll('[data-return-item]')].filter(el => Number(el.value) > 0);
+    estimate.hidden = !picked.length || picked.some(el => !el.dataset.net);
+    if (!estimate.hidden) {
+      const total = picked.reduce((sum, el) => sum + Math.round(Number(el.dataset.net) * Number(el.value) / Number(el.dataset.original)), 0);
+      estimate.textContent = tr(form.elements.kind.value === 'COMPLAINT' ? 'Wartość produktów' : 'Szacowany zwrot za produkty') + ' · ' +
+        new Intl.NumberFormat(document.documentElement.lang || 'pl', { style: 'currency', currency: estimate.dataset.currency }).format(total / 100);
+    }
     selection.hidden = available < 2;
     const all = selection.querySelector('[data-return-all]');
     all.checked = selected === available && available > 0;
@@ -2098,12 +2389,13 @@
   }
 
   document.addEventListener('change', (event) => {
-    if (event.target.matches('#account-return input[name="kind"]')) updateReturnReason(event.target.form);
+    if (event.target.matches('#account-return input[name="kind"]')) { updateReturnReason(event.target.form); updateReturnSelection(event.target.form); }
   });
 
   // Account dialogs use native focus confinement and return focus to the opener.
   const accountNotice = 'shopivo.accountNotice';
   const accountMessages = {
+    'review-edit': 'Opinia została przekazana do moderacji.',
     address: 'Adres został zapisany.',
     'address-delete': 'Adres został usunięty.',
     profile: 'Zapisano dane.',
@@ -2128,7 +2420,7 @@
     if (!trigger) return;
     if (trigger.hasAttribute('data-account-close')) {
       const current = trigger.closest('dialog');
-      if (current && !current.querySelector('[aria-busy="true"]')) current.close();
+      if (current && !current.querySelector('[aria-busy="true"]') && canDiscard()) current.close();
       return;
     }
     const kind = trigger.dataset.accountOpen || 'address';
@@ -2141,6 +2433,7 @@
       for (const phone of form.querySelectorAll('input[type="tel"]')) phone.value = phone.defaultValue;
     }
     if (kind === 'return') {
+      returnStep(form, false);
       updateReturnReason(form);
       form.querySelectorAll('[data-return-item]').forEach(updateReturnQuantity);
       updateReturnSelection(form);
@@ -2166,10 +2459,14 @@
       const card = trigger.closest('.shop-points-qr');
       dialog.querySelector('[data-account-code]').replaceChildren(card.querySelector('svg').cloneNode(true), card.querySelector('code').cloneNode(true));
     }
+    changedForm = form;
+    originalValues = form ? dialogSnapshot(form) : '';
     dialog.oncancel = (event) => {
-      if (form?.getAttribute('aria-busy') === 'true') event.preventDefault();
+      if (form?.getAttribute('aria-busy') === 'true' || !canDiscard()) event.preventDefault();
     };
     dialog.onclose = () => {
+      if (changedForm === form) changedForm = null;
+      form?.querySelector('[data-photo-preview]')?.replaceChildren();
       form?.querySelectorAll('[data-shop-password-reveal][aria-pressed="true"]').forEach(button => button.click());
       form?.reset();
     };

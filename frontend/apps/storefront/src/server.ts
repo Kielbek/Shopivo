@@ -20,7 +20,7 @@ app.set('trust proxy', process.env['SHOPIVO_TRUST_PROXY'] ?? 'loopback');
 // Cloudflare would compress on its own; this also covers the origin link and deployments without it.
 app.use(compression({ threshold: 1024 }));
 
-const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-shop-language', 'x-requested-with', 'x-captcha-token', 'user-agent'];
+const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-cart-lines', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-shop-language', 'x-requested-with', 'x-captcha-token', 'user-agent'];
 /** The only cookie the storefront API ever sees: the customer session (HttpOnly, host-only). */
 const CUSTOMER_COOKIE = 'shopivo_customer';
 const FORWARDED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'vary', 'retry-after'];
@@ -171,6 +171,8 @@ app.get('/pobierz/:token/:file', (req, res, next) => void streamDownload(req, re
 app.get('/api/v1/storefront/downloads/:token/:file', (req, res, next) => void streamDownload(req, res, next, req.params['token'], req.params['file']));
 
 // Storefront API (cart and checkout included). Bodies are small JSON documents — anything larger is refused here.
+// Bounded JPEG attachments are accepted only by account review and return endpoints.
+app.use(/^\/api\/v1\/storefront\/account\/(reviews|orders\/\d+\/returns)$/, express.raw({ type: 'application/json', limit: '256kb' }));
 app.all('/api/v1/storefront/{*path}', express.raw({ type: () => true, limit: '64kb' }), (req, res, next) => {
   if (!['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
     res.status(405).end();

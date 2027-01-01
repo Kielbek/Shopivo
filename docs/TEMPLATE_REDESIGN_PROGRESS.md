@@ -488,3 +488,27 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 
 - [x] We wszystkich 13 motywach boczny panel zawiera wyłącznie drzewo kategorii, niezależne od pozycji menu na komputerze. District zachowuje rozmycie i oddzielne wyszukiwanie z dolnego paska.
 - [x] Testy Chromium z testowym katalogiem na 6 szerokościach, z dotychczasowym desktopowym menu Lullory przy 768 px. Sprawdzone podkategorie, pomijanie pustych gałęzi, brak dodatkowych odnośników i formularzy, osobna wyszukiwarka District. 145 testów silnika, 4 runtime oraz kontrakt.
+
+## Zakup wybranych pozycji koszyka — 13 motywów
+
+- [x] Wybór wariantów, zaznaczanie wszystkich, ilości, produkty na później i podsumowanie wybranych pozycji.
+- [x] Checkout sprawdza aktualność wyboru. Po zamówieniu pozostałe pozycje przechodzą do nowego koszyka. Przy wdrożeniu wymagana migracja Flyway V129.
+- [x] Chromium z testowym API — koszyk w 13 szerokościach i przejście do podsumowania w każdym motywie. Pełne zrzuty 390 i 1440 px.
+- [x] TypeScript, kontrakt szablonów, 146 testów silnika, 4 testy runtime, 26 OrdersIT na osobnej bazie PostgreSQL z Redis. Po testach wizualnych skorygowano licznik sztuk w checkout i sprawdzono testem silnika.
+- [ ] Weryfikacja na środowisku docelowym po migracji. Bez rzeczywistej płatności.
+
+## Kasa i synchronizacja koszyka
+
+- [x] Informacja o liczbie odłożonych pozycji i powrót z kasy do pełnego koszyka. Dodano tłumaczenia dla pięciu języków.
+- [x] Ostrzeżenie przy zmianie koszyka w drugiej karcie, blokada wysłania nieaktualnego zamówienia i sprawdzanie zmian po odtworzeniu strony z pamięci przeglądarki.
+- [x] Chromium z testowym API w 13 motywach. Sprawdzono szerokość kasy dla 13 rozdzielczości, zmianę wyboru w drugiej karcie, blokadę przycisku i powrót do koszyka. Pełne zrzuty 390 i 1440 px. TypeScript, kontrakt, 146 testów silnika i 4 testy runtime przeszły.
+
+## Konto klienta — zamówienia, opinie, zwroty, nagrody i adresy
+
+- [x] Historia zamówień zachowuje filtry i stronę. Szczegóły pokazują etapy, punkty i link HTTPS od przewoźnika. Ponowienie dodaje warianty do koszyka z aktualną kontrolą dostępności.
+- [x] Lista własnych recenzji, moderacja, odpowiedzi, edycja i maksymalnie dwa załączniki JPEG po przetworzeniu. Edycja przekazuje opinię do ponownej moderacji.
+- [x] Dwa kroki zwrotu lub reklamacji, termin z API, orientacyjna wartość produktów po rabatach, zdjęcia w panelu sprzedawcy, komunikat po wysłaniu.
+- [x] Podsumowanie konta, mobilna nawigacja, ochrona formularzy, wartość dostępnych nagród, postęp do kolejnego progu, kopiowanie i stosowanie kodów oraz filtry historii punktów.
+- [x] Chromium z testowym API we wszystkich 13 motywach przy 13 szerokościach. Sprawdzono szerokość stron i okien, powrót z filtrami, kroki zwrotu, adresy, edycję, filtry punktów i powiększanie QR. 169 zrzutów. Dodatkowe próby wysyłania danych w Velmirze z przechwyceniem żądań w przeglądarce.
+- [x] 146 testów silnika, 4 testy runtime, TypeScript storefrontu, Angular ngc panelu i kontrakty szablonów. AccountsIT i ReviewsIT — 9 testów na osobnej bazie PostgreSQL z Redis, z lokalnym uruchomieniem JUnit i zmienioną konfiguracją testowych usług. Zweryfikowano zdjęcia, kontrolę własności recenzji i kwoty produktów.
+- [ ] Wdrożenie wymaga Flyway V130. Pozostaje test całego połączenia storefrontu z docelowym API, rzeczywistym przewoźnikiem i panelem. Zdjęcia są przechowywane w bazie, warto monitorować wielkość odpowiedzi przy dużych listach opinii.

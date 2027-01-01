@@ -1,0 +1,4 @@
+{% assign limit = cart.max_quantity | default: 99 | at_most: 99 %}
+<button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | minus: 1 }}" data-step="down" aria-label="Zmniejsz ilość: {{ line.name }}"{% if line.quantity <= 1 %} disabled{% endif %}>−</button>
+<span aria-label="Ilość">{{ line.quantity }}</span>
+<button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | plus: 1 }}" data-step="up" aria-label="Zwiększ ilość: {{ line.name }}"{% if line.quantity >= limit or line.available == false %} disabled{% endif %}>+</button>

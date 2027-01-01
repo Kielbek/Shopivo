@@ -385,13 +385,13 @@ public class CustomerAccounts {
 
     /** What an order allows: the kinds of request still possible and, per order line, how many items can be returned. */
     public record ReturnOptions(List<pl.shopivo.orders.Returns.Kind> kinds, java.util.Map<UUID, Integer> returnable,
-            List<pl.shopivo.orders.Returns.LineCase> cases) {
+            List<pl.shopivo.orders.Returns.LineCase> cases, Instant withdrawalDeadline, java.util.Map<UUID, Long> netAmounts) {
     }
 
     @Transactional(readOnly = true)
     public ReturnOptions returnOptions(UUID accountId, long orderNumber) {
         OrderView order = order(accountId, orderNumber);
-        return new ReturnOptions(returns.allowedKinds(order), returns.returnable(order), returns.lineCases(order));
+        return new ReturnOptions(returns.allowedKinds(order), returns.returnable(order), returns.lineCases(order), returns.withdrawalDeadline(order), returns.netAmounts(order));
     }
 
     @Transactional
@@ -410,6 +410,16 @@ public class CustomerAccounts {
     public CasePage casePage(UUID accountId, int offset, int limit, String query, pl.shopivo.orders.Returns.Status status) {
         String email = verifiedEmail(accountId);
         return new CasePage(returns.customerPage(email, offset, limit, query, status), returns.customerStatuses(email));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Reviews.Written> written(UUID accountId, int offset) {
+        return reviews.written(verifiedEmail(accountId), offset);
+    }
+
+    @Transactional
+    public void editReview(UUID accountId, long number, Reviews.ReviewInput input) {
+        reviews.edit(order(accountId, number), input);
     }
 
     @Transactional(readOnly = true)

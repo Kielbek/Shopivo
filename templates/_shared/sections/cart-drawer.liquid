@@ -13,7 +13,7 @@
 <div class="shop-drawer__head"><h2 class="shop-drawer__title" id="shop-drawer-title">{% if kind == 'cart' %}Koszyk{% else %}Ulubione{% endif %}{% if count > 0 %} <span>({{ count }})</span>{% endif %}</h2><button type="button" class="shop-drawer__close" data-shop-drawer-close aria-label="{% if kind == 'cart' %}Zamknij koszyk{% else %}Zamknij ulubione{% endif %}">×</button></div>
 {%- if kind == 'cart' -%}
 {%- assign from = shop.free_shipping_from -%}
-{%- if from and from > 0 and count > 0 -%}
+{%- if cart.requires_shipping and from and from > 0 and count > 0 -%}
 {%- assign missing = from | minus: cart.subtotal -%}{%- assign pct = cart.subtotal | times: 100 | divided_by: from -%}{%- if pct > 100 %}{% assign pct = 100 %}{% endif -%}
 <div class="shop-drawer__ship"><p>{% if missing > 0 %}Do darmowej dostawy brakuje <strong>{{ missing | money: cart.currency | remove: ',00' }}</strong>{% else %}Masz darmową dostawę{% endif %} <span>(wybrane metody)</span></p><span class="shop-drawer__ship-track" aria-hidden="true"><span style="width:{{ pct }}%"></span></span></div>
 {%- endif -%}
@@ -23,8 +23,8 @@
 <ul class="shop-drawer__list">
 {%- for line in cart.lines -%}
 <li class="shop-drawer__item"><a class="shop-drawer__thumb" href="{{ line.url }}"{% if line.color %} style="background:{{ line.color }}"{% endif %}>{% if line.image %}<img src="{{ line.image | image_url: 'w400' }}" alt="{{ line.name }}" loading="lazy">{% endif %}</a>
-<div class="shop-drawer__info"><a class="shop-drawer__name" href="{{ line.url }}">{{ line.name }}</a>{% if line.variant_title != blank and line.variant_title != line.name %}<span class="shop-drawer__meta">{{ line.variant_title }}</span>{% endif %}{% unless line.available %}<span class="shop-drawer__problem">Niedostępny w tej ilości</span>{% endunless %}
-<div class="shop-drawer__row"><div class="shop-drawer__qty"><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | minus: 1 }}" aria-label="Zmniejsz ilość: {{ line.name }}">−</button><span aria-label="Ilość">{{ line.quantity }}</span><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | plus: 1 }}" aria-label="Zwiększ ilość: {{ line.name }}">+</button></div><strong>{{ line.line_total | money: cart.currency }}</strong></div>
+<div class="shop-drawer__info"><a class="shop-drawer__name" href="{{ line.url }}">{{ line.name }}</a>{% if line.selected == false %}<small class="basket-later">Na później</small>{% endif %}{% if line.variant_title != blank and line.variant_title != line.name %}<span class="shop-drawer__meta">{{ line.variant_title }}</span>{% endif %}{% unless line.available %}<span class="shop-drawer__problem">Niedostępny w tej ilości</span>{% endunless %}
+<div class="shop-drawer__row"><div class="shop-drawer__qty">{% render 'basket-quantity', line: line, cart: cart %}</div><strong>{{ line.line_total | money: cart.currency }}</strong></div>
 <button type="button" class="shop-drawer__remove" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0" aria-label="Usuń z koszyka: {{ line.name }}">Usuń</button></div></li>
 {%- endfor -%}
 </ul>
@@ -33,7 +33,7 @@
 {%- if cart.discount and cart.discount.active -%}<p class="shop-drawer__sum"><span>Rabat ({{ cart.discount.name }})</span><span>−{{ cart.discount.amount | money: cart.currency }}</span></p>{%- endif -%}
 <p class="shop-drawer__sum shop-drawer__sum--total"><span>Razem</span><strong>{{ cart.total | money: cart.currency }}</strong></p>
 <p class="shop-drawer__note">Koszt dostawy wybierzesz w następnym kroku.</p>
-{%- if cart.checkout_ready -%}<a class="shop-drawer__cta {% render 'shop-button-class' %}" href="/zamowienie">Przejdź do zamówienia</a>{%- else -%}<p class="shop-drawer__problem">{% if cart.min_order_missing %}Do minimalnej wartości zamówienia brakuje {{ cart.min_order_missing | money: cart.currency }}. Dodaj coś jeszcze, aby przejść dalej.{% else %}Zmień ilość produktów oznaczonych jako niedostępne, aby przejść dalej.{% endif %}</p>{%- endif -%}
+{%- if cart.partial -%}<p class="basket-partial">Suma obejmuje tylko zaznaczone produkty.</p>{%- elsif cart.checkout_ready -%}<a class="shop-drawer__cta {% render 'shop-button-class' %}" href="/zamowienie">Przejdź do zamówienia</a>{%- else -%}<p class="shop-drawer__problem">{% if cart.min_order_missing %}Do minimalnej wartości zamówienia brakuje {{ cart.min_order_missing | money: cart.currency }}. Dodaj coś jeszcze, aby przejść dalej.{% else %}Zmień ilość produktów oznaczonych jako niedostępne, aby przejść dalej.{% endif %}</p>{%- endif -%}
 <a class="shop-drawer__link" href="/koszyk">Zobacz koszyk</a>
 </div>
 {%- endif -%}

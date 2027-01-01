@@ -102,7 +102,13 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
           @if (r.kind === 'COMPLAINT' && r.status === 'REQUESTED') {
             <sv-alert tone="warning">Na reklamację konsumenta trzeba odpowiedzieć w ciągu 14 dni — inaczej uznaje się ją za przyjętą.</sv-alert>
           }
-          @if (r.merchantNote && r.status !== 'REQUESTED') {<div><p class="text-ink-muted">Twoja wiadomość do klienta</p><p class="mt-0.5 whitespace-pre-line text-ink">{{ r.merchantNote }}</p></div>}
+          @if (r.photos?.length) {
+              <div class="my-3 flex flex-wrap gap-2">@for (photo of r.photos; track $index) {
+                <details><summary class="cursor-zoom-in"><img class="h-20 w-20 rounded object-cover" [src]="'data:image/jpeg;base64,' + photo" alt="Zdjęcie klienta"></summary>
+                <img class="max-h-96 max-w-full object-contain" [src]="'data:image/jpeg;base64,' + photo" alt="Powiększone zdjęcie klienta"></details>
+              }</div>
+            }
+            @if (r.merchantNote && r.status !== 'REQUESTED') {<div><p class="text-ink-muted">Twoja wiadomość do klienta</p><p class="mt-0.5 whitespace-pre-line text-ink">{{ r.merchantNote }}</p></div>}
           @if (r.closingNote) { <p class="whitespace-pre-line">Przy zamknięciu · {{ r.closingNote }}</p> }
           @if (r.resolution && r.disposition) {
             <p class="rounded-lg bg-canvas p-3">{{ resolutions[r.resolution] }} · {{ dispositions[r.disposition] }}
