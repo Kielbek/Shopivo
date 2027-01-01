@@ -35,6 +35,9 @@
             {% if line.image %}<img src="{{ line.image | image_url: 'w400' }}" alt="" decoding="async">{% else %}{% render 'list-art', icon: 'cart' %}{% endif %}
           </a>
           <div class="basket-name">
+            {% if save_product and line.product_id != blank %}
+              <button type="button" class="basket-save" data-shop-fav="{{ line.product_id }}" aria-label="Ulubione: {{ line.name }}" aria-pressed="false">{% render 'icon', name: 'heart', px: 19 %}</button>
+            {% endif %}
             <a href="{{ line.url }}">{{ line.name }}</a>
             {% if line.variant_title != blank and line.variant_title != line.name %}<span>{{ line.variant_title }}</span>{% endif %}
             {% if line.quantity > 1 %}<span>{{ line.unit_price | money: cart.currency }} / szt.</span>{% endif %}

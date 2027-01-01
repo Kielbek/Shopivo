@@ -514,3 +514,10 @@ window.addEventListener('pageshow', event => {
     link.focus({preventScroll:true});
   });
 });
+
+// A missing alternate image must never hide the cover, including after filtering.
+function enableAlternatePhoto(image) {
+  if (image.matches?.('.product .studio-card-secondary') && image.naturalWidth) image.classList.add('ready');
+}
+document.addEventListener('load', event => enableAlternatePhoto(event.target), true);
+document.querySelectorAll('.product .studio-card-secondary').forEach(enableAlternatePhoto);

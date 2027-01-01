@@ -532,3 +532,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Historia czterech zapytań w karcie, czyszczenie, dopasowanie kategorii, skróty przy braku wyników i powrót do karty produktu po nawigacji wstecz.
 - [x] Kontrola szerokości w Chromium dla 13 rozmiarów na katalogu, produkcie, koncie, pustym koszyku i braku wyników. Dane testowe. Sprawdzono zapamiętanie i usunięcie zapytania oraz offset po powrocie na 390 px.
 - [ ] Pozostają pełny koszyk, checkout, warianty i zdjęcia na listingu, literówki, podstrony konta, pozostałe widoki i kolejne motywy.
+
+### AutoMoto — karty i zakup części koszyka
+- [x] Poprawiono przełączanie ujęć na kartach. Dodatkowe zdjęcie pojawia się po wczytaniu. W koszyku można zapisać produkt w ulubionych niezależnie od zaznaczenia do zakupu.
+- [x] Chromium z testowym API. Weryfikacja koszyka i kasy na 13 szerokościach, zapis do ulubionych, zaznaczenie wszystkich i żadnej pozycji, wybór jednej, zmiana liczby sztuk, usuwanie i weryfikacja pozycji przekazanych do kasy.
+- [ ] Pozostaje finalizacja płatności z docelowym API, audyt konta i pozostałe widoki.
