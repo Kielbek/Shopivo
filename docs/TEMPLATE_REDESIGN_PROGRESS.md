@@ -523,3 +523,4 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Chromium z testowym API i rzeczywistym rendererem. Sprawdzenie szerokości dokumentu przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Na 390 px sprawdzono zmianę ceny przy zmianie rozmiaru, blokadę niedostępnego wariantu, gesty, powiększenie, klawiaturę, historię oraz pojedyncze żądanie dodania do koszyka z właściwym wariantem.
 - [x] Zrzuty dla każdego motywu. Pełny widok przed zmianami na 390 px, po zmianach na 390 i 1440 px, powiększenie oraz pasek zakupu.
 - [ ] Do sprawdzenia na żywym środowisku pozostaje publikacja zmodyfikowanego układu Studio i zakup z docelowym API. Termin wysyłki pochodzi z ustawień sklepu. Brak danych przewoźnika o czasie przewozu do wyliczenia doręczenia.
+- [x] Commit `7b8fc33`. Po uwzględnieniu zmian z `f9b1a46` przeszło 146 testów silnika, 4 testy runtime oraz kontrola kontraktu szablonów.
