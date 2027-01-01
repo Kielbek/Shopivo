@@ -2939,6 +2939,40 @@
   window.Shopivo = Shop;
 })();
 
+// Highlight only exact destinations, including category filters. Keep merchant URLs intact.
+(() => {
+  function markPage() {
+    if (!document.querySelector('header')) return;
+    const current = new URL(location.href);
+    current.searchParams.sort();
+    for (const link of document.querySelectorAll('header nav a[href], header .fc-link')) {
+      if (!link.href || link.href.includes('#')) continue;
+      let url;
+      try { url = new URL(link.href); } catch { continue; }
+      url.searchParams.sort();
+      if (!url.hash && url.href === current.href.split('#')[0]) link.setAttribute('aria-current', 'page');
+    }
+  }
+  markPage();
+  document.addEventListener('shop:section-load', markPage);
+
+  // The theme toggles its own panel. Use that same action for outside clicks and keyboard dismissal.
+  function dismiss(target) {
+    const toggle = document.querySelector('header:not(.district-grid-header) [data-menu][aria-expanded="true"]');
+    if (!toggle) return;
+    const nav = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!nav || toggle.contains(target) || nav.contains(target)) return;
+    toggle.click();
+  }
+  document.addEventListener('click', event => dismiss(event.target), true);
+  document.addEventListener('focusin', event => dismiss(event.target));
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const toggle = document.querySelector('header:not(.district-grid-header) [data-menu][aria-expanded="true"]');
+    if (toggle) toggle.focus({ preventScroll: true });
+  }, true);
+})();
+
 // The server renders every link for crawlers and visitors without JS. Keep the
 // original nodes (including editor IDs) when moving overflow into the top layer.
 (() => {
@@ -2979,7 +3013,9 @@
       const bottom = (nav.closest('.am-shop-nav') || header || more).getBoundingClientRect().bottom;
       if (bottom < 0 || rect.top >= innerHeight) return panel.hidePopover();
       const top = Math.min(bottom + 6, Math.max(rect.bottom + 4, innerHeight - 200));
-      const left = Math.max(12, Math.min(rect.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 12));
+      const width = panel.offsetWidth;
+      const center = rect.left + rect.width / 2;
+      const left = Math.max(12, Math.min(center - width / 2, document.documentElement.clientWidth - width - 12));
       panel.style.setProperty('--menu-x', left + 'px');
       panel.style.setProperty('--menu-y', top + 'px');
     }
@@ -3006,10 +3042,17 @@
       if (panel.matches(':popover-open')) panel.querySelector(event.key === 'ArrowDown' ? 'a' : 'a:last-child')?.focus();
     });
     panel.addEventListener('keydown', event => {
-      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const across = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+      if (across ? getComputedStyle(panel).display !== 'grid' :
+        !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
       const items = Array.from(panel.querySelectorAll('a'));
       const i = items.indexOf(document.activeElement);
       event.preventDefault();
+      if (across) {
+        const step = Math.ceil(items.length / 2);
+        items[i + (event.key === 'ArrowLeft' ? -step : step)]?.focus();
+        return;
+      }
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 :
         (i + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
       items[next]?.focus();
@@ -3028,7 +3071,9 @@
       let count = links.length;
       const compact = nav.id === 'headerNav' && nav.clientWidth < 180;
       const limit = compact ? 0 : Number(nav.dataset.shopNav) || 5;
-      const overflows = () => nav.scrollWidth > nav.clientWidth + 1 ||
+      // Move a long label and its successors into the panel instead of cutting the name.
+      const clipped = links.findIndex(link => link.scrollWidth > link.clientWidth + 1);
+      const overflows = () => (clipped >= 0 && count > clipped) || nav.scrollWidth > nav.clientWidth + 1 ||
         (header && header.scrollWidth > header.clientWidth + 1);
       while (count && (count > limit || overflows())) {
         more.hidden = false;
@@ -3037,6 +3082,7 @@
       }
       if (!more.hidden) {
         panel.classList.toggle('shop-menu-wide', links.length - count >= 7);
+        panel.style.setProperty('--menu-rows', String(Math.ceil((links.length - count) / 2)));
         panel.setAttribute('aria-label', count ? 'Więcej w sklepie' : 'Menu główne');
       }
     }

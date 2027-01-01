@@ -473,3 +473,8 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] „Więcej” przy przycisku na desktopie, układ jedno- lub dwukolumnowy, obsługa klawiatury. W District osobny układ linków. W sześciu motywach z menu „Sklep” lub „Menu” osobne skróty do pomocy i konta.
 - [x] Chromium z testowym API i menu 12 linków. Sprawdzone otwarcie, geometria panelu i Escape na 13 szerokościach w każdym z 13 motywów.
 - [x] 145 testów silnika, 4 testy runtime, kontrola kontraktu szablonów i TypeScript spec.
+
+### Nagłówki — czytelność i obsługa menu
+
+- [x] Panel „Więcej” wyśrodkowany względem przycisku w granicach ekranu, kolejność kolumnowa, strzałki kierunkowe i pełne nazwy linków w panelu. Oznaczenie aktywnego adresu i ikona zamknięcia w przyciskach menu.
+- [x] Chromium z testowym API w 13 motywach na 13 szerokościach. Dodatkowo Nordivo z bardzo długą etykietą, nawigacja między kolumnami i kliknięcie poza panelem. 145 testów silnika oraz 4 runtime.
