@@ -32,7 +32,8 @@ public final class CustomerPhotos {
             var out = new ByteArrayOutputStream();
             if (!ImageIO.write(reader.read(0), "jpg", out) || out.size() > 180000) throw invalid();
             return Base64.getEncoder().encodeToString(out.toByteArray());
-        } catch (IOException | IllegalArgumentException e) {
+        } catch (IOException | RuntimeException e) {
+            // Malformed or exotic JPEGs make the decoder throw all sorts of runtime errors: always a clean 422, never a 500
             throw invalid();
         } finally {
             reader.dispose();

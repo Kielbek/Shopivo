@@ -38,7 +38,10 @@ class StorefrontResponseCacheIT extends IntegrationTest {
             "retention_emails", "retention_settings", "gift_cards", "gift_card_transactions", "loyalty_settings", "loyalty_transactions", "tenant_api_keys", "webhook_endpoints", "webhook_deliveries", "return_requests", "review_invitations", "shipments", "shipping_defaults", "stock_alerts", "product_files", "order_downloads", "order_download_counts", "saved_views", "store_digests", "automation_rules", "automation_runs", "store_oss_rates", "store_message_replies", "store_messages",
             "store_payment_events", "store_product_views", "store_rec_stats", "store_searches", "store_tax_checks",
             "store_template_versions", "store_visit_orders", "store_visitors", "subscription_charges", "subscription_events",
-            "subscription_invoices", "tenant_counters", "tenant_invitations", "tenant_usage");
+            "subscription_invoices", "tenant_counters", "tenant_invitations", "tenant_usage",
+            // single-use codes (checked in the cart, never cached), staff-only moderation, merchant support, and markdown
+            // bookkeeping (the price itself changes in product_variants, which is watched)
+            "discount_unique_codes", "store_moderation_events", "support_tickets", "support_ticket_messages", "variant_markdowns");
 
     @Autowired
     private JdbcTemplate jdbc;

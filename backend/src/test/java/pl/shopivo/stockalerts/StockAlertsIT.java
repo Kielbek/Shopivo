@@ -72,7 +72,8 @@ class StockAlertsIT extends IntegrationTest {
         String shopper = uniqueEmail("czeka");
         assertThat(ask(host, soldOut, shopper.toUpperCase(), true).status()).isEqualTo(202);
         assertThat(ask(host, soldOut, shopper, true).status()).isEqualTo(202);
-        assertThat(jdbc.queryForObject("select count(*) from stock_alerts where tenant_id = ?::uuid and email = ?", Integer.class, t, shopper))
+        assertThat(pl.shopivo.shared.tenancy.TenantContext.callAsSystem(() -> jdbc.queryForObject(
+                "select count(*) from stock_alerts where tenant_id = ?::uuid and email = ?", Integer.class, t, shopper)))
                 .isEqualTo(1);
 
         // Rules: header, address, variant sold here, sold out right now

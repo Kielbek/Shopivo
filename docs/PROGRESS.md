@@ -124,6 +124,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 ### Opinie w sklepie: „Liczba ocen po zakupie” (2027-01-01)
 - Pod średnią w sekcji opinii napis „Liczba ocen po zakupie” zamiast „Liczba opinii…”, bo liczą się też same gwiazdki bez treści. Tłumaczenia EN/DE/CS/SK/UK zaktualizowane. Testy sklepu 178/178.
+
+### Przegląd bezpieczeństwa (wewnętrzny, 2027-01-01)
+- **Naprawione: dwie tabele sklepu bez RLS.** `stock_alerts` (e-maile klientów czekających na dostawę) i `shipping_defaults` nie miały izolacji na poziomie bazy (kod filtrował po sklepie, ale brakowało drugiej warstwy). V131 włącza RLS z tą samą polityką co reszta tabel. Zadania w tle już działały w kontekście systemowym.
+- **Nowy test `RowLevelSecurityIT.everyStoreTableHasRowLevelSecurity`:** każda tabela z `tenant_id` musi mieć włączone RLS i politykę. Nowa tabela bez RLS od razu oblewa test.
+- **Zdjęcia od klientów:** uszkodzony JPEG mógł dać błąd 500 (wyjątki dekodera spoza IOException). Teraz zawsze czytelne INVALID_PHOTO. Nowy `CustomerPhotosTest` (poprawne, ucięte, nie-JPEG, za duże, za dużo zdjęć). Reszta walidacji była dobra: limit rozmiaru, wymiary sprawdzane przed dekodowaniem, ponowne kodowanie usuwa metadane (GPS).
+- **Sprawdzone bez uwag:** doklejane fragmenty SQL (sortowanie, kolumny) pochodzą wyłącznie ze stałych i `switch` po enumach; logi nie zawierają e-maili, telefonów ani tokenów; endpointy konta klienta (opinie, zwroty) biorą tożsamość z sesji, a zamówienie z potwierdzonego e-maila konta, z limitami żądań.
+- StorefrontResponseCacheIT: 5 nowszych tabel (kody jednorazowe, moderacja, support, zapis przecen) dopisanych do listy danych niepublicznych; żadna nie wpływa na odpowiedzi sklepu w pamięci podręcznej (cena przeceny zmienia się w obserwowanym `product_variants`).
+- Testy: RowLevelSecurityIT 6, StockAlertsIT 1, ShippingAutomationIT 2, AccountsIT 6, ReviewsIT 3, TenantIsolationIT 7, CustomerDataRequestsIT, StorefrontResponseCacheIT 3, CustomerPhotosTest 2, ModularityTests 2 — zielone. Nie zastępuje zewnętrznego pentestu.
 ## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
 
 - Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.

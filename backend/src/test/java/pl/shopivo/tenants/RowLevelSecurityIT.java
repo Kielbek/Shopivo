@@ -25,6 +25,22 @@ class RowLevelSecurityIT extends IntegrationTest {
     DataSource dataSource;
 
     @Test
+    void everyStoreTableHasRowLevelSecurity() throws SQLException {
+        // A new table with tenant_id must enable RLS and add a policy in its migration; this catches the one that forgets
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        try (Connection c = dataSource.getConnection(); PreparedStatement ps = c.prepareStatement("""
+                select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname = current_schema() and c.relkind in ('r', 'p')
+                  and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped)
+                  and (not c.relrowsecurity or not exists (select 1 from pg_policy p where p.polrelid = c.oid))
+                order by 1
+                """); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) missing.add(rs.getString(1));
+        }
+        assertThat(missing).as("store tables without row level security or a policy").isEmpty();
+    }
+
+    @Test
     void applicationRoleSeesOnlyCurrentTenantRows() throws SQLException {
         ApiClient alice = registeredUser(uniqueEmail("rls-a"));
         ApiClient bob = registeredUser(uniqueEmail("rls-b"));

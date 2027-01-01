@@ -120,4 +120,4 @@ Infrastruktura
 - [x] Retencja: czyszczenie m.in. niepotwierdzonych kont, sesji i statystyk ruchu (25 mies.) · [x] okres retencji dziennika audytu (ustawiany w panelu admina, domyślnie bez limitu)
 - [~] Zgłoszenia: skrzynka wiadomości platformy (m.in. wnioski RODO) · [x] tryb serwisowy (blokada zapisów 503 z Retry-After, komunikat w panelach i sklepach)
 - [~] Ustawienia platformy w panelu admina: plany, operator płatności, Stripe, logowanie Google · [ ] pozostałe
-- [ ] Przegląd bezpieczeństwa, pentest zewnętrzny
+- [~] Przegląd bezpieczeństwa (wewnętrzny: RLS wszystkich tabel sklepu z testem, zdjęcia klientów, SQL, logi, konto klienta) · [ ] pentest zewnętrzny
