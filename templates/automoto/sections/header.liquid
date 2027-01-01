@@ -74,8 +74,17 @@
   {% else %}
     {% for cat in shop.categories %}{% render 'am-category-branch', category: cat %}{% endfor %}
   {% endif %}
-  <a href="/kontakt">Kontakt</a>
-  {% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
+  {% assign show_contact = true %}
+  {% assign show_help = shop.faq_url %}
+  {% assign entries = shop.menu %}
+  {% if section.settings.menu_source == 'links' %}{% assign entries = section.blocks %}{% endif %}
+  {% for entry in entries %}
+    {% assign destination = entry.url | default: entry.settings.url | link %}
+    {% if destination == '/kontakt' %}{% assign show_contact = false %}{% endif %}
+    {% if destination == shop.faq_url %}{% assign show_help = false %}{% endif %}
+  {% endfor %}
+  {% if show_contact %}<a href="/kontakt">Kontakt</a>{% endif %}
+  {% if show_help %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
 </nav>
 </details>
 </div>

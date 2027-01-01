@@ -478,3 +478,8 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 
 - [x] Panel „Więcej” wyśrodkowany względem przycisku w granicach ekranu, kolejność kolumnowa, strzałki kierunkowe i pełne nazwy linków w panelu. Oznaczenie aktywnego adresu i ikona zamknięcia w przyciskach menu.
 - [x] Chromium z testowym API w 13 motywach na 13 szerokościach. Dodatkowo Nordivo z bardzo długą etykietą, nawigacja między kolumnami i kliknięcie poza panelem. 145 testów silnika oraz 4 runtime.
+
+### Mobilne menu boczne
+
+- [x] Wszystkie 13 motywów korzysta z wysuwanego po lewej panelu przy mobilnym przycisku menu do 800 px. Panel przenosi oryginalne elementy nawigacji, zachowuje podkategorie i wyszukiwarki, blokuje przewijanie strony i respektuje ograniczenie ruchu.
+- [x] Chromium z testowym API, 320, 360, 375, 390, 430 i 768 px. W Lullorze przy 768 px widoczna pozostaje nawigacja desktopowa. Sprawdzone ponowne otwieranie, Escape, tło, przycisk zamknięcia oraz symulowany gest. 145 testów silnika, 4 runtime i kontrakt.

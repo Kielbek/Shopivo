@@ -2958,6 +2958,7 @@
 
   // The theme toggles its own panel. Use that same action for outside clicks and keyboard dismissal.
   function dismiss(target) {
+    if (document.querySelector('dialog.shop-side[open]')) return;
     const toggle = document.querySelector('header:not(.district-grid-header) [data-menu][aria-expanded="true"]');
     if (!toggle) return;
     const nav = document.getElementById(toggle.getAttribute('aria-controls'));
@@ -3094,4 +3095,80 @@
   }
   mountMenu();
   document.addEventListener('shop:section-load', mountMenu);
+})();
+// Use the original menu nodes so Studio bindings, search forms and nested categories survive.
+(() => {
+  if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
+  const mobile = matchMedia('(max-width: 800px)');
+  let active;
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('header [data-menu], header .am-shop-menu > summary, header [data-district-search]');
+    if (!trigger || !mobile.matches || active) return;
+    const header = trigger.closest('header');
+    const source = trigger.matches('summary') ? trigger.parentElement.querySelector('nav')
+      : document.getElementById(trigger.getAttribute('aria-controls') || 'mobileLinks');
+    if (!source) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const dialog = document.createElement('dialog');
+    dialog.className = 'shop-side';
+    dialog.setAttribute('aria-label', 'Menu');
+    dialog.innerHTML = '<div class="shop-side-bar"><strong></strong><button type="button" aria-label="Zamknij menu" autofocus><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><nav aria-label="Menu główne"></nav>';
+    const brand = header.querySelector('.logo,.fc-brand,.am-shop-logo,.brand,#storeHeader > a');
+    const title = dialog.querySelector('strong');
+    title.textContent = brand?.querySelector('img')?.alt || brand?.textContent.trim() || 'Menu';
+    if (brand) title.style.fontFamily = getComputedStyle(brand).fontFamily;
+    dialog.classList.toggle('shop-side-dark', header.classList.contains('district-grid-header'));
+    const nav = dialog.querySelector('nav');
+    nav.style.fontFamily = getComputedStyle(source).fontFamily;
+    nav.append(...source.childNodes);
+    const previous = trigger.getAttribute('aria-expanded');
+    trigger.setAttribute('aria-expanded', 'true');
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    function finish() {
+      if (active !== dialog) return;
+      active = null;
+      events.abort();
+      source.append(...nav.childNodes);
+      if (previous === null) trigger.removeAttribute('aria-expanded');
+      else trigger.setAttribute('aria-expanded', previous);
+      dialog.close();
+      dialog.remove();
+    }
+    function close() {
+      if (dialog.classList.contains('closing')) return;
+      dialog.classList.add('closing');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+      dialog.addEventListener('animationend', e => {
+        if (e.animationName === 'shop-side-out') finish();
+      });
+      setTimeout(finish, 240);
+    }
+    dialog.querySelector('button').addEventListener('click', close);
+    dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    dialog.addEventListener('close', finish);
+    dialog.addEventListener('click', e => {
+      if (e.target.closest('a')) finish();
+      else if (e.target === dialog && e.clientX >= dialog.getBoundingClientRect().right) close();
+    });
+    let start;
+    dialog.addEventListener('touchstart', e => {
+      start = e.touches.length === 1 && !e.target.closest('input') ? e.touches[0] : null;
+    }, { passive: true });
+    dialog.addEventListener('touchend', e => {
+      if (!start) return;
+      const end = e.changedTouches[0];
+      const dx = start.clientX - end.clientX;
+      if (dx > 60 && dx > 1.6 * Math.abs(start.clientY - end.clientY)) close();
+      start = null;
+    }, { passive: true });
+    mobile.addEventListener('change', finish, options);
+    window.addEventListener('pagehide', finish, options);
+    document.addEventListener('shop:section-load', () => { if (!source.isConnected) finish(); }, options);
+    active = dialog;
+    document.body.append(dialog);
+    dialog.showModal();
+    if (trigger.hasAttribute('data-district-search')) nav.querySelector('input')?.focus();
+  }, true);
 })();
