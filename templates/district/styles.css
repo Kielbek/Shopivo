@@ -629,7 +629,9 @@ main .page .studio-auth-content button[type=submit]{min-height:48px}
   .district-info-panel>a:hover{text-decoration:underline;text-underline-offset:4px}
   .district-info-panel form{grid-column:1/-1;margin-top:18px}
 }
-.district-info-panel{background:var(--district-glass-bg);backdrop-filter:blur(var(--district-glass-blur));-webkit-backdrop-filter:blur(var(--district-glass-blur))}
+dialog.shop-side.shop-side-dark::backdrop{background:transparent}
+dialog.shop-side.shop-side-dark nav form input.field[type="search"]{background:rgb(255 255 255 / 9%)}
+.district-info-panel,body dialog.shop-side.shop-side-dark{background:var(--district-glass-bg);backdrop-filter:blur(var(--district-glass-blur));-webkit-backdrop-filter:blur(var(--district-glass-blur))}
 @media(max-width:760px){.district-drawer-scrim:not([hidden]){background:transparent}.district-info-panel:not([hidden]){top:0;right:0;bottom:0;left:auto;margin:0;width:min(380px,calc(100vw - 28px));height:100vh;height:100dvh;max-height:none;box-sizing:border-box;border:0;border-radius:20px 0 0 20px;box-shadow:none;background:var(--district-glass-bg);backdrop-filter:blur(var(--district-glass-blur));-webkit-backdrop-filter:blur(var(--district-glass-blur));padding-top:calc(22px + env(safe-area-inset-top,0px));padding-bottom:calc(26px + env(safe-area-inset-bottom,0px));padding-right:calc(22px + env(safe-area-inset-right,0px))}}
 
 /* 2.6 — odstęp pionowy, bez odstępu po prawej */
