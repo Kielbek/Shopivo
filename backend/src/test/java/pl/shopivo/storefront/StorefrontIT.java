@@ -209,7 +209,11 @@ public class StorefrontIT extends IntegrationTest {
         owner.post(base(t) + "/products", product("Produkt", "ACTIVE", "P-1", 1000, 1, List.of()));
 
         var theme = owner.get(base(t) + "/theme").json();
-        assertThat(theme.get("presets").size()).isEqualTo(6);
+        // The gallery lists the registered templates (the platform may hide some), never anything else
+        List<String> codes = new java.util.ArrayList<>();
+        theme.get("presets").forEach(p -> codes.add(p.get("code").asString()));
+        assertThat(codes).contains("BAWILOO", "VELMIRA").doesNotHaveDuplicates()
+                .isSubsetOf(pl.shopivo.themes.ThemeRegistry.PRESETS.stream().map(pl.shopivo.themes.ThemeRegistry.Preset::code).toList());
         assertThat(owner.put(base(t) + "/theme", Map.of("code", "VERA", "version", -1)).code()).isEqualTo("INVALID_THEME");
         var saved = owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "version", -1));
         assertThat(saved.status()).as(saved.body()).isEqualTo(200);

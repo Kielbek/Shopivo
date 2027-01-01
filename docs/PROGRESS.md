@@ -118,6 +118,9 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 - E-mail do sprzedawcy tylko, gdy jest treść do zatwierdzenia („Opinia do moderacji”), bez form „ocenił(a)”.
 - Panel: opisy ustawienia publikacji („Treść zatwierdzam ręcznie”, „Treść od razu przy 4 i 5★”…), strona Opinie (status „Treść ukryta”, przyciski „Opublikuj treść” / „Ukryj treść”), podpowiedzi w statystykach, etykieta w dzienniku zdarzeń.
 - Testy: ReviewsIT (zaktualizowany pod nową zasadę), RecommendationsIT, FulfillmentStatsTest, ModularityTests, testy panelu (229) — zielone. StorefrontIT.themeDraftIsVisibleOnlyInSignedPreview pada niezależnie (oczekuje 6 szablonów, jest 13).
+
+### Test galerii szablonów (2027-01-01)
+- StorefrontIT.themeDraftIsVisibleOnlyInSignedPreview oczekiwał sztywno 6 szablonów (jest 13). Teraz sprawdza, że galeria zawiera BAWILOO i VELMIRA, bez duplikatów i tylko szablony z ThemeRegistry (platforma może część ukryć). StorefrontIT 4/4 zielone.
 ## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
 
 - Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.
