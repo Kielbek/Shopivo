@@ -81,7 +81,7 @@ const LABELS = {
   'customer.marketing.withdrawn': 'Klient wycofał zgodę na marketing',
   'customer.marketing.exported': 'Wyeksportowano zgody marketingowe',
   'review.approved': 'Zatwierdzono opinię',
-  'review.rejected': 'Odrzucono opinię',
+  'review.rejected': 'Ukryto treść opinii',
   'review.pending': 'Opinia wróciła do moderacji',
   'review.replied': 'Odpowiedziano na opinię',
   'store_message.replied': 'Odpowiedziano na wiadomość',

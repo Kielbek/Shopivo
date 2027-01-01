@@ -110,6 +110,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 ### Kampanie: cena produktu w walucie produktu (2027-01-01)
 - Karty produktów w e-mailu kampanii miały zawsze dopisane „zł”; teraz kwota jest w walucie produktu (np. 12,50 € w sklepie w euro). CampaignsIT i CampaignTextTest zielone.
+
+### Opinie: gwiazdki od razu, moderowana tylko treść (2027-01-01)
+- Ocena gwiazdkowa (tylko od kupujących, z linku z zamówienia) liczy się od razu: średnia i liczba na stronie produktu, na kartach, w polecanych „najlepiej oceniane” i w statystykach. Sama ocena bez treści jest publikowana od razu i nie trafia do moderacji.
+- Do moderacji trafia tylko treść. Do czasu akceptacji opinia jest w sklepie jako same gwiazdki; ukrycie treści (dawniej „Odrzuć”) chowa treść i odpowiedź sklepu, a gwiazdki zostają.
+- E-mail do sprzedawcy tylko, gdy jest treść do zatwierdzenia („Opinia do moderacji”), bez form „ocenił(a)”.
+- Panel: opisy ustawienia publikacji („Treść zatwierdzam ręcznie”, „Treść od razu przy 4 i 5★”…), strona Opinie (status „Treść ukryta”, przyciski „Opublikuj treść” / „Ukryj treść”), podpowiedzi w statystykach, etykieta w dzienniku zdarzeń.
+- Testy: ReviewsIT (zaktualizowany pod nową zasadę), RecommendationsIT, FulfillmentStatsTest, ModularityTests, testy panelu (229) — zielone. StorefrontIT.themeDraftIsVisibleOnlyInSignedPreview pada niezależnie (oczekuje 6 szablonów, jest 13).
 ## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
 
 - Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.

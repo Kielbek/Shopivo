@@ -252,7 +252,7 @@ function duration(hours: number | null | undefined): string {
           <div class="flex items-start justify-between gap-2 px-5 pt-4">
             <div>
               <h2 id="fu-rev" class="st-h">Opinie o produktach
-                <sv-info-tip text="Opinie napisane w okresie (bez odrzuconych), według liczby gwiazdek." /></h2>
+                <sv-info-tip text="Oceny wystawione w okresie, według liczby gwiazdek." /></h2>
               <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }}</p>
             </div>
             <a class="whitespace-nowrap text-[13px] font-semibold text-primary hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'opinie']">Opinie</a>
@@ -344,7 +344,7 @@ export class FulfillmentStatsPage {
       { id: 'cancel', label: 'Anulowane', help: 'Zamówienia złożone w okresie, które anulowano, i ich odsetek wśród wszystkich zamówień okresu.',
         value: a ? num(a.canceled) : '—', change: a ? change(a.canceled, b?.canceled ?? 0, known) : null,
         note: a?.ordersAll ? `${rate(a.canceled, a.ordersAll)} zamówień · ${this.money(a.canceledMinor)}` : '', lowerIsBetter: true, alert: false },
-      { id: 'rating', label: 'Ocena produktów', help: 'Średnia ocena opinii napisanych w okresie (bez odrzuconych).',
+      { id: 'rating', label: 'Ocena produktów', help: 'Średnia ocen wystawionych w okresie.',
         value: a?.avgRating != null ? a.avgRating.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ★' : '—', change: null,
         note: a ? plural(a.reviews, 'opinia', 'opinie', 'opinii') : '', lowerIsBetter: false, alert: false },
     ];

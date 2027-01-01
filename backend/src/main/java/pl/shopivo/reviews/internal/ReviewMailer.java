@@ -103,11 +103,13 @@ class ReviewMailer {
         }
         Notice n = TenantContext.callInTenant(e.tenantId(), () -> tx.execute(s -> new Notice(stores.current(),
                 stores.currentSettings().orderEmail(), reviews.get(e.reviewId()))));
+        // Only a text waiting for approval needs the merchant; the stars are already counted in the store
+        if (n.review().status() != Reviews.Status.PENDING) return;
         String to = n.email() != null ? n.email() : n.store().contactEmail();
         if (to == null) return;
-        send(to, "Nowa opinia do moderacji (" + n.review().rating() + "/5)", "Nowa opinia klienta",
-                List.of(n.review().authorName() + " ocenił(a) produkt „" + n.review().productName() + "” na " + n.review().rating() + "/5.",
-                        "Opinia pojawi się w sklepie po zatwierdzeniu."),
+        send(to, "Opinia do moderacji (" + n.review().rating() + "/5)", "Opinia czeka na zatwierdzenie",
+                List.of(n.review().authorName() + " — ocena " + n.review().rating() + "/5 dla produktu „" + n.review().productName() + "”.",
+                        "Gwiazdki już liczą się do oceny produktu. Treść pojawi się w sklepie po zatwierdzeniu."),
                 n.store(), properties.appUrl() + "/sklep/" + e.tenantId() + "/opinie", "Przejdź do opinii", null, null);
     }
 

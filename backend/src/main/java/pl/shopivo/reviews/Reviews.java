@@ -194,9 +194,10 @@ public class Reviews {
         String author = clean(in.authorName(), 60, "Podpis");
         if (author == null) author = suggestedAuthor(order.firstName(), order.lastName());
         UUID id = UuidV7.generate();
-        // Reviews with enough stars go live at once when the store chose so; the rest wait for approval in the panel
+        // Stars always count at once (only buyers of the product can rate). Only a written text waits for approval,
+        // unless the store publishes texts of enough stars at once.
         int autoMin = preferences.current().aftersale().reviewsAutoMin();
-        Status status = autoMin > 0 && in.rating() >= autoMin ? Status.APPROVED : Status.PENDING;
+        Status status = body == null || autoMin > 0 && in.rating() >= autoMin ? Status.APPROVED : Status.PENDING;
         int inserted = jdbc.update("""
                 insert into product_reviews (id, tenant_id, product_id, order_id, author_name, rating, body, status) values (?, ?, ?, ?, ?, ?, ?, ?)
                 on conflict (order_id, product_id) do nothing
@@ -254,14 +255,17 @@ public class Reviews {
         return summaries(List.of(productId)).getOrDefault(productId, Summary.EMPTY);
     }
 
-    /** Average and count of approved reviews per product (for product cards and pages). */
+    /**
+     * Average and count of ratings per product (for product cards and pages). Every rating counts, whatever happened
+     * to its text: moderation hides a text, never the stars.
+     */
     @Transactional(readOnly = true)
     public Map<UUID, Summary> summaries(Collection<UUID> productIds) {
         Map<UUID, long[]> dist = new HashMap<>();
         if (productIds.isEmpty() || !enabled()) return Map.of();
         jdbc.query("""
                 select product_id, rating, count(*) from product_reviews
-                where tenant_id = ? and status = 'APPROVED' and product_id = any(?) group by product_id, rating
+                where tenant_id = ? and product_id = any(?) group by product_id, rating
                 """, rs -> {
                     dist.computeIfAbsent(rs.getObject(1, UUID.class), k -> new long[5])[rs.getInt(2) - 1] = rs.getLong(3);
                 }, TenantContext.requireTenantId(), productIds.toArray(UUID[]::new));
@@ -287,10 +291,13 @@ public class Reviews {
             case LOWEST -> "rating asc, created_at desc";
             case NEWEST -> "created_at desc";
         };
-        Long total = jdbc.queryForObject("select count(*) from product_reviews where tenant_id = ? and product_id = ? and status = 'APPROVED'",
+        // All ratings; the text (and the store's reply to it) only once approved
+        Long total = jdbc.queryForObject("select count(*) from product_reviews where tenant_id = ? and product_id = ?",
                 Long.class, tenant, productId);
-        List<PublicReview> items = jdbc.query("select author_name, rating, body, created_at, reply, replied_at from product_reviews"
-                + " where tenant_id = ? and product_id = ? and status = 'APPROVED' order by " + order + ", id limit ? offset ?", (rs, i) -> new PublicReview(rs.getString(1), rs.getInt(2), rs.getString(3), ts(rs, "created_at"), rs.getString(5),
+        List<PublicReview> items = jdbc.query("select author_name, rating, case when status = 'APPROVED' then body end as body, created_at,"
+                + " case when status = 'APPROVED' then reply end as reply, case when status = 'APPROVED' then replied_at end as replied_at"
+                + " from product_reviews"
+                + " where tenant_id = ? and product_id = ? order by " + order + ", id limit ? offset ?", (rs, i) -> new PublicReview(rs.getString(1), rs.getInt(2), rs.getString(3), ts(rs, "created_at"), rs.getString(5),
                 ts(rs, "replied_at")), tenant, productId, pageable.getPageSize(), pageable.getOffset());
         return new PageImpl<>(items, pageable, total == null ? 0 : total);
     }

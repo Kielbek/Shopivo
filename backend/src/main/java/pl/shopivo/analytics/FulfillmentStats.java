@@ -200,7 +200,7 @@ public class FulfillmentStats {
                 }, t, start, end);
         long[] stars = new long[5];
         jdbc.query("""
-                select rating, count(*) from product_reviews where tenant_id = ? and status <> 'REJECTED' and created_at >= ? and created_at < ?
+                select rating, count(*) from product_reviews where tenant_id = ? and created_at >= ? and created_at < ?
                 group by 1""", rs -> {
                     stars[rs.getInt(1) - 1] = rs.getLong(2);
                 }, t, start, end);

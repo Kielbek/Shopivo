@@ -110,6 +110,7 @@ class ReviewsIT extends IntegrationTest {
         assertThat(sf("POST", s.host(), "/reviews", "X-Review-Token", token, Map.of("productId", mugProduct, "rating", 5)).status()).isEqualTo(201);
         Res pub = sf("GET", s.host(), "/products/kubek-opinii/reviews", null, null, null);
         assertThat(pub.json().get("summary").get("count").asLong()).as("5 stars, published at once").isEqualTo(1);
+        assertThat(s.owner().get(base(s.tenant()) + "/reviews/pending-count").json().get("count").asLong()).as("stars alone need no moderation").isZero();
 
         assertThat(s.owner().put(base(s.tenant()) + "/preferences/aftersale", Map.of("returnDays", 14, "reviewsEnabled", false, "reviewsAutoMin", 0))
                 .status()).isEqualTo(200);
@@ -191,11 +192,13 @@ class ReviewsIT extends IntegrationTest {
                 .isEqualTo("ALREADY_REVIEWED");
         assertThat(sf("GET", s.host(), "/review-invitation", "X-Review-Token", token, null).json().get("items").get(0).get("reviewed").asBoolean())
                 .isTrue();
-        assertThat(emails.awaitEmail("zamowienia@example.com", "Nowa opinia do moderacji").textBody()).contains("Kubek Opinii");
+        assertThat(emails.awaitEmail("zamowienia@example.com", "Opinia do moderacji").textBody()).contains("Kubek Opinii");
 
-        // Pending → not public
+        // Text pending: the stars count at once, the text stays hidden
         Res pub = sf("GET", s.host(), "/products/kubek-opinii/reviews", null, null, null);
-        assertThat(pub.json().get("summary").get("count").asLong()).isZero();
+        assertThat(pub.json().get("summary").get("count").asLong()).isEqualTo(1);
+        assertThat(pub.json().get("summary").get("average").asDouble()).isEqualTo(4.0);
+        assertThat(pub.json().get("reviews").get("items").get(0).get("body").isNull()).isTrue();
         JsonNode pending = s.owner().get(base(s.tenant()) + "/reviews?status=PENDING").json();
         assertThat(pending.get("totalItems").asInt()).isEqualTo(1);
         assertThat(pending.get("items").get(0).get("productName").asString()).isEqualTo("Kubek Opinii");
@@ -214,9 +217,13 @@ class ReviewsIT extends IntegrationTest {
         assertThat(review.get("reply").asString()).startsWith("Dziękujemy");
         assertThat(review.has("orderId")).isFalse();
 
-        // Rejected reviews disappear again
+        // Rejecting hides the text and the reply; the buyer's stars stay
         s.owner().post(base(s.tenant()) + "/reviews/" + reviewId + "/moderation", Map.of("status", "REJECTED"));
-        assertThat(sf("GET", s.host(), "/products/kubek-opinii/reviews", null, null, null).json().get("summary").get("count").asLong()).isZero();
+        pub = sf("GET", s.host(), "/products/kubek-opinii/reviews", null, null, null);
+        assertThat(pub.json().get("summary").get("count").asLong()).isEqualTo(1);
+        review = pub.json().get("reviews").get("items").get(0);
+        assertThat(review.get("body").isNull()).isTrue();
+        assertThat(review.get("reply").isNull()).isTrue();
 
         // Isolation: the token does not work on another store; another store cannot moderate
         Shop other = shop("rev-b");

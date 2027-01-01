@@ -144,10 +144,10 @@ public class Recommendations {
                     select p.id from products p where p.tenant_id = ? and p.status = 'ACTIVE'%s
                     order by coalesce(p.published_at, p.created_at) desc, p.id limit 100
                     """.formatted(inCategory);
-            // Bayesian average of approved reviews: (prior × store mean + sum) / (prior + count)
+            // Bayesian average of all ratings (moderation hides only texts): (prior × store mean + sum) / (prior + count)
             case TOP_RATED -> """
                     with r as (select product_id, count(*) as n, sum(rating) as total from product_reviews
-                               where tenant_id = ? and status = 'APPROVED' group by product_id),
+                               where tenant_id = ? group by product_id),
                          m as (select coalesce(sum(total)::numeric / nullif(sum(n), 0), 4) as mean from r)
                     select p.id from products p join r on r.product_id = p.id cross join m
                     where p.tenant_id = ? and p.status = 'ACTIVE'%s

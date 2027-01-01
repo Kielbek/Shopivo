@@ -11,7 +11,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
-const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Do moderacji', APPROVED: 'Opublikowana', REJECTED: 'Odrzucona' };
+const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Treść do moderacji', APPROVED: 'Opublikowana', REJECTED: 'Treść ukryta' };
 
 /** Moderation of product reviews written by verified buyers. */
 @Component({
@@ -20,9 +20,9 @@ const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Do moderacji', AP
     LoadingComponent, EmptyStateComponent, TabsComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Opinie" description="Opinie klientów, którzy kupili produkt — w sklepie pojawiają się po Twojej akceptacji." />
+    <sv-page-header title="Opinie" description="Opinie klientów, którzy kupili produkt. Gwiazdki widać od razu, treść po Twojej akceptacji." />
     <sv-section-tabs section="produkty" />
-    <sv-alert tone="info" class="mt-6">Odrzucaj tylko opinie niezgodne z zasadami (np. obraźliwe, niedotyczące produktu, z danymi osobowymi).
+    <sv-alert tone="info" class="mt-6">Ukryta treść znika ze sklepu, ale ocena gwiazdkowa zostaje. Ukrywaj tylko treści niezgodne z zasadami (np. obraźliwe, niedotyczące produktu, z danymi osobowymi).
       Ukrywanie opinii tylko dlatego, że są negatywne, jest niedozwoloną praktyką rynkową.</sv-alert>
     <sv-card class="mt-4" [flush]="true">
       <div class="border-b border-line px-5 py-3"><sv-tabs label="Status opinii" [tabs]="tabs" [active]="tab()" (activeChange)="setTab($any($event))" /></div>
@@ -61,8 +61,8 @@ const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Do moderacji', AP
                 }
                 @if (canWrite && replying() !== r.id) {
                   <div class="mt-3 flex flex-wrap gap-2">
-                    @if (r.status !== 'APPROVED') {<button sv-button size="sm" [loading]="busy() === r.id" (click)="moderate(r, 'APPROVED')">Opublikuj</button>}
-                    @if (r.status !== 'REJECTED') {<button sv-button size="sm" variant="secondary" [disabled]="busy() === r.id" (click)="moderate(r, 'REJECTED')">Odrzuć</button>}
+                    @if (r.status !== 'APPROVED') {<button sv-button size="sm" [loading]="busy() === r.id" (click)="moderate(r, 'APPROVED')">Opublikuj treść</button>}
+                    @if (r.status !== 'REJECTED') {<button sv-button size="sm" variant="secondary" [disabled]="busy() === r.id" (click)="moderate(r, 'REJECTED')">Ukryj treść</button>}
                     <button sv-button size="sm" variant="ghost" (click)="startReply(r)">{{ r.reply ? 'Edytuj odpowiedź' : 'Odpowiedz publicznie' }}</button>
                   </div>
                 }
@@ -82,13 +82,13 @@ export class ReviewsPage {
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly canWrite = this.ctx.can('CONTENT_WRITE');
   protected readonly empty = computed<{ ill: IllustrationName; title: string; text: string }>(() => ({
-    PENDING: { ill: 'reviews-pending' as IllustrationName, title: 'Brak opinii do moderacji', text: 'Nowe opinie czekają tu na Twoją akceptację, zanim pojawią się w sklepie.' },
+    PENDING: { ill: 'reviews-pending' as IllustrationName, title: 'Brak treści do moderacji', text: 'Tu trafiają opinie z treścią. Gwiazdki są w sklepie od razu, treść po Twojej akceptacji.' },
     APPROVED: { ill: 'reviews-approved' as IllustrationName, title: 'Brak opublikowanych opinii', text: 'Zaakceptowane opinie widzą klienci na stronach produktów.' },
-    REJECTED: { ill: 'reviews-rejected' as IllustrationName, title: 'Brak odrzuconych opinii', text: 'Odrzucaj tylko opinie niezgodne z zasadami — nie dlatego, że są negatywne.' },
+    REJECTED: { ill: 'reviews-rejected' as IllustrationName, title: 'Brak ukrytych treści', text: 'Ukrywaj tylko treści niezgodne z zasadami — nie dlatego, że są negatywne.' },
   } as Record<string, { ill: IllustrationName; title: string; text: string }>)[this.tab()] ?? { ill: 'reviews', title: 'Brak opinii', text: 'Gdy klient oceni zakupiony produkt, opinia pojawi się tutaj.' });
 
   protected readonly tabs: TabOption[] = [
-    { id: 'PENDING', label: 'Do moderacji' }, { id: 'APPROVED', label: 'Opublikowane' }, { id: 'REJECTED', label: 'Odrzucone' }, { id: 'ALL', label: 'Wszystkie' },
+    { id: 'PENDING', label: 'Do moderacji' }, { id: 'APPROVED', label: 'Opublikowane' }, { id: 'REJECTED', label: 'Ukryte' }, { id: 'ALL', label: 'Wszystkie' },
   ];
   protected readonly tab = signal<ReviewStatus | 'ALL'>('PENDING');
   protected readonly busy = signal<string | null>(null);
@@ -110,7 +110,7 @@ export class ReviewsPage {
     this.busy.set(r.id);
     try {
       await firstValueFrom(this.api.moderate(this.ctx.tenantId(), r.id, status));
-      this.toast.success(status === 'APPROVED' ? 'Opinia jest widoczna w sklepie.' : 'Opinia została odrzucona.');
+      this.toast.success(status === 'APPROVED' ? 'Treść opinii jest widoczna w sklepie.' : 'Treść ukryta. Ocena gwiazdkowa zostaje.');
       if (this.tab() !== 'ALL' && this.page() > 0 && this.reviews.value()?.items.length === 1) this.page.update((p) => p - 1);
       else this.reviews.reload();
     } catch (e) {

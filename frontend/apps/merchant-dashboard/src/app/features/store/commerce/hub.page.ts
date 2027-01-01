@@ -255,7 +255,7 @@ export class CommerceHubPage {
 
   private aftersaleRows(p: StorePreferences): Row[] {
     const a = p.aftersale;
-    const publish = a.reviewsAutoMin === 0 ? 'Po zatwierdzeniu' : a.reviewsAutoMin === 1 ? 'Od razu' : `Od razu od ${a.reviewsAutoMin}★`;
+    const publish = a.reviewsAutoMin === 0 ? 'Treść po zatwierdzeniu' : a.reviewsAutoMin === 1 ? 'Od razu' : `Treść od razu od ${a.reviewsAutoMin}★`;
     return [
       { label: 'Automatyczna realizacja', value: a.autoCompleteDays ? `${a.autoCompleteDays} dni po wysyłce` : 'Wyłączona', muted: !a.autoCompleteDays },
       { label: 'Termin na zwrot', value: `${a.returnDays} dni` },

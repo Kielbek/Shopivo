@@ -423,7 +423,7 @@ public class PublicCatalog {
         Map<UUID, double[]> result = new HashMap<>();
         jdbc.query("""
                 select product_id, round(avg(rating)::numeric, 1), count(*) from product_reviews
-                where tenant_id = ? and status = 'APPROVED' and product_id = any(?) group by product_id
+                where tenant_id = ? and product_id = any(?) group by product_id -- every rating counts; moderation hides only texts
                 """, rs -> {
                     result.put(rs.getObject(1, UUID.class), new double[] {rs.getDouble(2), rs.getLong(3)});
                 }, TenantContext.requireTenantId(), productIds.toArray(UUID[]::new));

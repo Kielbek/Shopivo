@@ -59,7 +59,7 @@ const RETURN_PRESETS = [14, 30, 60, 100];
             hint="Po wyłączeniu zaproszenia nie są wysyłane, a opinie znikają ze sklepu (nie są usuwane)."
             (checkedChange)="patch({ reviewsEnabled: $event })" />
           @if (d.reviewsEnabled) {
-            <sv-field-row label="Publikowanie" for="autoMin" hint="Opinie niepublikowane od razu czekają w moderacji — dostajesz o nich e-mail.">
+            <sv-field-row label="Publikowanie" for="autoMin" hint="Gwiazdki od razu liczą się do oceny produktu. Treść opinii czeka w moderacji — dostajesz o niej e-mail.">
               <sv-select inputId="autoMin" [options]="publishing" [disabled]="!canEdit"
                 [value]="'' + d.reviewsAutoMin" (valueChange)="patch({ reviewsAutoMin: +($event ?? 0) })" />
             </sv-field-row>
@@ -99,10 +99,10 @@ export class CommerceAftersalePage implements HasUnsavedChanges {
     { value: 'custom', label: 'Własny termin…' },
   ];
   protected readonly publishing: SelectOption[] = [
-    { value: '0', label: 'Zatwierdzam każdą ręcznie', description: 'Nowe opinie czekają w moderacji.' },
-    { value: '4', label: 'Od razu oceny 4 i 5', description: 'Niższe oceny czekają na Twoją decyzję.' },
-    { value: '5', label: 'Od razu tylko oceny 5', description: 'Pozostałe czekają w moderacji.' },
-    { value: '1', label: 'Od razu wszystkie', description: 'Każdą możesz później ukryć.' },
+    { value: '0', label: 'Treść zatwierdzam ręcznie', description: 'Gwiazdki widać od razu, treść po Twojej akceptacji.' },
+    { value: '4', label: 'Treść od razu przy 4 i 5★', description: 'Treść niższych ocen czeka na akceptację.' },
+    { value: '5', label: 'Treść od razu przy 5★', description: 'Pozostałe treści czekają na akceptację.' },
+    { value: '1', label: 'Wszystko od razu', description: 'Każdą treść możesz później ukryć.' },
   ];
   protected readonly completeOptions: SelectOption[] = [
     { value: '0', label: 'Wyłączona', description: 'Ręcznie lub po doręczeniu zgłoszonym przez przewoźnika.' },
