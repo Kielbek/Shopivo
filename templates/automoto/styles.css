@@ -1112,3 +1112,11 @@ html:has(.am-preview[open],.am-filter-sheet[open]){overflow:hidden}
  .am-filter-sheet .studio-sale-filter{order:0}
  .am-filter-sheet .am-filter-field .field{font-size:16px}
 }
+.am-suggest .am-clear-history{display:block;width:100%;padding:12px 16px;text-align:left;color:var(--c-text);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.am-suggest .am-clear-history[hidden]{display:none}
+.am-suggest a[role=option]{overflow-wrap:anywhere;min-height:46px}
+.am-shop-search:focus-within{outline:2px solid var(--c-primary);outline-offset:3px}
+.am-recovery{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 auto 32px}
+.am-recovery a{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 14px;background:var(--c-surface);overflow-wrap:anywhere;font-weight:600;font-size:14px}
+.am-recovery a:hover{text-decoration:underline}
+.studio-chips span{overflow-wrap:anywhere;max-width:100%}

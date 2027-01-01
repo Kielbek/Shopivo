@@ -28,6 +28,7 @@
 <div class="am-suggest" hidden>
   <template data-am-labels>
     <span data-key="categories">Kategorie produktów</span>
+    <span data-key="recent">Ostatnie wyszukiwania</span>
     <span data-key="wait">…</span>
     <span data-key="products">Produkty</span>
     <span data-key="empty">Brak wyników.</span>
@@ -38,6 +39,7 @@
   </template>
   <div class="am-result-status" role="status" aria-live="polite"></div>
   <div id="am-results-{{ section.id }}" role="listbox" aria-label="Wyniki wyszukiwania"></div>
+  <button type="button" class="am-clear-history" hidden>Wyczyść historię</button>
   <button type="submit" class="am-all-results">Wyniki wyszukiwania {% render 'icon', name: 'arrow', px: 18 %}</button>
 </div>
 <template data-am-categories>

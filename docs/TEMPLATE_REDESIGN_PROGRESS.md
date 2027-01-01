@@ -527,3 +527,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 
 ### Aktualizacja galerii
 - [x] 13 motywów. Usunięto dodatkowy pasek mobilny, pozostawiając główny formularz. Pełnoekranowy podgląd z przybliżeniem, gestami i klawiaturą. Chromium z testowym API przy 390 i 1440 px, 26 zrzutów.
+
+### Audyt AutoMoto — katalog i wyszukiwarka
+- [x] Historia czterech zapytań w karcie, czyszczenie, dopasowanie kategorii, skróty przy braku wyników i powrót do karty produktu po nawigacji wstecz.
+- [x] Kontrola szerokości w Chromium dla 13 rozmiarów na katalogu, produkcie, koncie, pustym koszyku i braku wyników. Dane testowe. Sprawdzono zapamiętanie i usunięcie zapytania oraz offset po powrocie na 390 px.
+- [ ] Pozostają pełny koszyk, checkout, warianty i zdjęcia na listingu, literówki, podstrony konta, pozostałe widoki i kolejne motywy.

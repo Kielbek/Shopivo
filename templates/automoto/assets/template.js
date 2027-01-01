@@ -274,7 +274,27 @@ document.addEventListener('focusin', event => {
   input.dataset.suggestReady = '1';
   const list = panel.querySelector('[role=listbox]');
   const status = panel.querySelector('[role=status]');
-  const all = panel.querySelector('button');
+  const all = panel.querySelector('.am-all-results');
+  const clear = panel.querySelector('.am-clear-history');
+  const key = 'automoto.search.' + document.documentElement.lang;
+  function historyTerms() {
+    try {
+      return JSON.parse(sessionStorage.getItem(key) || '[]').filter(q => typeof q === 'string' && q.length <= 100).slice(0,4);
+    } catch { return []; }
+  }
+  function remember() {
+    const q = input.value.trim();
+    if (q.length < 2) return;
+    const terms = historyTerms().filter(term => term.toLowerCase() !== q.toLowerCase());
+    try { sessionStorage.setItem(key, JSON.stringify([q,...terms].slice(0,4))); } catch {}
+  }
+  form.addEventListener('submit', remember);
+  list.addEventListener('click', remember);
+  clear.addEventListener('click', () => {
+    try { sessionStorage.removeItem(key); } catch {}
+    input.focus();
+    refresh();
+  });
   const labels = Object.fromEntries(Array.from(panel.querySelector('[data-am-labels]').content.children,
     element => [element.dataset.key, element.textContent]));
   let timer, pending, selected;
@@ -307,6 +327,7 @@ document.addEventListener('focusin', event => {
     });
     list.replaceChildren(...links);
     status.textContent = message;
+    clear.hidden = message !== labels.recent;
     all.hidden = !more;
     panel.hidden = false;
     panel.scrollTop = 0;
@@ -334,8 +355,21 @@ document.addEventListener('focusin', event => {
     form.closest('header').querySelectorAll('details[open]').forEach(menu => menu.open = false);
     cancel();
     const q = input.value.trim();
+    const categories = Array.from(form.querySelector('[data-am-categories]').content.cloneNode(true).children);
+    const normalized = value => value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ł','l');
+    const links = categories.filter(a => normalized(a.textContent).includes(normalized(q)));
+    if (!q) {
+      const recent = historyTerms().map(term => {
+        const a = document.createElement('a');
+        const url = new URL(form.action);
+        url.searchParams.set('q', term);
+        a.href = url.href;
+        a.textContent = term;
+        return a;
+      });
+      if (recent.length) return show(labels.recent, recent);
+    }
     if (q.length < 2) {
-      const links = Array.from(form.querySelector('[data-am-categories]').content.cloneNode(true).children);
       return links.length ? show(labels.categories, links) : close();
     }
     show(labels.wait, []);
@@ -347,7 +381,8 @@ document.addEventListener('focusin', event => {
         const response = await fetch('/_shop/search?' + params, { signal });
         if (!response.ok) throw new Error();
         const items = await response.json();
-        if (!signal.aborted) show(items.length ? labels.products : labels.empty, items.map(hit), !!items.length);
+        if (!signal.aborted) show(links.length ? labels.categories + (items.length ? ' · ' + labels.products : '') :
+          items.length ? labels.products : labels.empty, [...links, ...items.map(hit)], !!items.length);
       } catch {
         if (!signal.aborted) show(labels.error, [], true);
       }
@@ -457,3 +492,25 @@ function setupRewardCodes(root) {
 }
 setupRewardCodes(document);
 document.addEventListener('shop:section-load', event => setupRewardCodes(event.target));
+
+// Keep the selected card at the same offset when a history entry is rebuilt.
+document.addEventListener('click', event => {
+  const link = event.target.closest('[data-shop-region="results"] .product a[href]');
+  if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const card = link.closest('.product');
+  history.replaceState({ ...history.state, amReturn: {
+    href: link.href, offset: card.getBoundingClientRect().top, width: innerWidth
+  } }, '');
+}, true);
+window.addEventListener('pageshow', event => {
+  const saved = history.state?.amReturn;
+  if (!saved || event.persisted || performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return;
+  requestAnimationFrame(() => {
+    const link = [...document.querySelectorAll('[data-shop-region="results"] .product a[href]')].find(a => a.href === saved.href);
+    if (!link) return;
+    const card = link.closest('.product');
+    const top = saved.width === innerWidth ? saved.offset : innerHeight / 3;
+    window.scrollBy({top: card.getBoundingClientRect().top - top, behavior: 'instant'});
+    link.focus({preventScroll:true});
+  });
+});
