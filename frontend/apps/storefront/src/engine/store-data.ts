@@ -511,9 +511,9 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
 }
 
 export function toCart(c: ApiCart | null, currency = 'PLN') {
-  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency, checkout_ready: false, discount: null, total: 0, min_order_missing: null, max_quantity: null, gift_card: null, gift_cards: false };
+  if (!c) return { lines: [], requires_shipping: false, item_count: 0, subtotal: 0, currency, checkout_ready: false, discount: null, total: 0, min_order_missing: null, max_quantity: null, gift_card: null, gift_cards: false };
   return {
-    currency: c.currency, item_count: c.itemCount, subtotal: c.subtotalMinor, checkout_ready: c.checkoutReady,
+    currency: c.currency, requires_shipping: c.requiresShipping !== false, item_count: c.itemCount, subtotal: c.subtotalMinor, checkout_ready: c.checkoutReady,
     /** Missing to the store's minimum order value; null when none applies. */
     min_order_missing: c.minimumMissingMinor ?? null,
     max_quantity: c.maxQuantity ?? null,

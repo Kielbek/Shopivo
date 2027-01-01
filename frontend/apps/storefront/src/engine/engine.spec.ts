@@ -879,14 +879,16 @@ describe('cart and favourites side panel', () => {
   const cartOf = (lines: unknown[]) => toCart({ currency: 'PLN', itemCount: lines.length ? 2 : 0, subtotalMinor: lines.length ? 31980 : 0,
     checkoutReady: lines.length > 0, discount: null, lines } as unknown as Parameters<typeof toCart>[0]);
 
-  it('is on by default in every template, off with „Osobna strona” and while editing', () => {
+  it('uses the theme cart default, respecting explicit choices and editing', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const base = { pkg: p, api: fakeApi([]), store, pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '' };
-      expect(r.drawersEnabled(base), p.code).toBe(true);
+      expect(r.drawersEnabled(base), p.code).toBe(!['AUTOMOTO', 'VOLTO'].includes(p.code));
       expect(r.drawersEnabled({ ...base, editing: true }), p.code).toBe(false);
       const header = structuredClone(p.groups.header);
       const id = header.order.find((x) => header.sections[x].type === 'header')!;
+      header.sections[id].settings = { ...header.sections[id].settings, cart_drawer: 'drawer' };
+      expect(r.drawersEnabled({ ...base, docs: { header } }), p.code).toBe(true);
       header.sections[id].settings = { ...header.sections[id].settings, cart_drawer: 'page' };
       expect(r.drawersEnabled({ ...base, docs: { header } }), p.code).toBe(false);
     }
@@ -938,14 +940,14 @@ describe('cart and favourites side panel', () => {
     expect(cartSuggestionsQuery(on(20000), null)).toBeNull();
   });
 
-  it('shows the favourites with a remove button, or an empty list', async () => {
+  it('renders a standalone wishlist with product actions or the theme illustration', async () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const base = { pkg: p, api: fakeApi([]), store, pageType: 'favorites' as const, cart: toCart(null), head: '', footer: '' };
-      const html = await r.renderDrawer({ ...base, page: { favorites: [toProduct(card(1))] } }, 'favorites');
+      const html = await r.renderPage({ ...base, page: { favorites: [toProduct(card(1))] } });
       expect(html, p.code).toContain('Zabawka &lt;1&gt;');
       expect(html, p.code).toContain(`data-shop-fav="${card(1).id}"`);
-      const empty = await r.renderDrawer({ ...base, page: { favorites: [] } }, 'favorites');
+      const empty = await r.renderPage({ ...base, page: { favorites: [] } });
       expect(empty, p.code).toContain('Nie masz jeszcze ulubionych');
       expect(empty, p.code).toContain('class="shop-list-art"');
       expect(html, p.code).not.toContain('class="shop-list-art"');

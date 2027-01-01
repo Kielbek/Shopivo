@@ -278,14 +278,14 @@ export const LAYOUT_SECTIONS: ReadonlySet<string> = new Set(['cart-drawer']);
 
 /**
  * Cart and favourites in a panel sliding in from the side (mini-cart): the engine's own feature, for every template. The
- * header's links to /koszyk and /ulubione open it; the panel is the template's `cart-drawer` section (or the shared one; its
- * own). The header gets a „Koszyk i ulubione” setting; „Osobna strona” keeps the links as plain links.
+ * header's links to /koszyk open it; the panel is the template's `cart-drawer` section (or the shared one; its
+ * own). The header gets a „Widok koszyka” setting; „Osobna strona” keeps the links as plain links.
  */
 export function adaptHeaderDrawers(schema: SectionSchema): void {
   if (schema.settings.some((s) => s.id === DRAWER_SETTING)) return;
-  schema.settings = [...schema.settings, { id: DRAWER_SETTING, type: 'select', label: 'Koszyk i ulubione', default: 'drawer',
-    options: [{ value: 'drawer', label: 'Panel wysuwany z boku' }, { value: 'page', label: 'Osobna strona' }],
-    info: 'Panel otwiera się po kliknięciu koszyka lub ulubionych w nagłówku i po dodaniu produktu do koszyka.' }];
+  schema.settings = [...schema.settings, { id: DRAWER_SETTING, type: 'select', label: 'Widok koszyka', default: 'drawer',
+    options: [{ value: 'drawer', label: 'Panel koszyka' }, { value: 'page', label: 'Osobna strona' }],
+    info: 'Wybierz, jak otwierać koszyk. Ulubione zawsze mają osobną stronę.' }];
 }
 
 /**

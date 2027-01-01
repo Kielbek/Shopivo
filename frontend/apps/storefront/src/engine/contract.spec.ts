@@ -117,7 +117,7 @@ describe('template contract', () => {
   it('formats a Markdown report', () => {
     const md = formatReport([checkContract(packages.get('NORDIVO')!)]);
     expect(md).toContain('## Nordivo');
-    expect(md).toContain('| Panel koszyka i ulubionych | A | własny | 2 |');
+    expect(md).toContain('| Panel koszyka | A | własny | 2 |');
   });
 
   it('the shared panel has the markup the runtime needs', () => {

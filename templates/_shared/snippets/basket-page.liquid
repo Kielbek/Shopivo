@@ -1,0 +1,58 @@
+<div class="shop-platform buy-page">
+  <div class="buy-heading">
+    <h1{{ section | edit: 'title' }}>{{ section.settings.title }}{% if cart.item_count > 0 %} <small>({{ cart.item_count }})</small>{% endif %}</h1>
+    {% if cart.item_count > 0 %}<a class="buy-link" href="/produkty">Kontynuuj zakupy</a>{% endif %}
+  </div>
+  {% if cart.lines.size == 0 %}
+    <div class="buy-empty">
+      {% render 'list-art', icon: 'cart' %}
+      <h2>Twój koszyk jest pusty</h2>
+      <p>{{ section.settings.empty_note | default: 'Dodaj produkty, aby zobaczyć je tutaj.' }}</p>
+      <a class="sp-button" href="/produkty">Przeglądaj produkty</a>
+      {% if shop.accounts_enabled %}<a class="buy-link" href="/ulubione">Zobacz ulubione</a>{% endif %}
+    </div>
+  {% else %}
+    <div class="basket-layout">
+      <div>
+        {% if cart.requires_shipping %}{% render 'platform-free-shipping', cart: cart %}{% endif %}
+        {% for line in cart.lines %}
+        <article class="basket-row">
+          <a class="basket-photo" href="{{ line.url }}" aria-label="{{ line.name }}">
+            {% if line.image %}<img src="{{ line.image | image_url: 'w400' }}" alt="" decoding="async">{% else %}{% render 'list-art', icon: 'cart' %}{% endif %}
+          </a>
+          <div class="basket-name">
+            <a href="{{ line.url }}">{{ line.name }}</a>
+            {% if line.variant_title != blank and line.variant_title != line.name %}<span>{{ line.variant_title }}</span>{% endif %}
+            <span>{{ line.unit_price | money: cart.currency }} / szt.</span>
+            {% unless line.available %}<strong role="alert">Niedostępny w tej ilości</strong>{% endunless %}
+          </div>
+          <strong class="basket-price">{{ line.line_total | money: cart.currency }}</strong>
+          <div class="basket-controls">
+            <div class="basket-qty">
+              <button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | minus: 1 }}" aria-label="Zmniejsz ilość: {{ line.name }}"{% if line.quantity <= 1 %} disabled{% endif %}>−</button>
+              <span>{{ line.quantity }}</span>
+              <button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | plus: 1 }}" aria-label="Zwiększ ilość: {{ line.name }}"{% if line.quantity >= 99 or cart.max_quantity and line.quantity >= cart.max_quantity %} disabled{% endif %}>+</button>
+            </div>
+            <button type="button" class="buy-link" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0" aria-label="Usuń: {{ line.name }}">Usuń</button>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <aside class="basket-summary" data-shop-cart-codes>
+        <h2>Podsumowanie</h2>
+        <div class="basket-amount"><span>Produkty</span><span>{{ cart.subtotal | money: cart.currency }}</span></div>
+        {% render 'platform-discount-code', cart: cart %}
+        {% if cart.discount.active and cart.discount.amount > 0 %}<div class="basket-amount"><span>Rabat · {{ cart.discount.name }}</span><span>−{{ cart.discount.amount | money: cart.currency }}</span></div>{% endif %}
+        <div class="basket-amount"><strong>Razem</strong><strong>{{ cart.total | default: cart.subtotal | money: cart.currency }}</strong></div>
+        {% if cart.gift_card.active %}<p>Kartę podarunkową uwzględnimy w następnym kroku.</p>
+        {% elsif cart.requires_shipping %}<p>Koszt dostawy poznasz w następnym kroku.</p>{% endif %}
+        {% if cart.checkout_ready %}
+          <a class="sp-button" href="/zamowienie">Przejdź do zamówienia <span aria-hidden="true">→</span></a>
+        {% else %}
+          <p role="alert">{% if cart.min_order_missing %}Do minimalnej wartości zamówienia brakuje {{ cart.min_order_missing | money: cart.currency }}.{% else %}Zmień ilość lub usuń niedostępne produkty, aby przejść dalej.{% endif %}</p>
+        {% endif %}
+      </aside>
+    </div>
+    {% render 'shop-cart-suggestions', suggestions: suggestions, on_page: true %}
+  {% endif %}
+</div>

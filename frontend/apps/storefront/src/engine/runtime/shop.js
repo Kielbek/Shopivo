@@ -141,7 +141,9 @@
     local(CART_KEY, token || null);
   }
 
-  function favourites() {
+  let saved = config.saved ?? null;
+  function favourites() { return saved ? saved.slice() : []; }
+  function deviceFavourites() {
     if (config.demo) return [];
     const ids = new Set((getCookie(FAV_COOKIE) || '').split(',').filter((id) => UUID.test(id)));
     try {
@@ -151,11 +153,6 @@
     }
     return [...ids].slice(-60);
   }
-  function saveFavourites(ids) {
-    setCookie(FAV_COOKIE, ids.join(','), 365);
-    local(FAV_KEY, ids.length ? JSON.stringify(ids) : null);
-  }
-
   // ------------------------------------------------------------------------------------------- events
 
   /**
@@ -392,6 +389,10 @@
   }
 
   function syncFavButtons(root = document) {
+    if (config.accountsDisabled) {
+      root.querySelectorAll('[data-shop-fav], a[href="' + localPath('/ulubione') + '"]').forEach(el => el.remove());
+      return;
+    }
     const ids = new Set(favourites());
     root.querySelectorAll('[data-shop-fav]').forEach((b) => {
       const on = ids.has(b.dataset.shopFav);
@@ -480,23 +481,76 @@
     }
   }
 
-  function toggleFavourite(button) {
-    if (config.demo) { toast('To podgląd szablonu — ulubione zapisujesz w swoim sklepie.'); return; }
-    const id = button.dataset.shopFav;
-    if (!UUID.test(id)) return;
-    const ids = favourites();
-    const was = ids.includes(id);
-    saveFavourites(was ? ids.filter((x) => x !== id) : [...ids, id].slice(-60));
-    emit('favorites:updated', { ids: favourites(), id, added: !was });
-    syncFavButtons();
-    setCounts();
-    toast(was ? 'Usunięto z ulubionych' : 'Dodano do ulubionych');
-    void drawerChanged('favorites');
-    const favPage = document.querySelector('[data-shop-favorites]');
-    if (was && favPage) {
-      const section = sectionOf(favPage);
-      if (section) refreshSections([section]).catch(() => location.reload());
+  // Only the account API owns saved products. The former device list is offered for explicit import.
+  const pendingHeart = 'shopivo.pending-heart';
+  let saving = false;
+  function signInForHeart(id) {
+    try { sessionStorage.setItem(pendingHeart, JSON.stringify({ id, until: Date.now() + 900000 })); } catch {}
+    location.href = localPath('/konto/logowanie?powrot=%2Fulubione');
+  }
+
+  async function changeSaved(ids, remove, button, importing = false) {
+    if (saving || !ids.length) return;
+    saving = true;
+    button?.setAttribute('aria-busy', 'true');
+    try {
+      const updated = remove ? await api('DELETE', '/account/wishlist/' + ids[0])
+        : await api('POST', '/account/wishlist', { productIds: ids });
+      saved = updated;
+      if (importing) {
+        setCookie(FAV_COOKIE, '', 0);
+        local(FAV_KEY, null);
+      }
+      emit('favorites:updated', { ids: favourites(), id: ids[0], added: !remove });
+      syncFavButtons();
+      setCounts();
+      toast(remove ? 'Usunięto z ulubionych' : 'Dodano do ulubionych');
+      const list = document.querySelector('[data-shop-favorites]');
+      if (list) {
+        const section = sectionOf(list);
+        if (!section) return location.reload();
+        await refreshSections([section]).catch(() => location.reload());
+        offerImport();
+      }
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) {
+        if (!remove && !importing) signInForHeart(ids[0]);
+        else location.href = localPath('/konto/logowanie?powrot=%2Fulubione');
+      } else toast(error.message);
+    } finally {
+      saving = false;
+      button?.removeAttribute('aria-busy');
     }
+  }
+
+  function toggleFavourite(button) {
+    if (config.demo || editingPreview) { toast('To podgląd szablonu — ulubione zapisujesz w swoim sklepie.'); return; }
+    const id = button.dataset.shopFav;
+    if (!UUID.test(id) || config.accountsDisabled) return;
+    if (!saved) return signInForHeart(id);
+    void changeSaved([id], saved.includes(id), button);
+  }
+
+  function offerImport() {
+    if (!saved) return;
+    const panel = document.querySelector('[data-saved-import]');
+    if (!panel) return;
+    const ids = deviceFavourites().filter(id => !saved.includes(id));
+    panel.hidden = !ids.length;
+    const button = panel.querySelector('button');
+    button.onclick = () => changeSaved(ids, false, button, true);
+  }
+
+  function initSaved() {
+    if (!saved || !document.querySelector('[data-shop-favorites]')) return;
+    offerImport();
+    try {
+      const pending = JSON.parse(sessionStorage.getItem(pendingHeart) || 'null');
+      sessionStorage.removeItem(pendingHeart);
+      if (pending?.until > Date.now() && UUID.test(pending.id) && !saved.includes(pending.id)) {
+        void changeSaved([pending.id], false);
+      }
+    } catch { /* session storage is optional */ }
   }
 
   async function setQuantity(button) {
@@ -548,16 +602,16 @@
   // ------------------------------------------------------------------------------------------- side panel
 
   /*
-   * Cart and favourites in a panel (mini-cart). The template draws all of it: its `cart-drawer` section, rendered by the
+   * Cart panel (mini-cart). The template draws all of it: its `cart-drawer` section, rendered by the
    * engine at /_shop/drawer (docs/TEMPLATE_CONTRACT.md). The runtime only puts that HTML in the page, opens and closes
    * it and refreshes it after a change. The section's markup:
    *   [data-shop-drawer-root]        the whole thing, appended to <body>; hidden + inert while closed
    *     [data-shop-drawer-close]     backdrop / close buttons (any number)
    *     [data-shop-drawer]           the dialog itself (role="dialog", aria-labelledby="shop-drawer-title")
    * Open state: html.shop-drawer-open (the template's CSS animates from it), html.shop-drawer-lock stops page scroll.
-   * Off when the merchant chose „Osobna strona” in the header (config.drawers) and on the cart / favourites pages.
+   * Off when the merchant chose „Osobna strona” in the header (config.drawers) and on the cart page.
    */
-  const DRAWER_PATHS = { '/koszyk': 'cart', '/ulubione': 'favorites' };
+  const DRAWER_PATHS = { '/koszyk': 'cart' };
   let drawerRoot = null;
   let drawerKind = null;
   let drawerReturn = null;
@@ -565,11 +619,11 @@
   const drawerPrefetch = {};
 
   function drawersOn(kind) {
-    return !!config.drawers && location.pathname !== localPath(kind === 'cart' ? '/koszyk' : '/ulubione');
+    return kind === 'cart' && !!config.drawers && location.pathname !== localPath('/koszyk');
   }
 
   function fetchDrawer(kind) {
-    const query = new URLSearchParams({ typ: kind === 'cart' ? 'koszyk' : 'ulubione' });
+    const query = new URLSearchParams({ typ: 'koszyk' });
     if (LANGUAGE) query.set('lang', LANGUAGE);
     if (config.demo) query.set('szablon', config.demo);
     if (preview) query.set('podglad', preview);
@@ -591,7 +645,6 @@
 
   function dropPrefetch() {
     delete drawerPrefetch.cart;
-    delete drawerPrefetch.favorites;
   }
 
   function focusables(root) {
@@ -648,7 +701,7 @@
       if (seq !== drawerSeq) return false;
       // the panel cannot be shown: the page itself
       closeDrawer();
-      location.href = localPath(kind === 'cart' ? '/koszyk' : '/ulubione');
+      location.href = localPath('/koszyk');
       return false;
     } finally {
       if (seq === drawerSeq) drawerRoot?.removeAttribute('data-busy');
@@ -2759,6 +2812,7 @@
 
   syncFavButtons();
   setCounts();
+  initSaved();
   faqInit();
   // Statystyki → Ruch i konwersja: this page view (not in the editor; the engine leaves it out of previews and demos)
   if (!editingPreview) visit('view');
@@ -2862,7 +2916,11 @@
     }),
     drawer: Object.freeze({
       /** false when panels are off (the merchant chose separate pages) — then follow the link instead. */
-      open: (kind) => openDrawer(kind === 'favorites' ? 'favorites' : 'cart'),
+      open: (kind) => {
+        if (kind !== 'favorites') return openDrawer('cart');
+        location.href = localPath('/ulubione');
+        return true;
+      },
       close: () => closeDrawer(),
     }),
     consent: Object.freeze({

@@ -459,3 +459,11 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Filtrowanie powtarzających się adresów i niedostępnych stron prawnych. Dokumenty dostępne w jednym miejscu. Nowy układ domyślnych kolumn w dziewięciu motywach, bez migracji zapisanych grup.
 - [x] 144 testy Vitest, 4 testy runtime, TypeScript (aplikacja i testy) i template:check. Lokalny renderer z testowym API, 23 adresy na każdy motyw, kontrola szerokości stopki strony głównej od 320 do 1920 px. Sprawdzenie renderowania nie zastępuje testu zawartości każdej podstrony.
 - [ ] Sprawdzenie publikacji niestandardowych kolumn w Studio na sklepie sprzedawcy.
+
+### Ulubione na koncie i koszyk — 13 motywów
+
+- [x] Osobna strona Ulubionych, powrót z logowania, zapamiętanie klikniętego serca, dobrowolny import listy z urządzenia.
+- [x] Pełny koszyk gościa i klienta, zmiana ilości, kody i podsumowanie. AutoMoto i Volto domyślnie kierują do koszyka. Pozostałe motywy zachowują panel. Studio steruje tylko koszykiem.
+- [x] Chromium z testowym API w 13 motywach. Przekierowanie gościa, zdjęcia i szerokość obu stron od 320 do 1920 px, 52 pełne zrzuty. W District także logowanie z serca, ponowne wczytanie, usunięcie, import i zmiana liczby sztuk w koszyku gościa.
+- [x] TypeScript aplikacji i testów, 144 testy silnika, 4 testy runtime, kontrola kontraktu.
+- [ ] Uruchomić scenariusz e2e AutoMoto z uruchomionym backendem i sprawdzić publikację ustawień w Studio.

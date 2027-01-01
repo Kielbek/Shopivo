@@ -185,14 +185,14 @@ public class TemplatePackages {
 
     /**
      * Cart and favourites in a side panel (mini-cart) are the storefront engine's own feature: every header gets the
-     * „Koszyk i ulubione” setting (default: the panel), as the engine adds it (template-package.ts, adaptHeaderDrawers).
+     * „Widok koszyka” setting (default: the panel), as the engine adds it (template-package.ts, adaptHeaderDrawers).
      */
     static List<Setting> withDrawers(JsonMapper json, List<Setting> settings) {
         if (settings.stream().anyMatch(x -> x.id().equals("cart_drawer"))) return settings;
         List<Setting> out = new ArrayList<>(settings);
-        out.add(new Setting("cart_drawer", "select", "Koszyk i ulubione", json.getNodeFactory().stringNode("drawer"),
-                "Panel otwiera się po kliknięciu koszyka lub ulubionych w nagłówku i po dodaniu produktu do koszyka.",
-                null, null, List.of(Map.of("value", "drawer", "label", "Panel wysuwany z boku"), Map.of("value", "page", "label", "Osobna strona"))));
+        out.add(new Setting("cart_drawer", "select", "Widok koszyka", json.getNodeFactory().stringNode("drawer"),
+                "Wybierz, jak otwierać koszyk. Ulubione zawsze mają osobną stronę.",
+                null, null, List.of(Map.of("value", "drawer", "label", "Panel koszyka"), Map.of("value", "page", "label", "Osobna strona"))));
         return out;
     }
 
