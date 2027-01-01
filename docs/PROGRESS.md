@@ -107,6 +107,9 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 - Teksty neutralne płciowo (bez „-aś”); temat „Znowu dostępne: {produkt}” zamiast niegramatycznego „… jest znowu dostępny” dla nazw żeńskich.
 - Testy: `MailTextTest` (te same klucze i placeholdery we wszystkich językach), nowy `NewsletterIT` po angielsku; ModularityTests, AccountsIT, NewsletterIT, RetentionEmailsIT, ReviewsIT, StockAlertsIT, DigitalFilesIT, CartRecoveryIT, GiftCardsIT, LoyaltyIT, StorefrontProtectionIT — zielone. Podgląd w Mailpit: potwierdzenie i powitanie po angielsku.
 - Bez zmian: e-maile do sprzedawcy (po polsku), kampanie (treść pisze sprzedawca), karta podarunkowa wydana ręcznie z panelu (po polsku).
+
+### Kampanie: cena produktu w walucie produktu (2027-01-01)
+- Karty produktów w e-mailu kampanii miały zawsze dopisane „zł”; teraz kwota jest w walucie produktu (np. 12,50 € w sklepie w euro). CampaignsIT i CampaignTextTest zielone.
 ## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
 
 - Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.
