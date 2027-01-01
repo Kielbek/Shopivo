@@ -104,6 +104,7 @@
 </fieldset>
 </div>
 <div class="account-fields" data-return-second>
+<ul class="return-summary" data-return-summary aria-label="Wybrane produkty"></ul>
 {% render 'customer-photos' %}
 <label class="grid gap-2 text-sm"><span data-reason-optional>Powód zwrotu (opcjonalnie)</span><span data-reason-required>Opis wady (minimum 10 znaków)</span><textarea name="reason" maxlength="2000" rows="3" class="{{ field }}"></textarea></label>
 {% unless o.payment_method == 'ONLINE' %}

@@ -2201,6 +2201,7 @@
         }
       }
     } catch (error) {
+      if (button.hasAttribute('data-reward-copy')) window.getSelection()?.selectAllChildren(box.querySelector('code'));
       result.textContent = button.hasAttribute('data-reward-copy') ? tr('Zaznacz i skopiuj kod ręcznie.') : error.message;
     } finally { busy(button, false); }
   });
@@ -2226,35 +2227,67 @@
     } finally { bitmap.close(); }
   }
 
-  document.addEventListener('change', event => {
-    const input = event.target;
-    if (!input.matches?.('[data-customer-photos]')) return;
+  const attachments = new WeakMap();
+  function renderAttachments(input, files) {
     const preview = input.form.querySelector('[data-photo-preview]');
+    const transfer = new DataTransfer();
+    for (const file of files) transfer.items.add(file);
+    input.files = transfer.files;
+    attachments.set(input, files);
     preview.replaceChildren();
-    const error = input.form.querySelector('[data-shop-error]');
-    error.textContent = '';
-    if (input.files.length > 2) {
-      input.value = '';
-      error.textContent = tr('Wybierz maksymalnie dwa zdjęcia.');
-      return;
-    }
-    for (const file of input.files) {
+    for (const file of files) {
       const img = document.createElement('img');
       img.alt = file.name;
       img.onload = img.onerror = () => URL.revokeObjectURL(img.src);
       img.src = URL.createObjectURL(file);
-      preview.append(img);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', tr('Usuń zdjęcie') + ': ' + file.name);
+      remove.append(img);
+      remove.onclick = () => {
+        renderAttachments(input, files.filter(item => item !== file));
+        input.form.querySelector('[data-shop-error]').textContent = '';
+        input.focus();
+      };
+      preview.append(remove);
     }
-    if (input.files.length) {
-      const clear = document.createElement('button');
-      clear.type = 'button';
-      clear.textContent = tr('Usuń zdjęcia');
-      clear.onclick = () => { input.value = ''; preview.replaceChildren(); };
-      preview.append(clear);
-    }
+  }
+  document.addEventListener('reset', event => {
+    const input = event.target.querySelector?.('[data-customer-photos]');
+    if (!input) return;
+    attachments.delete(input);
+    input.form.querySelector('[data-photo-preview]').replaceChildren();
+  });
+  document.addEventListener('change', event => {
+    const input = event.target;
+    if (!input.matches?.('[data-customer-photos]')) return;
+    const previous = attachments.get(input) || [];
+    const files = [...previous, ...input.files];
+    const error = input.form.querySelector('[data-shop-error]');
+    error.textContent = files.length > 2 ? tr('Wybierz maksymalnie dwa zdjęcia.') :
+      files.some(file => !['image/jpeg','image/webp','image/png'].includes(file.type) || file.size > 10485760)
+        ? tr('Wybierz JPG, PNG lub WebP do 10 MB.') : '';
+    renderAttachments(input, error.textContent ? previous : files);
   });
 
   function returnStep(form, second) {
+    const summary = form.querySelector('[data-return-summary]');
+    if (summary) {
+      summary.replaceChildren();
+      if (second) {
+        for (const input of form.querySelectorAll('[data-return-item]')) {
+          if (!(Number(input.value) > 0)) continue;
+          const line = input.closest('.sp-return-line');
+          const item = document.createElement('li');
+          const thumb = line.querySelector('.sp-ord-thumb');
+          if (thumb) item.append(thumb.cloneNode(true));
+          const quantity = document.createElement('strong');
+          quantity.textContent = '× ' + input.value;
+          item.append(line.querySelector('.sp-return-name').cloneNode(true), quantity);
+          summary.append(item);
+        }
+      }
+    }
     form.querySelector('[data-return-first]').hidden = second;
     form.querySelector('[data-return-second]').hidden = !second;
     form.querySelector('[data-return-next]').hidden = second;
@@ -2282,6 +2315,7 @@
   });
 
   const dialogSnapshot = form => JSON.stringify([...form.elements].map(el =>
+    el.type === 'file' ? [...el.files].map(file => [file.name, file.size, file.lastModified]) :
     el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value));
   let changedForm = null;
   let originalValues = '';
@@ -2572,7 +2606,8 @@
     };
     dialog.onclose = () => {
       if (changedForm === form) changedForm = null;
-      form?.querySelector('[data-photo-preview]')?.replaceChildren();
+      const photos = form?.querySelector('[data-customer-photos]');
+      if (photos) renderAttachments(photos, []);
       form?.querySelectorAll('[data-shop-password-reveal][aria-pressed="true"]').forEach(button => button.click());
       form?.reset();
     };

@@ -1596,6 +1596,7 @@ describe('platform account orders', () => {
     expect(complaint).not.toContain('Oceń produkty');
     expect(complaint).not.toContain('name="refundAccount"');
     expect(complaint).toContain('id="account-return" aria-labelledby="return-title"');
+    expect(complaint).toContain('data-return-summary');
     expect(complaint).toContain('name="kind" value="COMPLAINT" checked');
     expect(complaint).not.toContain('name="kind" value="WITHDRAWAL"');
     const reviews = [1, 2].map((id) => ({ product_id: String(id), order_number: 1042, name: 'Produkt ' + id, image: id === 1 ? lineImage(img, 'Produkt 1') : null }));

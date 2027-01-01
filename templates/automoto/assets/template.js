@@ -465,33 +465,6 @@ document.addEventListener('click', async event => {
   }
 });
 
-// Keep the code selectable when clipboard permissions are unavailable.
-function setupRewardCodes(root) {
-  if (!navigator.clipboard?.writeText) return;
-  for (const code of root.querySelectorAll('.shop-loyalty__codes li:not(.is-used) [data-shop-loyalty-code]')) {
-    if (code.parentElement.querySelector('.am-copy')) continue;
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.className = 'am-copy';
-    copy.textContent = 'Kopiuj kod';
-    copy.setAttribute('aria-live', 'polite');
-    let timer;
-    copy.addEventListener('click', async () => {
-      clearTimeout(timer);
-      try {
-        await navigator.clipboard.writeText(code.textContent.trim());
-        copy.textContent = 'Skopiowano';
-      } catch {
-        window.getSelection()?.selectAllChildren(code);
-        copy.textContent = 'Skopiuj zaznaczony kod';
-      }
-      timer = setTimeout(() => { copy.textContent = 'Kopiuj kod'; }, 3000);
-    });
-    code.parentElement.append(copy);
-  }
-}
-setupRewardCodes(document);
-document.addEventListener('shop:section-load', event => setupRewardCodes(event.target));
 
 // Keep the selected card at the same offset when a history entry is rebuilt.
 document.addEventListener('click', event => {

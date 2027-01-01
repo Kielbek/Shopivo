@@ -1801,3 +1801,15 @@ dialog[data-studio-lightbox] button:is(:hover,:focus-visible){border-color:curre
 .basket-name .basket-save{position:absolute;right:0;top:-10px;display:grid;place-items:center;width:44px;height:44px;color:inherit;background:transparent;border:none;cursor:pointer}
 .basket-save[aria-pressed=true] svg{fill:currentColor;color:var(--c-primary)}
 .basket-save:disabled{opacity:.55;cursor:progress}
+
+.shop-platform .return-summary{margin:0;padding:0;list-style:none;border-block:1px solid var(--sp-line)}
+.return-summary:empty{display:none}
+.return-summary li{display:flex;align-items:center;gap:12px;padding:12px 0}
+.return-summary li+li{border-top:1px solid var(--sp-line)}
+.return-summary .sp-return-name{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.return-summary li>strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.account-step[data-return-stage]::after{content:"";display:block;margin-top:12px;height:3px;background:var(--sp-accent);box-shadow:none;transform-origin:left;transform:scaleX(.5)}
+form:has([data-return-first][hidden]) .account-step[data-return-stage]::after{transform:scaleX(1)}
+@media(prefers-reduced-motion:no-preference){.account-step[data-return-stage]::after{transition:transform .18s ease-out}}
+.customer-gallery[data-photo-preview] button{position:relative;padding:0;border:0;background:none}
+.customer-gallery[data-photo-preview] button::after{content:"×";position:absolute;top:-5px;right:-5px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#191919;color:white;font:18px/1 system-ui}

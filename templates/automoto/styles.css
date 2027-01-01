@@ -371,7 +371,6 @@ html{scroll-padding-top:95px}body{min-width:0}img{max-width:100%}a,button,input,
 .shop-loyalty .shop-points-qr .sp-acc-link{color:inherit;font-weight:650;min-height:44px}
 .shop-loyalty .shop-points-qr span{opacity:.82}
 .shop-loyalty .shop-loyalty__rules,.shop-loyalty .shop-loyalty__muted{opacity:1;color:var(--c-muted);line-height:1.6}
-.shop-loyalty .am-copy{font-weight:650;min-height:44px;color:var(--c-primary);text-decoration:underline;text-underline-offset:4px}
 .shop-loyalty .shop-loyalty__codes li{align-items:center}
 @container(max-width:620px){
  .shop-loyalty .shop-points-card{grid-template-columns:minmax(0,1fr);gap:18px}
