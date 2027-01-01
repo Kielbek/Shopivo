@@ -201,10 +201,14 @@ public class SubscriptionService {
                 rs -> {
                     values.put(rs.getString(1), rs.getLong(2));
                 }, tenantId, period);
+        // AI credits are counted per request (ai_usage), not through the periodic meter
+        values.put("ai.credits", jdbc.queryForObject("select coalesce(sum(credits), 0) from ai_usage where tenant_id = ? and created_at >= ?",
+                Long.class, tenantId, java.sql.Timestamp.from(period.atStartOfDay(BILLING_ZONE).toInstant())));
         List<UsageView> result = new ArrayList<>();
         for (EntitlementKey key : EntitlementKey.values()) {
             if (key.usageMetric() == null) continue;
             long limit = state.value(key.key()).map(Entitlements::parse).orElse(0L);
+            if (key == EntitlementKey.AI_MONTHLY_CREDITS && limit == 0) continue; // not in the plan: nothing to measure
             result.add(new UsageView(key.usageMetric(), key.label(), values.getOrDefault(key.usageMetric(), 0L), limit,
                     key.kind() == EntitlementKey.Kind.FAIR_USE));
         }

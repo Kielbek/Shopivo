@@ -19,11 +19,14 @@ class ProductAiController {
         this.descriptions = descriptions;
     }
 
-    /** Whether the platform has the AI assistant turned on (the panel hides the button otherwise). */
+    /** Whether the platform has the AI assistant turned on (the panel hides the button otherwise) and the store's credits. */
     @GetMapping("/api/v1/tenants/{tenantId}/ai/status")
     @PreAuthorize("@tenantAccess.can('PRODUCTS_READ')")
-    Map<String, Boolean> status(@PathVariable UUID tenantId) {
-        return Map.of("descriptions", descriptions.enabled());
+    Map<String, Object> status(@PathVariable UUID tenantId) {
+        if (!descriptions.enabled()) return Map.of("descriptions", false);
+        var c = descriptions.credits(tenantId);
+        return Map.of("descriptions", true, "credits", Map.of("limit", c.limit(), "used", c.used(), "remaining", c.remaining(),
+                "resetsAt", c.resetsAt()));
     }
 
     @PostMapping("/api/v1/tenants/{tenantId}/products/description-draft")

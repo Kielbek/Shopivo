@@ -384,3 +384,31 @@ export function maintenanceNotice(everyMs = 60_000): Signal<MaintenanceNotice | 
     map((n) => (last = n)),
   ), { initialValue: null });
 }
+
+/** Who runs the platform: shown on the contact page and in the legal documents. Missing values are null. */
+export interface OperatorData {
+  name: string | null; address: string | null; taxId: string | null; registry: string | null; email: string | null;
+  hostingProvider: string | null; mailProvider: string | null;
+}
+
+/** `source` PANEL after a save here, CONFIG while the server configuration (shopivo.operator.*) is used. */
+export interface OperatorState { operator: OperatorData; source: 'PANEL' | 'CONFIG'; savedAt: string | null; config: OperatorData; }
+
+@Injectable({ providedIn: 'root' })
+export class AdminOperatorApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = '/api/v1/admin/operator';
+
+  state(): Observable<OperatorState> {
+    return this.http.get<OperatorState>(this.url);
+  }
+
+  save(data: OperatorData): Observable<OperatorState> {
+    return this.http.put<OperatorState>(this.url, data);
+  }
+
+  /** Back to the server configuration values. */
+  reset(): Observable<OperatorState> {
+    return this.http.delete<OperatorState>(this.url);
+  }
+}

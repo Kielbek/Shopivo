@@ -8,14 +8,21 @@ import com.anthropic.models.beta.messages.BetaMessage;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.MessageCreateParams;
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import pl.shopivo.shared.error.ApiException;
 import pl.shopivo.shared.error.BusinessRuleException;
@@ -26,6 +33,10 @@ import pl.shopivo.shared.tenancy.TenantContext;
  * Drafts of product descriptions written by Claude from the facts the merchant gives. Off unless the platform sets
  * {@code ANTHROPIC_API_KEY}. Only product data is sent (no customer or account data); the draft goes back to the
  * editor and is saved only when the merchant saves the product.
+ *
+ * <p>Each draft uses one of the plan's monthly AI credits ({@link AiCreditPolicy}); every request, including refused
+ * ones, is written to {@code ai_usage} with its token counts so the platform sees what AI costs per store. Two drafts
+ * started at the same moment can both pass the check — the overshoot is at most a few credits (rate limit 30/h).
  */
 @Service
 public class ProductDescriptions {
@@ -42,6 +53,16 @@ public class ProductDescriptions {
 
     public record Draft(String description) {
     }
+
+    /** Credits of the current month; {@code limit} {@code -1} means no limit. {@code resetsAt} — first day of next month. */
+    public record Credits(long limit, long used, Instant resetsAt) {
+        public long remaining() {
+            return limit < 0 ? -1 : Math.max(0, limit - used);
+        }
+    }
+
+    static final String FEATURE = "product_description";
+    static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
 
     static final String SYSTEM = """
             Jesteś copywriterem polskiego sklepu internetowego. Piszesz opisy produktów po polsku: konkretne, rzeczowe, \
@@ -60,14 +81,29 @@ public class ProductDescriptions {
     private final String baseUrl;
     private final String model;
     private final RateLimiter rateLimiter;
+    private final List<AiCreditPolicy> credits;
+    private final JdbcTemplate jdbc;
     private volatile AnthropicClient client;
 
     ProductDescriptions(@Value("${shopivo.ai.anthropic-api-key:}") String apiKey, @Value("${shopivo.ai.base-url:}") String baseUrl,
-            @Value("${shopivo.ai.model:claude-opus-5-5}") String model, RateLimiter rateLimiter) {
+            @Value("${shopivo.ai.model:claude-opus-5-5}") String model, RateLimiter rateLimiter, List<AiCreditPolicy> credits,
+            JdbcTemplate jdbc) {
         this.apiKey = apiKey == null ? "" : apiKey.strip();
         this.baseUrl = baseUrl == null ? "" : baseUrl.strip();
         this.model = model;
         this.rateLimiter = rateLimiter;
+        this.credits = credits;
+        this.jdbc = jdbc;
+    }
+
+    /** The store's AI credits this month (Polish calendar month). */
+    public Credits credits(UUID tenantId) {
+        long limit = credits.stream().mapToLong(p -> p.monthlyCredits(tenantId))
+                .reduce(-1, (a, b) -> a < 0 ? b : b < 0 ? a : Math.min(a, b));
+        LocalDate month = LocalDate.now(ZONE).withDayOfMonth(1);
+        Long used = jdbc.queryForObject("select coalesce(sum(credits), 0) from ai_usage where tenant_id = ? and created_at >= ?",
+                Long.class, tenantId, Timestamp.from(month.atStartOfDay(ZONE).toInstant()));
+        return new Credits(limit, used == null ? 0 : used, month.plusMonths(1).atStartOfDay(ZONE).toInstant());
     }
 
     public boolean enabled() {
@@ -82,7 +118,18 @@ public class ProductDescriptions {
         if (name.isEmpty()) throw new BusinessRuleException("NAME_REQUIRED", "Podaj nazwę produktu.");
         List<String> facts = brief.facts() == null ? List.of()
                 : brief.facts().stream().filter(Objects::nonNull).map(f -> clean(f, 300)).filter(f -> !f.isEmpty()).limit(40).toList();
-        rateLimiter.consume("ai-description:" + TenantContext.requireTenantId(), 30, Duration.ofHours(1));
+        UUID tenantId = TenantContext.requireTenantId();
+        Credits c = credits(tenantId);
+        if (c.limit() == 0) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "FEATURE_NOT_IN_PLAN",
+                    "Opisy z AI nie są dostępne w Twoim planie.", Map.of("entitlement", "ai.monthly_credits"));
+        }
+        if (c.limit() > 0 && c.used() >= c.limit()) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "ENTITLEMENT_LIMIT",
+                    "Wykorzystano limit opisów z AI na ten miesiąc (" + c.limit() + "). Limit odnowi się 1. dnia kolejnego miesiąca.",
+                    Map.of("entitlement", "ai.monthly_credits", "limit", c.limit()));
+        }
+        rateLimiter.consume("ai-description:" + tenantId, 30, Duration.ofHours(1));
 
         MessageCreateParams params = MessageCreateParams.builder()
                 .model(model)
@@ -101,15 +148,25 @@ public class ProductDescriptions {
             log.warn("AI description request failed: {}", e.getClass().getSimpleName());
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_UNAVAILABLE", "Nie udało się teraz przygotować opisu. Spróbuj za chwilę.");
         }
-        if (response.stopReason().map(r -> r.equals(BetaStopReason.REFUSAL)).orElse(false)) {
+        boolean refused = response.stopReason().map(r -> r.equals(BetaStopReason.REFUSAL)).orElse(false);
+        String text = refused ? "" : response.content().stream().flatMap(b -> b.text().stream()).map(t -> t.text())
+                .collect(Collectors.joining("\n\n")).strip();
+        record(tenantId, response, text.isEmpty() ? 0 : 1);
+        if (refused) {
             throw new BusinessRuleException("AI_REFUSED", "Nie można przygotować opisu dla tego produktu. Napisz go samodzielnie.");
         }
-        String text = response.content().stream().flatMap(b -> b.text().stream()).map(t -> t.text())
-                .collect(Collectors.joining("\n\n")).strip();
         if (text.isEmpty()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_UNAVAILABLE", "Nie udało się teraz przygotować opisu. Spróbuj za chwilę.");
         }
         return new Draft(text);
+    }
+
+    /** Tokens are billed by the API even for a refusal; the merchant's credit is used only for a delivered draft. */
+    private void record(UUID tenantId, BetaMessage response, int credit) {
+        var usage = response.usage();
+        long input = usage.inputTokens() + usage.cacheCreationInputTokens().orElse(0L) + usage.cacheReadInputTokens().orElse(0L);
+        jdbc.update("insert into ai_usage (tenant_id, feature, model, input_tokens, output_tokens, credits) values (?, ?, ?, ?, ?, ?)",
+                tenantId, FEATURE, response.model().asString(), input, usage.outputTokens(), credit);
     }
 
     static String prompt(String name, Brief brief, List<String> facts) {

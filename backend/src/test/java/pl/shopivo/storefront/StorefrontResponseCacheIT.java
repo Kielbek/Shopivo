@@ -41,7 +41,8 @@ class StorefrontResponseCacheIT extends IntegrationTest {
             "subscription_invoices", "tenant_counters", "tenant_invitations", "tenant_usage",
             // single-use codes (checked in the cart, never cached), staff-only moderation, merchant support, and markdown
             // bookkeeping (the price itself changes in product_variants, which is watched)
-            "discount_unique_codes", "store_moderation_events", "support_tickets", "support_ticket_messages", "variant_markdowns");
+            "discount_unique_codes", "store_moderation_events", "support_tickets", "support_ticket_messages", "variant_markdowns",
+            "ai_usage");
 
     @Autowired
     private JdbcTemplate jdbc;

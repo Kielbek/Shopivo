@@ -432,9 +432,12 @@ export interface Coupon {
 }
 export interface UsageRow {
   tenantId: string; storeName: string; planCode: string; status: SubscriptionStatus; revenueMonthlyNetMinor: number;
-  usage: Record<string, number>; limits: Record<string, number>; estimatedCostMinor: number; marginMinor: number; fairUseExceeded: string[];
+  usage: Record<string, number>; limits: Record<string, number>; estimatedCostMinor: number; aiCostMinor: number; marginMinor: number; fairUseExceeded: string[];
 }
-export interface CostModel { baseMonthlyMinor: number; perMillionStorefrontRequestsMinor: number; perOrderMinor: number; perGbStorageMinor: number; }
+export interface CostModel {
+  baseMonthlyMinor: number; perMillionStorefrontRequestsMinor: number; perOrderMinor: number; perGbStorageMinor: number;
+  aiPerMillionInputTokensMinor: number; aiPerMillionOutputTokensMinor: number;
+}
 export interface UsageReport { period: string; rows: UsageRow[]; costModel: CostModel; currency: string; }
 
 export const SUBSCRIPTION_EVENT_LABELS: Record<string, string> = {

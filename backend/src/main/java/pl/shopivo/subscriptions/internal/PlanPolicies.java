@@ -2,6 +2,7 @@ package pl.shopivo.subscriptions.internal;
 
 import java.util.UUID;
 import org.springframework.stereotype.Component;
+import pl.shopivo.catalog.AiCreditPolicy;
 import pl.shopivo.catalog.ProductLimitPolicy;
 import pl.shopivo.media.MediaQuotaPolicy;
 import pl.shopivo.stores.StorefrontAvailabilityPolicy;
@@ -13,7 +14,7 @@ import pl.shopivo.tenants.TenantWriteAccessPolicy;
 /** Enforces the subscription in other modules through their extension points. */
 @Component
 class PlanPolicies implements TeamSizePolicy, TenantWriteAccessPolicy, StorefrontAvailabilityPolicy, ProductLimitPolicy,
-        MediaQuotaPolicy {
+        MediaQuotaPolicy, AiCreditPolicy {
 
     private final Entitlements entitlements;
 
@@ -39,6 +40,11 @@ class PlanPolicies implements TeamSizePolicy, TenantWriteAccessPolicy, Storefron
                     "Brak miejsca na pliki w Twoim planie (" + limitMb + " MB). Usuń nieużywane zdjęcia lub zmień plan.",
                     java.util.Map.of("entitlement", EntitlementKey.STORAGE_MAX_MB.key(), "limit", limitMb));
         }
+    }
+
+    @Override
+    public long monthlyCredits(UUID tenantId) {
+        return entitlements.limit(tenantId, EntitlementKey.AI_MONTHLY_CREDITS);
     }
 
     @Override

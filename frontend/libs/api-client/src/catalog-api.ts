@@ -65,6 +65,10 @@ export interface ProductRecommendationSettings {
   related: { id: string; name: string; status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED' }[];
 }
 
+/** `limit` -1 = no limit, 0 = not in the plan. One draft uses one credit; credits reset on the 1st of the month. */
+export interface AiCredits { limit: number; used: number; remaining: number; resetsAt: string; }
+export interface AiStatus { descriptions: boolean; credits?: AiCredits; }
+
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
   private readonly http = inject(HttpClient);
@@ -186,9 +190,9 @@ export class CatalogApi {
     return this.http.post<Category>(`${this.base(tenantId)}/categories`, input);
   }
 
-  /** Whether the platform has the AI description assistant on (false without an API key). */
-  aiStatus(t: string): Observable<{ descriptions: boolean }> {
-    return this.http.get<{ descriptions: boolean }>(`${this.base(t)}/ai/status`);
+  /** Whether the platform has the AI description assistant on (false without an API key) and the store's monthly credits. */
+  aiStatus(t: string): Observable<AiStatus> {
+    return this.http.get<AiStatus>(`${this.base(t)}/ai/status`);
   }
 
   /** A Markdown draft of the description; nothing is saved until the product is. */

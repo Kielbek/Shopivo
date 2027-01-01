@@ -10,6 +10,7 @@ const EDITABLE = [
   { label: 'Operatorzy płatności', description: 'Operator płatności za subskrypcje Sklepoo', link: '/operatorzy-platnosci' },
   { label: 'Logowanie przez Google', description: 'Logowanie i zakładanie konta w panelu sprzedawcy', link: '/logowanie-google' },
   { label: 'Plany i limity', description: 'Ceny, funkcje i limity planów', link: '/plany' },
+  { label: 'Dane operatora', description: 'Firma prowadząca Sklepoo, widoczna w dokumentach prawnych', link: '/dane-operatora' },
   { label: 'Tryb serwisowy', description: 'Komunikat i wstrzymanie platformy', link: '/tryb-serwisowy' },
   { label: 'Dziennik zdarzeń', description: 'Jak długo przechowywać wpisy', link: '/dziennik' },
 ];

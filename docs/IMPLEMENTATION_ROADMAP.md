@@ -103,7 +103,7 @@ Infrastruktura
 - [x] Polecanie produktów: gotowe listy, „Często kupowane razem”, podobne, podpowiedzi w koszyku, „Dla Ciebie”,
       „Ostatnio oglądane”, ręczny wybór i wykluczanie, sprzedaż z poleceń oraz wyświetlenia, kliknięcia i CTR
 - [x] Statystyki: ruch i konwersja (własne liczenie bez cookies), sprzedaż, produkty, klienci, marketing, realizacja
-- [~] AI: opisy produktów (Claude, limit 30/h na sklep; nie sprawdzone na prawdziwym API) · [ ] limity/koszty per dzierżawa,
+- [~] AI: opisy produktów (Claude, limit 30/h na sklep; nie sprawdzone na prawdziwym API) · [x] limity (kredyty z planu) i koszty per sklep,
       tłumaczenia, asystent
 
 ## Faza 8 — utwardzanie i produkcja
@@ -119,5 +119,5 @@ Infrastruktura
 - [x] RODO: eksport i usunięcie konta sprzedawcy, kopia i usunięcie danych klienta sklepu
 - [x] Retencja: czyszczenie m.in. niepotwierdzonych kont, sesji i statystyk ruchu (25 mies.) · [x] okres retencji dziennika audytu (ustawiany w panelu admina, domyślnie bez limitu)
 - [~] Zgłoszenia: skrzynka wiadomości platformy (m.in. wnioski RODO) · [x] tryb serwisowy (blokada zapisów 503 z Retry-After, komunikat w panelach i sklepach)
-- [~] Ustawienia platformy w panelu admina: plany, operator płatności, Stripe, logowanie Google · [ ] pozostałe
+- [~] Ustawienia platformy w panelu admina: plany, operator płatności, Stripe, logowanie Google, dane operatora · [ ] pozostałe (reszta to zmienne środowiskowe, widoczne tylko do odczytu)
 - [~] Przegląd bezpieczeństwa (wewnętrzny: RLS wszystkich tabel sklepu z testem, zdjęcia klientów, SQL, logi, konto klienta) · [ ] pentest zewnętrzny

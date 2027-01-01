@@ -96,4 +96,36 @@ class ContactIT extends IntegrationTest {
         assertThat(json.get("taxId").isNull()).isTrue();
         assertThat(json.get("hostingProvider").isNull()).isTrue();
     }
+
+    /** The admin edits the operator data in the panel; the public pages follow, and a reset goes back to configuration. */
+    @Test
+    void adminEditsOperatorDataAndCanGoBackToConfiguration() throws Exception {
+        var admin = login("admin@shopivo.test", "Platforma!Testowa-2026");
+        try {
+            var state = admin.get("/api/v1/admin/operator").json();
+            assertThat(state.get("source").asString()).isEqualTo("CONFIG");
+            assertThat(state.get("operator").get("name").asString()).isEqualTo("Sklepo Test sp. z o.o.");
+
+            var owner = registeredUser(uniqueEmail("operator-owner"));
+            assertThat(owner.put("/api/v1/admin/operator", Map.of("name", "X")).status()).isEqualTo(403);
+            assertThat(admin.put("/api/v1/admin/operator", Map.of("name", "Firma", "email", "bez-malpy")).code()).isEqualTo("INVALID_EMAIL");
+            assertThat(admin.put("/api/v1/admin/operator", Map.of("name", "Firma", "taxId", "abc")).code()).isEqualTo("INVALID_TAX_ID");
+
+            var saved = admin.put("/api/v1/admin/operator", Map.of("name", " Nowa Firma sp. z o.o. ", "address", "ul. Testowa 1, 00-001 Warszawa",
+                    "taxId", "PL 123-456-78-90", "email", "kontakt@shopivo.test"));
+            assertThat(saved.status()).as(saved.body()).isEqualTo(200);
+            assertThat(saved.json().get("source").asString()).isEqualTo("PANEL");
+
+            var pub = jsonMapper.readTree(mvc.perform(get("/api/v1/legal/operator")).andReturn().getResponse().getContentAsString());
+            assertThat(pub.get("name").asString()).isEqualTo("Nowa Firma sp. z o.o.");
+            assertThat(pub.get("taxId").asString()).isEqualTo("PL 123-456-78-90");
+            assertThat(pub.get("registry").isNull()).isTrue(); // cleared fields are not filled in from configuration
+        } finally {
+            var reset = admin.delete("/api/v1/admin/operator");
+            assertThat(reset.status()).isEqualTo(200);
+            assertThat(reset.json().get("source").asString()).isEqualTo("CONFIG");
+        }
+        var pub = jsonMapper.readTree(mvc.perform(get("/api/v1/legal/operator")).andReturn().getResponse().getContentAsString());
+        assertThat(pub.get("email").asString()).isEqualTo("prawne@shopivo.test");
+    }
 }

@@ -51,6 +51,8 @@ public record BillingProperties(
             @DefaultValue("300") long baseMonthlyMinor,
             @DefaultValue("200") long perMillionStorefrontRequestsMinor,
             @DefaultValue("2") long perOrderMinor,
-            @DefaultValue("10") long perGbStorageMinor) {
+            @DefaultValue("10") long perGbStorageMinor,
+            @DefaultValue("1600") long aiPerMillionInputTokensMinor,
+            @DefaultValue("8000") long aiPerMillionOutputTokensMinor) {
     }
 }

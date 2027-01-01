@@ -62,7 +62,7 @@ public class BillingAdministration {
 
     public record UsageRow(UUID tenantId, String storeName, String planCode, SubscriptionStatus status,
             long revenueMonthlyNetMinor, Map<String, Long> usage, Map<String, Long> limits, long estimatedCostMinor,
-            long marginMinor, List<String> fairUseExceeded) {
+            long aiCostMinor, long marginMinor, List<String> fairUseExceeded) {
     }
 
     public record UsageReport(LocalDate period, List<UsageRow> rows, BillingProperties.CostModel costModel, String currency) {
@@ -235,6 +235,16 @@ public class BillingAdministration {
         jdbc.query("select tenant_id, metric, value from tenant_usage where period = ?", rs -> {
             usage.computeIfAbsent(rs.getObject(1, UUID.class), k -> new HashMap<>()).put(rs.getString(2), rs.getLong(3));
         }, period);
+        // AI is counted per request (exact, not through the Redis meter): credits against the plan, tokens for the cost
+        java.time.ZoneId zone = java.time.ZoneId.of("Europe/Warsaw");
+        jdbc.query("select tenant_id, sum(credits), sum(input_tokens), sum(output_tokens) from ai_usage"
+                + " where created_at >= ? and created_at < ? group by tenant_id", rs -> {
+            var m = usage.computeIfAbsent(rs.getObject(1, UUID.class), k -> new HashMap<>());
+            m.put("ai.credits", rs.getLong(2));
+            m.put("ai.input_tokens", rs.getLong(3));
+            m.put("ai.output_tokens", rs.getLong(4));
+        }, java.sql.Timestamp.from(period.atStartOfDay(zone).toInstant()),
+                java.sql.Timestamp.from(period.plusMonths(1).atStartOfDay(zone).toInstant()));
         BillingProperties.CostModel cost = properties.costModel();
         List<UsageRow> rows = jdbc.query(SUBSCRIPTION_SELECT + " order by t.name", (rs, i) -> {
             SubscriptionRow sub = row(rs);
@@ -253,12 +263,14 @@ public class BillingAdministration {
             long requests = u.getOrDefault("storefront.requests", 0L);
             long orders = u.getOrDefault("orders", 0L);
             long storageGb = u.getOrDefault("storage.mb", 0L) / 1024;
-            long estimated = cost.baseMonthlyMinor() + Math.round(requests / 1_000_000.0 * cost.perMillionStorefrontRequestsMinor())
+            long ai = Math.round(u.getOrDefault("ai.input_tokens", 0L) / 1_000_000.0 * cost.aiPerMillionInputTokensMinor()
+                    + u.getOrDefault("ai.output_tokens", 0L) / 1_000_000.0 * cost.aiPerMillionOutputTokensMinor());
+            long estimated = ai + cost.baseMonthlyMinor() + Math.round(requests / 1_000_000.0 * cost.perMillionStorefrontRequestsMinor())
                     + orders * cost.perOrderMinor() + storageGb * cost.perGbStorageMinor();
             boolean paying = sub.status() == SubscriptionStatus.ACTIVE || sub.status() == SubscriptionStatus.PAST_DUE;
             long revenue = paying ? sub.monthlyNetMinor() : 0;
             return new UsageRow(sub.tenantId(), sub.storeName(), sub.planCode(), sub.status(), revenue, u, limits,
-                    estimated, revenue - estimated, exceeded);
+                    estimated, ai, revenue - estimated, exceeded);
         });
         // Context-sensitive cache loads above run inside this (system) transaction — fine, the context matches.
         return new UsageReport(period, rows, cost, properties.currency());

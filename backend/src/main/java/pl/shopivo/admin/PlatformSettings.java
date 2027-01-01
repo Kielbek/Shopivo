@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * "Ustawienia" for platform staff: how this installation is configured (addresses, mail, operator data, subscription
+ * "Ustawienia" for platform staff: how this installation is configured (addresses, mail, subscription
  * lifecycle, security, services). Read-only — these come from environment variables and change with a deploy, so
  * each row names its variable. Secrets (keys, tokens, passwords) are reported only as set or not set, never their value.
  */
@@ -50,15 +50,6 @@ class PlatformSettings {
                         text("Odbiorca formularza kontaktowego", "shopivo.contact.recipient", "SHOPIVO_CONTACT_EMAIL",
                                 "Bez adresu wiadomości są tylko w zakładce Wiadomości."),
                         text("Serwer SMTP", "spring.mail.host", "SPRING_MAIL_HOST", null))),
-                new Section("operator", "Dane operatora",
-                        "Dane firmy prowadzącej Sklepoo, pokazywane na stronie kontaktowej i w dokumentach prawnych.", List.of(
-                        text("Nazwa", "shopivo.operator.name", "SHOPIVO_OPERATOR_NAME", null),
-                        text("Adres", "shopivo.operator.address", "SHOPIVO_OPERATOR_ADDRESS", null),
-                        text("NIP", "shopivo.operator.tax-id", "SHOPIVO_OPERATOR_TAX_ID", null),
-                        text("Rejestr", "shopivo.operator.registry", "SHOPIVO_OPERATOR_REGISTRY", null),
-                        text("E-mail", "shopivo.operator.email", "SHOPIVO_OPERATOR_EMAIL", null),
-                        text("Dostawca hostingu", "shopivo.operator.hosting-provider", "SHOPIVO_OPERATOR_HOSTING_PROVIDER", null),
-                        text("Dostawca poczty", "shopivo.operator.mail-provider", "SHOPIVO_OPERATOR_MAIL_PROVIDER", null))),
                 new Section("billing", "Subskrypcje", "Okres próbny, płatności i to, co dzieje się z nieopłaconym sklepem.", List.of(
                         text("Plan w okresie próbnym", "shopivo.billing.trial-plan-code", "SHOPIVO_TRIAL_PLAN", null, "BUSINESS"),
                         duration("Przypomnienie o końcu okresu próbnego", "shopivo.billing.trial-ending-notice", "3d", null, "przed końcem"),

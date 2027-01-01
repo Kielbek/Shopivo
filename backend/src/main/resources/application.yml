@@ -223,6 +223,10 @@ shopivo:
       per-million-storefront-requests-minor: ${SHOPIVO_COST_PER_MILLION_REQUESTS_MINOR:200}
       per-order-minor: ${SHOPIVO_COST_PER_ORDER_MINOR:2}
       per-gb-storage-minor: ${SHOPIVO_COST_PER_GB_MINOR:10}
+      # AI (Anthropic API) per million tokens, in grosze. Defaults ≈ list price of the default model at ~4 zł/USD;
+      # set them to the model you use and your exchange rate.
+      ai-per-million-input-tokens-minor: ${SHOPIVO_COST_AI_INPUT_PER_MTOK_MINOR:1600}
+      ai-per-million-output-tokens-minor: ${SHOPIVO_COST_AI_OUTPUT_PER_MTOK_MINOR:8000}
   shipping:
     # Simulated carrier for local development and tests only (refused in production profiles).
     fake-carrier:

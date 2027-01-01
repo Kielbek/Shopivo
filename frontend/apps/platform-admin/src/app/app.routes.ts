@@ -30,6 +30,7 @@ export const routes: Routes = [
       { path: 'blog', title: 'Blog · Sklepoo Admin', loadComponent: () => import('./pages/blog.page').then((m) => m.BlogPage) },
       { path: 'blog/:id', title: 'Artykuł · Sklepoo Admin', loadComponent: () => import('./pages/blog.page').then((m) => m.ArticlePage) },
       { path: 'wiadomosci', title: 'Wiadomości · Sklepoo Admin', loadComponent: () => import('./pages/messages.page').then((m) => m.MessagesPage) },
+      { path: 'dane-operatora', title: 'Dane operatora · Sklepoo Admin', loadComponent: () => import('./pages/operator.page').then((m) => m.OperatorPage) },
       { path: 'tryb-serwisowy', title: 'Tryb serwisowy · Sklepoo Admin', loadComponent: () => import('./pages/maintenance.page').then((m) => m.MaintenancePage) },
       { path: 'zgloszenia', title: 'Zgłoszenia · Sklepoo Admin', loadComponent: () => import('./pages/support.page').then((m) => m.SupportPage) },
       { path: 'zgloszenia/:id', title: 'Zgłoszenie · Sklepoo Admin', loadComponent: () => import('./pages/support-ticket.page').then((m) => m.SupportTicketPage) },
