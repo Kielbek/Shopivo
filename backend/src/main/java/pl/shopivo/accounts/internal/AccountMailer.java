@@ -10,6 +10,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import pl.shopivo.accounts.CustomerAccounts.AccountMail;
 import pl.shopivo.email.EmailSender;
 import pl.shopivo.email.EmailTemplates;
+import pl.shopivo.shared.mail.MailText;
 import pl.shopivo.shared.tenancy.TenantContext;
 import pl.shopivo.stores.StoreView;
 import pl.shopivo.stores.Stores;
@@ -39,34 +40,33 @@ class AccountMailer {
     void on(AccountMail mail) {
         StoreView store = TenantContext.callInTenant(mail.tenantId(), stores::current);
         String base = urlTemplate.replace("{host}", store.primaryHostname());
-        Map<String, Object> vars = new HashMap<>();
+        MailText t = MailText.of(mail.language());
+        Map<String, Object> vars = t.into(new HashMap<>());
         vars.put("storeName", store.name());
         vars.putAll(branding.of(store));
+        String name = store.name();
         switch (mail.kind()) {
             case VERIFY -> {
-                vars.put("subject", "Potwierdź konto w sklepie " + store.name());
-                vars.put("heading", "Potwierdź adres e-mail");
-                vars.put("lines", List.of("Cześć " + mail.firstName() + ", dziękujemy za założenie konta w sklepie " + store.name() + ".",
-                        "Kliknij przycisk i wpisz hasło podane przy rejestracji. Link jest ważny 48 godzin.",
-                        "Jeśli to nie Ty zakładałeś(-aś) konto, zignoruj tę wiadomość — bez Twojego potwierdzenia konto nie zostanie aktywowane."));
-                vars.put("actionUrl", base + "/konto/potwierdz#t=" + mail.token());
-                vars.put("actionLabel", "Potwierdź konto");
+                vars.put("subject", t.t("account.verify.subject", "store", name));
+                vars.put("heading", t.t("account.verify.heading"));
+                vars.put("lines", List.of(t.t("account.verify.hello", "name", mail.firstName(), "store", name),
+                        t.t("account.verify.how"), t.t("account.verify.notYou")));
+                vars.put("actionUrl", base + t.path("/konto/potwierdz") + "#t=" + mail.token());
+                vars.put("actionLabel", t.t("account.verify.action"));
             }
             case ALREADY_REGISTERED -> {
-                vars.put("subject", "Masz już konto w sklepie " + store.name());
-                vars.put("heading", "Masz już konto");
-                vars.put("lines", List.of("Ktoś (być może Ty) próbował założyć konto na ten adres e-mail, ale konto już istnieje.",
-                        "Zaloguj się lub ustaw nowe hasło, jeśli go nie pamiętasz. Jeśli to nie Ty — zignoruj tę wiadomość."));
-                vars.put("actionUrl", base + "/konto/logowanie");
-                vars.put("actionLabel", "Zaloguj się");
+                vars.put("subject", t.t("account.exists.subject", "store", name));
+                vars.put("heading", t.t("account.exists.heading"));
+                vars.put("lines", List.of(t.t("account.exists.line1"), t.t("account.exists.line2")));
+                vars.put("actionUrl", base + t.path("/konto/logowanie"));
+                vars.put("actionLabel", t.t("account.exists.action"));
             }
             case RESET -> {
-                vars.put("subject", "Nowe hasło do konta w sklepie " + store.name());
-                vars.put("heading", "Ustaw nowe hasło");
-                vars.put("lines", List.of("Otrzymaliśmy prośbę o zmianę hasła. Link jest ważny 1 godzinę i można go użyć raz.",
-                        "Jeśli to nie Ty prosiłeś(-aś) o zmianę, zignoruj tę wiadomość — hasło pozostanie bez zmian."));
-                vars.put("actionUrl", base + "/konto/nowe-haslo#t=" + mail.token());
-                vars.put("actionLabel", "Ustaw nowe hasło");
+                vars.put("subject", t.t("account.reset.subject", "store", name));
+                vars.put("heading", t.t("account.reset.heading"));
+                vars.put("lines", List.of(t.t("account.reset.line1"), t.t("account.reset.line2")));
+                vars.put("actionUrl", base + t.path("/konto/nowe-haslo") + "#t=" + mail.token());
+                vars.put("actionLabel", t.t("account.reset.action"));
             }
         }
         sender.send(templates.render("order-notice", mail.email(), vars));

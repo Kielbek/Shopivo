@@ -88,8 +88,8 @@
               <a th:if="${storeUrl != null}" th:href="${storeUrl}" th:text="${storeHost}" style="color:#4A5263;text-decoration:none;">sklep.pl</a><span th:if="${storeUrl != null and storeEmail != null}" style="color:#C3C8D1;">&nbsp;&nbsp;·&nbsp;&nbsp;</span><a th:if="${storeEmail != null}" th:href="${'mailto:' + storeEmail}" th:text="${storeEmail}" style="color:#4A5263;text-decoration:none;">kontakt@sklep.pl</a>
             </p>
             <p style="margin:0;"><span th:text="${t?.get('footer.storeBefore') ?: 'Wiadomość od sklepu'}">Wiadomość od sklepu</span> <span th:text="${brand}">Sklep</span><span th:text="${t?.get('footer.storeAfter') ?: ', wysłana za pośrednictwem platformy Sklepoo.'}">, wysłana za pośrednictwem platformy Sklepoo.</span></p>
-            <p th:if="${unsubscribeUrl != null}" style="margin:10px 0 0 0;">Otrzymujesz tę wiadomość, bo zgodziłeś(-aś) się na informacje handlowe od tego sklepu.
-              <a th:href="${unsubscribeUrl}" style="color:#4A5263;text-decoration:underline;">Wypisz się</a></p>
+            <p th:if="${unsubscribeUrl != null}" style="margin:10px 0 0 0;"><span th:text="${t?.get('footer.unsubscribeWhy') ?: 'Ten adres jest zapisany na informacje handlowe od tego sklepu.'}">Ten adres jest zapisany na informacje handlowe od tego sklepu.</span>
+              <a th:href="${unsubscribeUrl}" style="color:#4A5263;text-decoration:underline;" th:text="${t?.get('footer.unsubscribe') ?: 'Wypisz się'}">Wypisz się</a></p>
           </div>
         </th:block>
       </td></tr>

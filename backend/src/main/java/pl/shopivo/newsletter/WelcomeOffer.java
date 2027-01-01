@@ -9,8 +9,8 @@ import java.util.Optional;
  */
 public interface WelcomeOffer {
 
-    /** {@code code} as the customer types it, {@code label} e.g. "10% rabatu na pierwsze zakupy", valid until {@code endsAt}. */
-    record Offer(String code, String label, Instant endsAt) {
+    /** {@code code} as the customer types it, {@code percent} off the first purchase, valid until {@code endsAt}. */
+    record Offer(String code, int percent, Instant endsAt) {
     }
 
     /** The offer for a newly confirmed address, or empty (switched off, or the address already bought or had one). */

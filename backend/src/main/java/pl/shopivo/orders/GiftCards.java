@@ -7,7 +7,6 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +27,7 @@ import pl.shopivo.shared.crypto.Tokens;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.error.ConflictException;
 import pl.shopivo.shared.error.NotFoundException;
+import pl.shopivo.shared.mail.MailText;
 import pl.shopivo.shared.persistence.UuidV7;
 import pl.shopivo.shared.tenancy.TenantContext;
 import pl.shopivo.stores.StoreView;
@@ -52,7 +52,6 @@ public class GiftCards {
     private static final Pattern CODE = Pattern.compile("[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{16}");
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
     private static final String AAD = "gift-card";
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("pl-PL"));
     private static final SecureRandom RANDOM = new SecureRandom();
 
     public enum Status { ACTIVE, USED, EXPIRED, DISABLED }
@@ -371,30 +370,35 @@ public class GiftCards {
         return new Issued(get(id), format(code));
     }
 
+    private String orderLanguage(UUID orderId) {
+        return jdbc.query("select language from orders where id = ? and tenant_id = ?", (rs, i) -> rs.getString(1), orderId,
+                TenantContext.requireTenantId()).stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
     /** E-mails the code (the store's own e-mail template, replies go to the store). */
     void send(UUID id, String code, String to) {
         StoreView store = stores.current();
         GiftCardView c = get(id);
-        String amount = OrderPlacement.money(c.balanceMinor(), c.currency());
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("subject", "Karta podarunkowa do sklepu " + store.name() + " — " + amount);
-        vars.put("preheader", "Kod karty o wartości " + amount + " do wykorzystania w sklepie " + store.name());
-        vars.put("heading", c.recipientName() == null ? "Twoja karta podarunkowa" : c.recipientName() + ", to karta podarunkowa dla Ciebie");
+        // A card bought in the store is written in the buyer's language; one issued from the panel in the store's
+        MailText t = MailText.of(c.orderId() == null ? null : orderLanguage(c.orderId()));
+        String amount = t.money(c.balanceMinor(), c.currency());
+        Map<String, Object> vars = t.into(new HashMap<>());
+        vars.put("subject", t.t("giftcard.subject", "store", store.name(), "amount", amount));
+        vars.put("preheader", t.t("giftcard.preheader", "amount", amount, "store", store.name()));
+        vars.put("heading", c.recipientName() == null ? t.t("giftcard.heading") : t.t("giftcard.headingNamed", "name", c.recipientName()));
         List<String> lines = new ArrayList<>();
-        lines.add("Możesz wydać ją na dowolne zakupy w sklepie " + store.name() + ". Jeśli zamówienie będzie tańsze, reszta zostanie na karcie.");
-        if ("ORDER".equals(c.source())) {
-            lines.add("To karta kupiona w zamówieniu nr " + c.orderNumber() + ". Możesz przekazać kod osobie, którą chcesz obdarować.");
-        }
+        lines.add(t.t("giftcard.line", "store", store.name()));
+        if ("ORDER".equals(c.source())) lines.add(t.t("giftcard.order", "no", c.orderNumber()));
         if (c.message() != null) lines.add("„" + c.message() + "”");
         vars.put("lines", lines);
-        vars.put("offerLabel", "Karta podarunkowa · " + amount);
+        vars.put("offerLabel", t.t("giftcard.label", "amount", amount));
         vars.put("offerCode", format(code.replace("-", "")));
-        vars.put("offerNote", "Wpisz kod w kasie, w polu na kod rabatowy lub kartę podarunkową."
-                + (c.expiresAt() == null ? "" : " Ważna do " + DAY.format(c.expiresAt().atZone(ZoneId.of(store.timezone()))) + "."));
+        vars.put("offerNote", t.t("giftcard.note")
+                + (c.expiresAt() == null ? "" : " " + t.t("giftcard.until", "date", t.day(c.expiresAt(), ZoneId.of(store.timezone())))));
         String base = urlTemplate.replace("{host}", store.primaryHostname());
         vars.putAll(branding.of(store));
-        vars.put("actionUrl", base + "/");
-        vars.put("actionLabel", "Przejdź do sklepu");
+        vars.put("actionUrl", base + t.path("/"));
+        vars.put("actionLabel", t.t("shop.visit"));
         var message = templates.render("order-notice", to, vars);
         if (store.contactEmail() != null) message = message.withReplyTo(store.contactEmail());
         sender.send(message);

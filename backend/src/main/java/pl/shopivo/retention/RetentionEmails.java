@@ -6,7 +6,6 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +28,7 @@ import pl.shopivo.newsletter.MarketingConsents;
 import pl.shopivo.newsletter.WelcomeOffer;
 import pl.shopivo.orders.DiscountCodes;
 import pl.shopivo.shared.error.BusinessRuleException;
+import pl.shopivo.shared.mail.MailText;
 import pl.shopivo.shared.persistence.UuidV7;
 import pl.shopivo.shared.plan.PlanFeature;
 import pl.shopivo.shared.plan.PlanFeatures;
@@ -52,7 +52,6 @@ import pl.shopivo.stores.Stores;
 public class RetentionEmails implements WelcomeOffer {
 
     private static final Logger log = LoggerFactory.getLogger(RetentionEmails.class);
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("pl-PL"));
     /** The reminder goes out when the code has this long left. */
     static final Duration REMIND_BEFORE = Duration.ofDays(3);
     /** "We miss you" goes to customers whose last order is between N and N + this many days ago. */
@@ -187,16 +186,19 @@ public class RetentionEmails implements WelcomeOffer {
         DiscountCodes.IssuedCode code = codes.issuePersonal("WELCOME", "WITAJ", e, c.welcomePercent(),
                 Instant.now().plus(Duration.ofDays(c.welcomeValidDays())));
         record(tenant, "WELCOME", e, code.id(), false);
-        return Optional.of(new Offer(code.code(), c.welcomePercent() + "% rabatu na pierwsze zakupy", code.endsAt()));
+        return Optional.of(new Offer(code.code(), c.welcomePercent(), code.endsAt()));
     }
 
-    private record Reminder(UUID tenantId, String email, UUID codeId, String code, Instant endsAt, int percent, Instant issuedAt) {
+    private record Reminder(UUID tenantId, String email, UUID codeId, String code, Instant endsAt, int percent, Instant issuedAt,
+            String language) {
     }
 
     /** Reminders for unused welcome codes that expire in under 3 days, across stores (system context). */
     public int remindDue(int batch) {
         List<Reminder> due = TenantContext.callAsSystem(() -> jdbc.query("""
-                select r.tenant_id, r.email, d.id, d.code, d.ends_at, d.value, r.sent_at from retention_emails r
+                select r.tenant_id, r.email, d.id, d.code, d.ends_at, d.value, r.sent_at,
+                    (select ns.language from newsletter_subscribers ns where ns.tenant_id = r.tenant_id and ns.email = lower(r.email))
+                from retention_emails r
                 join retention_settings s on s.tenant_id = r.tenant_id and s.welcome_enabled and s.welcome_reminder
                 join discount_codes d on d.id = r.discount_code_id
                 where r.kind = 'WELCOME' and not r.skipped and d.active and d.used_count = 0
@@ -205,7 +207,7 @@ public class RetentionEmails implements WelcomeOffer {
                                   and x.discount_code_id = d.id)
                 order by d.ends_at limit ?
                 """, (rs, i) -> new Reminder(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getString(4),
-                rs.getTimestamp(5).toInstant(), rs.getInt(6), rs.getTimestamp(7).toInstant()), (int) REMIND_BEFORE.toDays(), batch));
+                rs.getTimestamp(5).toInstant(), rs.getInt(6), rs.getTimestamp(7).toInstant(), rs.getString(8)), (int) REMIND_BEFORE.toDays(), batch));
         int sent = 0;
         for (Reminder r : due) {
             try {
@@ -228,14 +230,16 @@ public class RetentionEmails implements WelcomeOffer {
             return false;
         }
         StoreView store = stores.current();
-        String day = DAY.format(r.endsAt().atZone(ZoneId.of(store.timezone())));
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("subject", "Twój kod rabatowy w sklepie " + store.name() + " wygasa " + day);
-        vars.put("preheader", r.percent() + "% rabatu na pierwsze zakupy — kod " + r.code());
-        vars.put("heading", "Twój kod wkrótce wygaśnie");
-        vars.put("lines", List.of("Przypominamy o kodzie na pierwsze zakupy w sklepie " + store.name() + ", który dostałeś(-aś) po zapisie na newsletter."));
-        offer(vars, r.percent() + "% rabatu na pierwsze zakupy", r.code(), day);
-        sender.send(marketing(store, r.email(), vars, "/produkty", "Przejdź do sklepu"));
+        MailText t = MailText.of(r.language());
+        String day = t.day(r.endsAt(), ZoneId.of(store.timezone()));
+        String label = t.t("offer.first", "percent", r.percent());
+        Map<String, Object> vars = t.into(new HashMap<>());
+        vars.put("subject", t.t("retention.reminder.subject", "store", store.name(), "date", day));
+        vars.put("preheader", t.t("offer.preheader", "offer", label, "code", r.code()));
+        vars.put("heading", t.t("retention.reminder.heading"));
+        vars.put("lines", List.of(t.t("retention.reminder.line", "store", store.name())));
+        offer(t, vars, label, r.code(), day);
+        sender.send(marketing(t, store, r.email(), vars, "/produkty", t.t("shop.visit")));
         record(r.tenantId(), "WELCOME_REMINDER", r.email(), r.codeId(), false);
         auditLog.record(AuditEntry.tenant("marketing.welcome_reminder.sent", r.tenantId(), "discount_code", r.codeId()));
         return true;
@@ -258,7 +262,7 @@ public class RetentionEmails implements WelcomeOffer {
         return sent;
     }
 
-    private record Lapsed(String email, Instant lastOrderAt, String firstName, boolean consent, Instant consentAt) {
+    private record Lapsed(String email, Instant lastOrderAt, String firstName, boolean consent, Instant consentAt, String language) {
     }
 
     private int winBack(UUID tenant, int batch) {
@@ -268,15 +272,17 @@ public class RetentionEmails implements WelcomeOffer {
         List<Lapsed> lapsed = jdbc.query("""
                 with last as (select lower(email) as k, max(created_at) as last_at from orders
                               where tenant_id = ? and status <> 'CANCELED' group by 1)
-                select l.k, l.last_at, cu.first_name, coalesce(cu.accepts_marketing, false), cu.marketing_consent_at from last l
+                select l.k, l.last_at, cu.first_name, coalesce(cu.accepts_marketing, false), cu.marketing_consent_at,
+                    (select o.language from orders o where o.tenant_id = ? and lower(o.email) = l.k order by o.created_at desc limit 1)
+                from last l
                 left join customers cu on cu.tenant_id = ? and lower(cu.email) = l.k
                 where l.last_at < now() - make_interval(days => ?) and l.last_at > now() - make_interval(days => ?)
                   and not exists (select 1 from retention_emails r where r.tenant_id = ? and r.kind = 'WINBACK' and r.email = l.k
                                   and r.sent_at > l.last_at)
                 order by l.last_at limit ?
                 """, (rs, i) -> new Lapsed(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getString(3), rs.getBoolean(4),
-                rs.getTimestamp(5) == null ? null : rs.getTimestamp(5).toInstant()),
-                tenant, tenant, c.winbackDays(), c.winbackDays() + WINBACK_WINDOW_DAYS, tenant, batch);
+                rs.getTimestamp(5) == null ? null : rs.getTimestamp(5).toInstant(), rs.getString(6)),
+                tenant, tenant, tenant, c.winbackDays(), c.winbackDays() + WINBACK_WINDOW_DAYS, tenant, batch);
         int sent = 0;
         StoreView store = lapsed.isEmpty() ? null : stores.current();
         for (Lapsed l : lapsed) {
@@ -286,18 +292,21 @@ public class RetentionEmails implements WelcomeOffer {
             }
             DiscountCodes.IssuedCode code = c.winbackPercent() == 0 ? null : codes.issuePersonal("WINBACK", "WRACAJ", l.email(), c.winbackPercent(),
                     Instant.now().plus(Duration.ofDays(c.winbackValidDays())));
-            Map<String, Object> vars = new HashMap<>();
-            vars.put("subject", "Dawno Cię nie było w sklepie " + store.name());
-            vars.put("heading", l.firstName() == null || l.firstName().isBlank() ? "Dawno Cię nie było" : l.firstName().strip() + ", dawno Cię nie było");
+            MailText t = MailText.of(l.language());
+            Map<String, Object> vars = t.into(new HashMap<>());
+            vars.put("subject", t.t("retention.winback.subject", "store", store.name()));
+            vars.put("heading", l.firstName() == null || l.firstName().isBlank() ? t.t("retention.winback.heading")
+                    : t.t("retention.winback.headingNamed", "name", l.firstName().strip()));
             List<String> lines = new ArrayList<>();
-            lines.add("Minęło trochę czasu od Twoich ostatnich zakupów w sklepie " + store.name() + ". Zajrzyj, co się zmieniło.");
+            lines.add(t.t("retention.winback.line", "store", store.name()));
             vars.put("lines", lines);
             if (code != null) {
-                String day = DAY.format(code.endsAt().atZone(ZoneId.of(store.timezone())));
-                vars.put("preheader", c.winbackPercent() + "% rabatu na kolejne zakupy — kod " + code.code());
-                offer(vars, c.winbackPercent() + "% rabatu na kolejne zakupy", code.code(), day);
+                String day = t.day(code.endsAt(), ZoneId.of(store.timezone()));
+                String label = t.t("offer.next", "percent", c.winbackPercent());
+                vars.put("preheader", t.t("offer.preheader", "offer", label, "code", code.code()));
+                offer(t, vars, label, code.code(), day);
             }
-            sender.send(marketing(store, l.email(), vars, "", "Zobacz sklep"));
+            sender.send(marketing(t, store, l.email(), vars, "", t.t("retention.winback.action")));
             record(tenant, "WINBACK", l.email(), code == null ? null : code.id(), false);
             sent++;
         }
@@ -307,20 +316,20 @@ public class RetentionEmails implements WelcomeOffer {
 
     // ------------------------------------------------------------------------------------------------ e-mails
 
-    private static void offer(Map<String, Object> vars, String label, String code, String day) {
+    private static void offer(MailText t, Map<String, Object> vars, String label, String code, String day) {
         vars.put("offerLabel", label);
         vars.put("offerCode", code);
-        vars.put("offerNote", "Wpisz kod w koszyku. Działa raz, tylko z tym adresem e-mail, do " + day + ".");
+        vars.put("offerNote", t.t("offer.note", "date", day));
     }
 
     /** A marketing e-mail of the store: reply to the store, an unsubscribe link and the one-click unsubscribe headers. */
-    private EmailMessage marketing(StoreView store, String to, Map<String, Object> vars, String path, String actionLabel) {
+    private EmailMessage marketing(MailText t, StoreView store, String to, Map<String, Object> vars, String path, String actionLabel) {
         String base = urlTemplate.replace("{host}", store.primaryHostname());
         String unsubscribeToken = consents.unsubscribeToken(to);
         vars.putAll(branding.of(store));
-        vars.put("actionUrl", base + (path.isEmpty() ? "/" : path));
+        vars.put("actionUrl", base + t.path(path.isEmpty() ? "/" : path));
         vars.put("actionLabel", actionLabel);
-        vars.put("unsubscribeUrl", base + "/newsletter?wypisz=1#t=" + unsubscribeToken);
+        vars.put("unsubscribeUrl", base + t.path("/newsletter") + "?wypisz=1#t=" + unsubscribeToken);
         EmailMessage message = templates.render("order-notice", to, vars);
         if (store.contactEmail() != null) message = message.withReplyTo(store.contactEmail());
         String oneClick = base + "/api/v1/storefront/newsletter/unsubscribe-one-click?t=" + URLEncoder.encode(unsubscribeToken, StandardCharsets.UTF_8);

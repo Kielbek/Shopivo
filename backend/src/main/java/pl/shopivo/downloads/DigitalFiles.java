@@ -39,6 +39,7 @@ import pl.shopivo.media.MediaQuotaPolicy;
 import pl.shopivo.media.ObjectStorage;
 import pl.shopivo.media.StorageUsage;
 import pl.shopivo.orders.Orders;
+import pl.shopivo.shared.mail.MailText;
 import pl.shopivo.shared.crypto.Tokens;
 import pl.shopivo.shared.error.ApiException;
 import pl.shopivo.shared.error.BusinessRuleException;
@@ -298,25 +299,27 @@ public class DigitalFiles implements StorageUsage, ProductRemoval {
         orders.recordEvent(orderId, "DOWNLOADS", (manual ? "Wysłano nowy link do pobrania plików" : "Wysłano link do pobrania plików")
                 + " (ważny do " + until + ")", false, actor);
         auditLog.record(AuditEntry.tenant(manual ? "order.downloads.resent" : "order.downloads.sent", tenant, "order", orderId));
-        return email(stores.current(), email, ((Number) order.get("number")).longValue(), token, until, files);
+        return email(stores.current(), email, ((Number) order.get("number")).longValue(), token, expires, files,
+                MailText.of(orders.language(orderId)));
     }
 
-    EmailMessage email(StoreView store, String to, long number, String token, String until, List<Map<String, Object>> files) {
+    EmailMessage email(StoreView store, String to, long number, String token, Instant expires, List<Map<String, Object>> files,
+            MailText t) {
         String base = urlTemplate.replace("{host}", store.primaryHostname());
+        String until = t.day(expires, ZONE);
         List<Map<String, String>> links = new ArrayList<>();
         for (Map<String, Object> f : files) {
-            links.add(Map.of("name", (String) f.get("file_name"), "size", size(((Number) f.get("size_bytes")).longValue()),
+            links.add(Map.of("name", (String) f.get("file_name"), "size", size(((Number) f.get("size_bytes")).longValue(), t.locale()),
                     "url", base + "/pobierz/" + token + "/" + f.get("id")));
         }
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("subject", "Pliki z zamówienia nr " + number + " są gotowe do pobrania");
+        Map<String, Object> vars = t.into(new HashMap<>());
+        vars.put("subject", t.t("downloads.subject", "no", number));
         vars.putAll(branding.of(store));
-        vars.put("preheader", "Dziękujemy za zakupy w sklepie " + store.name() + ". Twoje pliki czekają.");
-        vars.put("heading", "Twoje pliki są gotowe");
-        vars.put("lines", List.of("Dziękujemy za zamówienie nr " + number + ". Płatność dotarła, więc możesz pobrać zakupione pliki."));
+        vars.put("preheader", t.t("downloads.preheader", "store", store.name()));
+        vars.put("heading", t.t("downloads.heading"));
+        vars.put("lines", List.of(t.t("downloads.line", "no", number)));
         vars.put("files", links);
-        vars.put("footnote", "Linki działają do " + until + " i pozwalają pobrać każdy plik " + DOWNLOAD_LIMIT
-                + " razy. Zapisz pliki na swoim urządzeniu. Jeśli coś nie działa, odpowiedz na tę wiadomość.");
+        vars.put("footnote", t.t("downloads.note", "date", until, "limit", DOWNLOAD_LIMIT));
         EmailMessage message = templates.render("downloads", to, vars);
         return store.contactEmail() != null ? message.withReplyTo(store.contactEmail()) : message;
     }
@@ -422,10 +425,14 @@ public class DigitalFiles implements StorageUsage, ProductRemoval {
     }
 
     static String size(long bytes) {
+        return size(bytes, Locale.forLanguageTag("pl-PL"));
+    }
+
+    static String size(long bytes, Locale locale) {
         if (bytes < 1024) return bytes + " B";
-        if (bytes < 1024 * 1024) return String.format(Locale.forLanguageTag("pl-PL"), "%.0f KB", bytes / 1024.0);
-        if (bytes < 1024L * 1024 * 1024) return String.format(Locale.forLanguageTag("pl-PL"), "%.1f MB", bytes / 1024.0 / 1024);
-        return String.format(Locale.forLanguageTag("pl-PL"), "%.2f GB", bytes / 1024.0 / 1024 / 1024);
+        if (bytes < 1024 * 1024) return String.format(locale, "%.0f KB", bytes / 1024.0);
+        if (bytes < 1024L * 1024 * 1024) return String.format(locale, "%.1f MB", bytes / 1024.0 / 1024);
+        return String.format(locale, "%.2f GB", bytes / 1024.0 / 1024 / 1024);
     }
 
     private void deleteQuietly(String key) {

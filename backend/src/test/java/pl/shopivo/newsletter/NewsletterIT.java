@@ -24,8 +24,13 @@ class NewsletterIT extends IntegrationTest {
     }
 
     private int sf(String host, String path, Object body, boolean header) throws Exception {
+        return sf(host, path, body, header, null);
+    }
+
+    private int sf(String host, String path, Object body, boolean header, String language) throws Exception {
         var b = post("/api/v1/storefront" + path).header("Host", host).contentType(MediaType.APPLICATION_JSON).content(jsonMapper.writeValueAsString(body));
         if (header) b.header("X-Requested-With", "shopivo");
+        if (language != null) b.header("X-Shop-Language", language);
         MockHttpServletResponse r = mvc.perform(b.with(req -> {
             req.setRemoteAddr("198.51.100." + (int) (Math.random() * 250 + 1));
             return req;
@@ -37,6 +42,35 @@ class NewsletterIT extends IntegrationTest {
         Matcher m = LINK_TOKEN.matcher(emails.awaitEmail(to, subject).htmlBody());
         assertThat(m.find()).isTrue();
         return m.group(1);
+    }
+
+    @Test
+    void customerWhoSignsUpInEnglishGetsTheEmailsInEnglish() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("nl-en"));
+        String slug = uniqueSlug("nl-en");
+        String host = slug + ".shopivo.test";
+        String t = createStore(owner, "Fala Studio", slug);
+        Map<String, Object> v = new HashMap<>(Map.of("optionValues", Map.of(), "sku", "E-1", "priceMinor", 1000, "trackInventory", false,
+                "allowBackorder", false, "initialStock", 0));
+        owner.post(base(t) + "/products", Map.of("name", "Produkt", "status", "ACTIVE", "variants", List.of(v), "version", 0));
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1000, "active", true, "version", 0));
+        owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0, "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+        assertThat(owner.post(base(t) + "/languages", Map.of("language", "en")).status()).isEqualTo(200);
+        assertThat(owner.put(base(t) + "/languages/en/published", Map.of("published", true)).status()).isEqualTo(200);
+
+        String email = uniqueEmail("buyer-en");
+        assertThat(sf(host, "/newsletter", Map.of("email", email), true, "en")).isEqualTo(202);
+        var confirm = emails.awaitEmail(email, "Confirm your subscription");
+        assertThat(confirm.subject()).isEqualTo("Confirm your subscription to the Fala Studio newsletter");
+        assertThat(confirm.htmlBody()).contains("lang=\"en\"", "/en/newsletter#t=", "Confirm subscription", "sent via the Sklepoo platform")
+                .doesNotContain("Potwierdź", "Wiadomość od sklepu");
+        Matcher m = LINK_TOKEN.matcher(confirm.htmlBody());
+        assertThat(m.find()).isTrue();
+        // The welcome goes out after the link is opened: still English, from the language saved with the sign-up
+        assertThat(sf(host, "/newsletter/confirm", Map.of("token", m.group(1)), true)).isEqualTo(204);
+        var welcome = emails.awaitEmail(email, "You are subscribed");
+        assertThat(welcome.htmlBody()).contains("Thank you for subscribing!", "/en/newsletter?wypisz=1#t=").doesNotContain("Dziękujemy");
     }
 
     @Test

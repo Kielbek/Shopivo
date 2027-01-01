@@ -27,7 +27,7 @@ public class PaymentReminders {
     }
 
     record Due(UUID tenant, UUID id) {}
-    record Recipient(String email,long number,String store) {}
+    record Recipient(String email,long number,String store,String language) {}
     static final String ELIGIBLE = """
         o.status='NEW' and o.payment_method='BANK_TRANSFER' and o.payment_status='UNPAID'
         and o.source='STOREFRONT' and o.reminder_state is null and f.tenant_id=o.tenant_id and f.reminder_hours>0
@@ -50,16 +50,16 @@ public class PaymentReminders {
         var result=tx.execute(s->db.query("""
             update orders o set reminder_state='SENDING' from store_settings f, stores st
             where o.id=? and o.tenant_id=? and st.tenant_id=o.tenant_id and
-            """+ELIGIBLE+" returning o.email,o.number,st.name",
-            (rs,i)->new Recipient(rs.getString(1),rs.getLong(2),rs.getString(3)),d.id(),d.tenant()));
+            """+ELIGIBLE+" returning o.email,o.number,st.name,o.language",
+            (rs,i)->new Recipient(rs.getString(1),rs.getLong(2),rs.getString(3),rs.getString(4)),d.id(),d.tenant()));
         if (result.isEmpty()) return;
         var r=result.getFirst();
         var message=new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(r.email());
-        message.setSubject("Przypomnienie o przelewie za zamówienie #"+r.number());
-        message.setText(r.store()+" — czekamy na przelew za zamówienie #"+r.number()
-            +". Dane do przelewu znajdziesz w potwierdzeniu zamówienia. Jeśli przelew już wysłano, pomiń tę wiadomość.");
+        var t=pl.shopivo.shared.mail.MailText.of(r.language());
+        message.setSubject(t.t("reminder.subject","no",r.number()));
+        message.setText(t.t("reminder.text","store",r.store(),"no",r.number()));
         boolean sent;
         try { mail.send(message); sent=true; }
         catch (org.springframework.mail.MailException e) { sent=false; }

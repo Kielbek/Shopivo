@@ -67,7 +67,7 @@ public class DigitalDelivery {
     }
 
     record Job(UUID tenant, UUID order, UUID line) {}
-    record FileMail(String key,String email,long number,String name) {}
+    record FileMail(String key,String email,long number,String name,String language) {}
 
     @Scheduled(cron="0 * * * * *")
     @SchedulerLock(name="orders.deliver.pdf",lockAtMostFor="PT12M")
@@ -84,8 +84,8 @@ public class DigitalDelivery {
         var claimed=tx.execute(s->db.query("""
             update order_items i set delivery_status='SENDING' from orders o
             where i.id=? and i.tenant_id=? and i.delivery_status='WAITING' and i.order_id=o.id and i.tenant_id=o.tenant_id
-            and o.status<>'CANCELED' and o.payment_status='PAID' returning i.delivery_key,o.email,o.number,i.name
-            """,(rs,i)->new FileMail(rs.getString(1),rs.getString(2),rs.getLong(3),rs.getString(4)),job.line(),job.tenant()));
+            and o.status<>'CANCELED' and o.payment_status='PAID' returning i.delivery_key,o.email,o.number,i.name,o.language
+            """,(rs,i)->new FileMail(rs.getString(1),rs.getString(2),rs.getLong(3),rs.getString(4),rs.getString(5)),job.line(),job.tenant()));
         if(claimed.isEmpty())return;
         var file=claimed.getFirst();
         boolean sent;
@@ -95,9 +95,10 @@ public class DigitalDelivery {
             var helper=new MimeMessageHelper(message,true,"UTF-8");
             helper.setFrom(from);
             helper.setTo(file.email());
-            helper.setSubject("Plik do zamówienia #"+file.number());
-            helper.setText("Dziękujemy za zakup. W załączniku znajdziesz produkt: "+file.name());
-            helper.addAttachment("produkt-"+file.number()+".pdf",new ByteArrayResource(bytes),"application/pdf");
+            var t=pl.shopivo.shared.mail.MailText.of(file.language());
+            helper.setSubject(t.t("pdf.subject","no",file.number()));
+            helper.setText(t.t("pdf.text","name",file.name()));
+            helper.addAttachment(t.t("pdf.file","no",file.number()),new ByteArrayResource(bytes),"application/pdf");
             mail.send(message);
             sent=true;
         } catch(jakarta.mail.MessagingException | RuntimeException e) { sent=false; }

@@ -13,7 +13,7 @@
       </td>
       <td style="padding:16px 0;border-bottom:1px solid #E4E6EB;text-align:right;white-space:nowrap;vertical-align:middle;">
         <a th:href="${file.url}" target="_blank"
-           style="display:inline-block;padding:9px 18px;border-radius:9px;border:1px solid #111318;background:#111318;color:#FFFFFF;font-weight:600;font-size:14px;text-decoration:none;">Pobierz</a>
+           style="display:inline-block;padding:9px 18px;border-radius:9px;border:1px solid #111318;background:#111318;color:#FFFFFF;font-weight:600;font-size:14px;text-decoration:none;" th:text="${t?.get('downloads.button') ?: 'Pobierz'}">Pobierz</a>
       </td>
     </tr>
   </table>

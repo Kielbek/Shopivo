@@ -39,7 +39,7 @@ public class Newsletter {
     }
 
     /** Sent after commit by the mailer: CONFIRM carries the link token, WELCOME the unsubscribe token. */
-    public record NewsletterMail(UUID tenantId, Kind kind, String email, String token) {
+    public record NewsletterMail(UUID tenantId, Kind kind, String email, String token, String language) {
         public enum Kind { CONFIRM, WELCOME }
     }
 
@@ -77,16 +77,18 @@ public class Newsletter {
         if (row != null && row.status() == Status.CONFIRMED) return;
         if (row != null && row.sentAt() != null && row.sentAt().isAfter(Instant.now().minus(RESEND_AFTER))) return;
         String token = Tokens.newToken();
+        String language = pl.shopivo.shared.tenancy.LanguageContext.current().orElse(null);
         if (row == null) {
             jdbc.update("""
-                    insert into newsletter_subscribers (id, tenant_id, email, status, confirm_token_hash, confirm_sent_at, source)
-                    values (?, ?, ?, 'PENDING', ?, now(), ?) on conflict (tenant_id, email) do nothing
-                    """, UuidV7.generate(), tenant, email, Tokens.sha256(token), source == null ? "storefront" : source);
+                    insert into newsletter_subscribers (id, tenant_id, email, status, confirm_token_hash, confirm_sent_at, source, language)
+                    values (?, ?, ?, 'PENDING', ?, now(), ?, ?) on conflict (tenant_id, email) do nothing
+                    """, UuidV7.generate(), tenant, email, Tokens.sha256(token), source == null ? "storefront" : source, language);
         } else {
-            jdbc.update("update newsletter_subscribers set status = 'PENDING', confirm_token_hash = ?, confirm_sent_at = now() where id = ? and tenant_id = ?",
-                    Tokens.sha256(token), row.id(), tenant);
+            jdbc.update("""
+                    update newsletter_subscribers set status = 'PENDING', confirm_token_hash = ?, confirm_sent_at = now(), language = ?
+                    where id = ? and tenant_id = ?""", Tokens.sha256(token), language, row.id(), tenant);
         }
-        events.publishEvent(new NewsletterMail(tenant, NewsletterMail.Kind.CONFIRM, email, token));
+        events.publishEvent(new NewsletterMail(tenant, NewsletterMail.Kind.CONFIRM, email, token, language));
     }
 
     /** The link from the confirmation e-mail: records the consent. */
@@ -94,12 +96,12 @@ public class Newsletter {
     public void confirm(String token) {
         UUID tenant = TenantContext.requireTenantId();
         String hash = token == null || token.isBlank() ? "-" : Tokens.sha256(token);
-        record Row(UUID id, String email) {
+        record Row(UUID id, String email, String language) {
         }
         Row row = jdbc.query("""
-                select id, email from newsletter_subscribers where tenant_id = ? and confirm_token_hash = ? and status = 'PENDING'
+                select id, email, language from newsletter_subscribers where tenant_id = ? and confirm_token_hash = ? and status = 'PENDING'
                   and confirm_sent_at > ? for update
-                """, (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2)), tenant, hash,
+                """, (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), tenant, hash,
                 java.sql.Timestamp.from(Instant.now().minus(CONFIRM_TTL))).stream().findFirst()
                 .orElseThrow(() -> new BusinessRuleException("TOKEN_INVALID", "Link wygasł lub został już użyty. Zapisz się ponownie."));
         String unsubscribe = Tokens.newToken();
@@ -107,7 +109,7 @@ public class Newsletter {
                 update newsletter_subscribers set status = 'CONFIRMED', confirmed_at = now(), confirm_token_hash = null, consent_text = ?,
                     unsubscribe_token_hash = ?, unsubscribed_at = null where id = ? and tenant_id = ?
                 """, CONSENT_TEXT, Tokens.sha256(unsubscribe), row.id(), tenant);
-        events.publishEvent(new NewsletterMail(tenant, NewsletterMail.Kind.WELCOME, row.email(), unsubscribe));
+        events.publishEvent(new NewsletterMail(tenant, NewsletterMail.Kind.WELCOME, row.email(), unsubscribe, row.language()));
     }
 
     /**

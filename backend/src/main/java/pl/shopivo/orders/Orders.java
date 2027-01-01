@@ -249,6 +249,12 @@ public class Orders {
     }
 
     @Transactional(readOnly = true)
+    /** The language the customer placed the order in (null = the store's main language), for e-mails about it. */
+    public String language(UUID id) {
+        return jdbc.query("select language from orders where id = ? and tenant_id = ?", (rs, i) -> rs.getString(1), id,
+                TenantContext.requireTenantId()).stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
     public OrderView get(UUID id) {
         UUID tenant = TenantContext.requireTenantId();
         List<OrderView> found = jdbc.query("select * from orders where id = ? and tenant_id = ?", (rs, i) -> map(rs, items(id), events(id)), id, tenant);
