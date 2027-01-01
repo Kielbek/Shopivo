@@ -1,7 +1,4 @@
-{% render 'page-title', text: section.settings.title %}
-<div data-shop-favorites>
-{%- if favorites.size > 0 %}<div class="district-favorites-list">{% for product in favorites %}<div class="district-favorite-row">{% render 'product-card', product: product %}{% if product.available %}<a class="pill" href="{{ product.url }}">Wybierz wariant i dodaj do koszyka</a>{% endif %}</div>{% endfor %}</div>{% else %}{% render 'empty', icon: 'heart', title: 'Brak ulubionych produktów', text: 'Kliknij serce przy produkcie, aby zapisać go na później.', label: 'Przeglądaj produkty' %}{% endif %}
-</div>
+{% render 'saved-products', section: section, favorites: favorites %}
 
 {% schema %}
 {

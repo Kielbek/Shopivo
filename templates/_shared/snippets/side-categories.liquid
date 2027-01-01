@@ -1,0 +1,15 @@
+{% for category in nodes %}
+  {% if category.children.size > 0 %}
+    <details>
+      <summary>{{ category.name }}</summary>
+      <div>
+        <a href="{{ category.url }}" aria-label="Zobacz wszystko — {{ category.name }}">Zobacz wszystko</a>
+        {% render 'side-categories', nodes: category.children %}
+      </div>
+    </details>
+  {% else %}
+    <a href="{{ category.url }}">{{ category.name }}</a>
+  {% endif %}
+{% else %}
+  <p>Brak kategorii z produktami.</p>
+{% endfor %}

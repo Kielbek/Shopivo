@@ -428,9 +428,19 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     };
   }
 
-  async function pageData(api: StoreApi, store: ApiStore, route: Route, req: express.Request, t: Target, cartPromise: Promise<ApiCart | null>): Promise<PageResult> {
+  // The account supports 200 items. The public catalogue accepts 60 IDs per request.
+  async function savedCards(api: StoreApi, ids: string[]) {
+    const batches: Promise<ApiCard[]>[] = [];
+    for (let i = 0; i < ids.length; i += 60) {
+      batches.push(api.get<ApiCard[]>('/product-cards?ids=' + ids.slice(i, i + 60).join(',')));
+    }
+    const byId = new Map((await Promise.all(batches)).flat().map(card => [card.id, card]));
+    return ids.flatMap(id => byId.get(id) ?? []);
+  }
+
+  async function pageData(api: StoreApi, store: ApiStore, route: Route, req: express.Request, t: Target, cartPromise: Promise<ApiCart | null>, wishlist: Promise<string[] | null>): Promise<PageResult> {
     // Konta klientów: „Wyłączone” — the store has no sign-in, registration or account pages
-    if ((route.type === 'auth' || route.type === 'account' || route.type === 'account_order') && accountMode(store) === 'DISABLED') {
+    if ((route.type === 'auth' || route.type === 'account' || route.type === 'account_order' || route.type === 'favorites') && accountMode(store) === 'DISABLED') {
       return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
     }
     switch (route.type) {
@@ -639,8 +649,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         return { type: 'product', status: 200, title: product.seoTitle || product.name, data: { product: detail, related: related.map(toProduct) } };
       }
       case 'favorites': {
-        const ids = api.isDemo ? [] : (cookie(req.headers.cookie, FAV_COOKIE) ?? '').split(',').filter((id) => UUID.test(id)).slice(0, 60);
-        const cards = ids.length ? await api.get<ApiCard[]>('/product-cards?ids=' + ids.join(',')) : [];
+        const ids = await wishlist;
+        if (!ids && !api.isDemo && !sampleAccount(store, t)) return toLogin(t);
+        const cards = await savedCards(api, ids ?? []);
         return { type: 'favorites', status: 200, title: 'Ulubione', data: { favorites: cards.map(toProduct) } };
       }
       case 'cart':
@@ -839,10 +850,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   }
 
   function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false,
-      visit: VisitInfo | null = null, recs: Record<string, string> | null = null, seen: string | null = null, tr: Translator | null = null): string {
+      visit: VisitInfo | null = null, recs: Record<string, string> | null = null, seen: string | null = null, tr: Translator | null = null, saved: string[] | null = null): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const tracking = editing || demo ? null : trackingConfig(store.tracking);
-    const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo, drawers,
+    const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, saved, accountsDisabled: accountMode(store) === 'DISABLED', orderCookie: ORDER_COOKIE, demo, drawers,
       ...(visit && !editing && !demo ? { visit } : {}),
       ...(recs && !editing && !demo && Object.keys(recs).length ? { recs } : {}),
       // the product of this page joins the visitor's recently viewed (not in the editor or a template demo)
@@ -902,13 +913,17 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   async function context(req: express.Request, route: Route, t: Target = { path: req.path, query: req.query }) {
     const { info, api, store, renderer } = await openStore(req, route, t);
     const cartPromise = api.cart();
-    const [page, cart, template] = await Promise.all([pageData(api, store, route, req, t, cartPromise), cartPromise,
+    const wishlist = !info.customer || api.isDemo || accountMode(store) === 'DISABLED' || sampleAccount(store, t)
+      ? Promise.resolve(null)
+      : route.type === 'favorites'
+        ? api.expected<string[] | null>('/account/wishlist', null, [401, 403])
+        : api.optional<string[] | null>('/account/wishlist', null);
+    const [page, cart, saved, template] = await Promise.all([pageData(api, store, route, req, t, cartPromise, wishlist), cartPromise, wishlist,
       api.expected<{ code: string; doc: StoreDoc }>('/template', { code: '', doc: {} })]);
     // „Pasuje do Twojego koszyka” (cart page and drawer): needs the cart's products, so after it
     const suggest = page.type === 'cart' && page.status === 200 ? cartSuggestionsQuery(store, cart) : null;
     if (suggest) page.data = { ...page.data, suggestions: (await api.optional<ApiCard[]>(suggest, [])).map(toProduct) };
-    // „Dla Ciebie” lists: favourites (cookie) and the cart's products — ids only
-    const favs = api.isDemo ? [] : (cookie(req.headers.cookie, FAV_COOKIE) ?? '').split(',').filter((id) => UUID.test(id)).slice(-15);
+    const favs = saved?.slice(0, 15) ?? [];
     const signals = [...new Set([...(cart?.lines ?? []).map((l) => l.productId), ...favs])].slice(0, 30);
     // … and, weighing less, the recently viewed products (newest first; on a product page that product leads)
     const current = page.type === 'product' ? (page.data['product'] as { id?: string } | undefined)?.id : undefined;
@@ -925,7 +940,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
       if (typeof page.title === 'string') page.title = tr.t(page.title);
     }
     ctx.languages = ctx.editing ? [] : alternates(store, tr ? tr.locale.language : 'pl', t.path, t.query);
-    return { ctx, renderer, page, info, tr };
+    return { ctx, renderer, page, info, tr, saved };
   }
 
   // Editor: one section of the template on its own, with its default content and the store's data — the live fallback
@@ -995,7 +1010,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
       try {
         const c = await context(req, route);
         if (!c) return next();
-        const { ctx, renderer, page, info, tr } = c;
+        const { ctx, renderer, page, info, tr, saved } = c;
         allowPreviewFrame(req, res, ctx.store);
         // /en/… of a store that does not sell in English (any more): the same page in Polish
         if (languageOf.get(req) && !tr && !ctx.editing) {
@@ -1091,7 +1106,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           // the store's own visit counting: not in the merchant's preview, the editor or a template demo
           ctx.editing || info.demo || info.preview || page.status !== 200 ? null : visitInfo(page.type, page.data),
           page.status === 200 ? recommendedSlugs(page.type, page.data) : null,
-          page.type === 'product' && page.status === 200 && !info.preview ? (page.data['product'] as { id?: string } | undefined)?.id ?? null : null, tr);
+          page.type === 'product' && page.status === 200 && !info.preview ? (page.data['product'] as { id?: string } | undefined)?.id ?? null : null, tr, saved);
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
         let html = withPauseBar(await renderer.renderPage(ctx),
           info.demo ? null : maintenancePause(await platformNotice(apiOrigin)) ?? ordersPause(ctx.store));
@@ -1102,7 +1117,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         keepDemo(req, res, info);
         res.status(page.status);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader('Cache-Control', info.preview || info.demo ? 'private, no-store' : 'private, no-cache');
+        res.setHeader('Cache-Control', info.preview || info.demo || info.customer ? 'private, no-store' : 'private, no-cache');
         if (info.preview) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.send(html);
       } catch (e) {
@@ -1143,18 +1158,16 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     })();
   });
 
-  // Side panel (mini-cart / favourites) for the runtime: /_shop/drawer?typ=koszyk|ulubione — the visitor's own cart and
-  // favourites from their cookies, drawn by the template's `cart-drawer` section
+  // The mini-cart is the only drawer. Saved products always use the authenticated page.
   router.get('/_shop/drawer', (req, res, next) => {
-    const kind = req.query['typ'] === 'koszyk' ? 'cart' : req.query['typ'] === 'ulubione' ? 'favorites' : null;
-    if (!kind) {
+    if (req.query['typ'] !== 'koszyk') {
       res.status(400).end();
       return;
     }
     void (async () => {
       try {
         const language = typeof req.query['lang'] === 'string' && locales.has(req.query['lang']) ? req.query['lang'] : null;
-        const c = await context(req, { type: kind }, { path: kind === 'cart' ? '/koszyk' : '/ulubione', query: req.query, language });
+        const c = await context(req, { type: 'cart' }, { path: '/koszyk', query: req.query, language });
         if (!c) {
           res.status(404).end();
           return;
@@ -1162,7 +1175,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         res.setHeader('Cache-Control', 'private, no-store');
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        const drawer = await c.renderer.renderDrawer(c.ctx, kind);
+        const drawer = await c.renderer.renderDrawer(c.ctx, 'cart');
         res.send(c.tr ? c.tr.html(drawer) : drawer);
       } catch (e) {
         next(e);
@@ -1194,6 +1207,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           res.status(404).end();
           return;
         }
+        if (c.page.redirect) { res.status(401).end(); return; }
         const out = await c.renderer.renderSections(c.ctx, ids);
         if (c.tr) for (const k of Object.keys(out)) if (typeof out[k] === 'string') out[k] = c.tr.html(out[k] as string);
         res.setHeader('Cache-Control', 'private, no-store');

@@ -1,15 +1,4 @@
-{% render 'page-title', text: section.settings.title %}
-<div data-shop-favorites>
-{% if favorites.size > 0 %}
-  <div class="district-favorites-list">
-    {% for product in favorites %}
-      {% render 'product-card', product: product %}
-    {% endfor %}
-  </div>
-{% else %}
-  {% render 'empty', icon: 'heart', title: 'Brak ulubionych produktów', text: 'Wybierz serce przy produkcie, aby zapisać go na później.', label: 'Przeglądaj produkty' %}
-{% endif %}
-</div>
+{% render 'saved-products', section: section, favorites: favorites %}
 
 {% schema %}
 {

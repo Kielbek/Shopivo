@@ -3,13 +3,9 @@
 <div class="fc-nav">
   <details class="am-shop-menu">
     <summary aria-label="Menu">{% render 'icon', name: 'menu', px: 24 %}<span>Sklep</span></summary>
-    <nav>
+    <nav aria-label="Menu główne">
       <form action="/szukaj" role="search"><input class="field" name="q" type="search" required maxlength="100" placeholder="Szukaj produktów" aria-label="Szukaj produktów"><button aria-label="Szukaj">{% render 'icon', name: 'search' %}</button></form>
-      <a href="/produkty">Wszystkie produkty</a>
-      {% if section.settings.menu_source == 'links' %}{% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}{% else %}{% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% endfor %}{% endif %}
-      {% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
-      <a href="/kontakt">Kontakt</a>
-      {% if shop.accounts_enabled %}<a href="/konto">Moje konto</a>{% endif %}
+      {% render 'header-links', section: section, sale: false %}
     </nav>
   </details>
   <a class="fc-link" href="/produkty">{{ section.settings.tagline }}</a>
@@ -21,6 +17,7 @@
     <a href="/koszyk" aria-label="Koszyk">{% render 'icon', name: 'bag', px: 24 %}<b data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</b></a>
   </div>
 </div>
+<template data-side-categories>{% render 'side-categories', nodes: shop.categories %}</template>
 </header>
 {% schema %}
 {

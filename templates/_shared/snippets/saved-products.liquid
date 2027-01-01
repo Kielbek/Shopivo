@@ -1,0 +1,43 @@
+<div class="shop-platform buy-page" data-shop-favorites>
+  <div class="buy-heading">
+    <h1{{ section | edit: 'title' }}>{{ section.settings.title }}{% if favorites.size > 0 %} <small>({{ favorites.size }})</small>{% endif %}</h1>
+    {% if favorites.size > 0 %}<a class="buy-link" href="/produkty">Kontynuuj zakupy</a>{% endif %}
+  </div>
+  <div class="saved-import" hidden data-saved-import>
+    <span>Na tym urządzeniu są produkty zapisane przed logowaniem.</span>
+    <button class="buy-link" type="button">Dodaj je do mojego konta</button>
+  </div>
+  {% if favorites.size > 0 %}
+    <ul class="saved-grid">
+      {% for p in favorites %}
+      <li class="saved-item">
+        <a class="saved-photo" href="{{ p.url }}" aria-label="{{ p.name }}">
+          {% if p.image %}<img src="{{ p.image | image_url: 'w400' }}" alt="" loading="lazy" decoding="async">{% else %}{% render 'list-art', icon: 'heart' %}{% endif %}
+        </a>
+        <button type="button" class="saved-remove" data-shop-fav="{{ p.id }}" aria-pressed="true" aria-label="Usuń z ulubionych: {{ p.name }}" title="Usuń z ulubionych">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21 3.6 12.6C-2 6.8 5.3-1 12 5.5 18.7-1 26 6.8 20.4 12.6Z"/></svg>
+        </button>
+        <a class="saved-title" href="{{ p.url }}">{{ p.name }}</a>
+        {% render 'shop-card-rating', product: p %}
+        <div class="saved-price">
+          <strong>{% if p.has_range %}od {% endif %}{{ p.price | money: p.currency }}</strong>
+          {% if p.on_sale %}<s>{{ p.compare_at | money: p.currency }}</s>{% endif %}
+        </div>
+        {% if p.on_sale and p.lowest_30d %}<small>Najniższa cena z 30 dni przed obniżką: {{ p.lowest_30d | money: p.currency }}</small>{% endif %}
+        <div class="saved-actions">
+          {% if p.release %}<a href="{{ p.url }}" class="sp-button sp-secondary">Zobacz premierę</a>
+          {% elsif p.available %}<button type="button" class="sp-button sp-secondary" data-shop-add data-product="{{ p.slug }}">Do koszyka</button>
+          {% else %}<span>Niedostępny</span><a class="buy-link" href="{{ p.url }}">Zobacz produkt</a>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="buy-empty">
+      {% render 'list-art', icon: 'heart' %}
+      <h2>Nie masz jeszcze ulubionych</h2>
+      <p>Wybierz serce przy produkcie, żeby zapisać go na swoim koncie.</p>
+      <a class="sp-button" href="/produkty">Przeglądaj produkty</a>
+    </div>
+  {% endif %}
+</div>

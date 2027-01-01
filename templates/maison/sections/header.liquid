@@ -13,14 +13,8 @@
     {% endif %}
   <details class="am-shop-menu" name="maison-tools">
     <summary aria-label="Menu">{% render 'icon', name: 'menu', px: 24 %}<span>Menu</span></summary>
-    <nav>
-      <a href="/produkty">Wszystkie produkty</a>
-      {% if section.settings.menu_source == 'links' %}{% for block in section.blocks %}<a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>{% endfor %}{% else %}{% for item in shop.menu %}<a href="{{ item.url | link }}">{{ item.label }}</a>{% endfor %}{% endif %}
-      {% if shop.menu.size == 0 and section.settings.menu_source != "links" %}{% for c in shop.all_categories %}<a href="/produkty?kategoria={{ c.slug }}">{{ c.name }}</a>{% endfor %}{% endif %}
-      {% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
-      <a href="/produkty?promocje=tak">Wyprzedaż</a>
-      <a href="/kontakt">Kontakt</a>
-      {% if shop.accounts_enabled %}<a href="/konto">Moje konto</a>{% endif %}
+    <nav aria-label="Menu główne">
+      {% render 'header-links', section: section, sale: true %}
     </nav>
   </details>
   </div>
@@ -38,6 +32,7 @@
     <a href="/koszyk" aria-label="Koszyk">{% render 'icon', name: 'bag', px: 24 %}<b data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</b></a>
   </div>
 </div>
+<template data-side-categories>{% render 'side-categories', nodes: shop.categories %}</template>
 </header>
 {% schema %}
 {

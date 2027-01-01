@@ -74,8 +74,17 @@
   {% else %}
     {% for cat in shop.categories %}{% render 'am-category-branch', category: cat %}{% endfor %}
   {% endif %}
-  <a href="/kontakt">Kontakt</a>
-  {% if shop.faq_url %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
+  {% assign show_contact = true %}
+  {% assign show_help = shop.faq_url %}
+  {% assign entries = shop.menu %}
+  {% if section.settings.menu_source == 'links' %}{% assign entries = section.blocks %}{% endif %}
+  {% for entry in entries %}
+    {% assign destination = entry.url | default: entry.settings.url | link %}
+    {% if destination == '/kontakt' %}{% assign show_contact = false %}{% endif %}
+    {% if destination == shop.faq_url %}{% assign show_help = false %}{% endif %}
+  {% endfor %}
+  {% if show_contact %}<a href="/kontakt">Kontakt</a>{% endif %}
+  {% if show_help %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
 </nav>
 </details>
 </div>
@@ -107,6 +116,7 @@
 <a href="/ulubione">{% render 'icon', name: 'heart', px: 20 %}Ulubione<b data-shop-fav-count data-count="0">0</b></a>
 <a href="/koszyk">{% render 'icon', name: 'bag', px: 20 %}Koszyk<b data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</b></a>{% if shop.accounts_enabled %}<a href="/konto">{% render 'icon', name: 'user', px: 20 %}Konto</a>{% endif %}</nav>
 {% endif %}
+<template data-side-categories>{% render 'side-categories', nodes: shop.categories %}</template>
 </header>
 <template data-am-preview>
   <dialog class="am-preview" aria-label="Szczegóły produktu">

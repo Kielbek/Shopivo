@@ -802,3 +802,18 @@ test('Motywy: zdjęcia w kasie, potwierdzeniu, historii, zwrotach i ocenach', as
     await shop.close();
   }
 });
+
+test('AutoMoto wymaga logowania do Ulubionych, a koszyk udostępnia gościom', async ({ page, browser }) => {
+  const { origin } = await publishAutoMoto(page);
+  const shop = await browser.newPage({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
+  try {
+    await shop.goto(origin + '/ulubione');
+    await expect(shop).toHaveURL(origin + '/konto/logowanie?powrot=%2Fulubione');
+    await expect(shop.locator('[data-shop-form="login"]')).toBeVisible();
+    await shop.goto(origin + '/koszyk');
+    await expect(shop).toHaveURL(origin + '/koszyk');
+    await expect(shop.locator('.buy-page .buy-empty')).toBeVisible();
+  } finally {
+    await shop.close();
+  }
+});

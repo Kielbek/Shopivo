@@ -485,21 +485,7 @@ button:disabled,[aria-disabled=true]{opacity:.56;cursor:not-allowed}
 .am-shop-nav a{padding:14px 0;flex:none;font-size:14px;font-weight:650;white-space:nowrap}
 .am-shop-nav a:hover,.am-shop-tools a:hover,.am-heading a:hover,.am-support a:hover{color:var(--c-primary)}
 /* Menu rozszerzone, także dla sklepów z rozbudowanym katalogiem */
-.am-shop-header #shop-menu-extra{border-radius:var(--am-radius);border:1px solid var(--c-line);scrollbar-width:thin;scrollbar-color:var(--c-muted) var(--c-surface)}
-.am-shop-header #shop-menu-extra>a{border-radius:var(--am-radius);height:100%;border-bottom:1px solid var(--c-line)}
-.am-shop-header #shop-menu-extra>a::after{color:var(--c-primary)}
-.am-shop-header #shop-menu-extra>button{grid-column:1/-1;background:var(--c-page);border-bottom:1px solid var(--c-line)}
-@media(min-width:801px){
-  .am-shop-header #shop-menu-extra:popover-open{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;width:min(760px,92vw)}
-  .am-shop-header #shop-menu-extra:not(:has(a:nth-of-type(6))){grid-template-columns:minmax(0,1fr);width:min(390px,92vw)}
-}
-@media(min-width:801px) and (min-height:580px){
-  @supports (top:anchor(bottom)){
-    .am-shop-nav{anchor-name:--am-menu}
-    .am-shop-header #shop-menu-extra:popover-open{position-anchor:--am-menu;inset:auto;top:anchor(bottom);left:50%;translate:-50% 0;margin:0;height:fit-content;max-height:min(65dvh,calc(100dvh - var(--studio-header-height) - 16px))}
-    .am-shop-header #shop-menu-extra::backdrop{background:transparent}
-  }
-}
+.am-shop-header #shop-menu-extra{--menu-radius:var(--am-radius)}
 
 .am-shop-menu,.am-shop-mobile{display:none}
 

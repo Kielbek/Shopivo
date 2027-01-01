@@ -145,7 +145,9 @@
     local(CART_KEY, token || null);
   }
 
-  function favourites() {
+  let saved = config.saved ?? null;
+  function favourites() { return saved ? saved.slice() : []; }
+  function deviceFavourites() {
     if (config.demo) return [];
     const ids = new Set((getCookie(FAV_COOKIE) || '').split(',').filter((id) => UUID.test(id)));
     try {
@@ -155,11 +157,6 @@
     }
     return [...ids].slice(-60);
   }
-  function saveFavourites(ids) {
-    setCookie(FAV_COOKIE, ids.join(','), 365);
-    local(FAV_KEY, ids.length ? JSON.stringify(ids) : null);
-  }
-
   // ------------------------------------------------------------------------------------------- events
 
   /**
@@ -416,6 +413,10 @@
   }
 
   function syncFavButtons(root = document) {
+    if (config.accountsDisabled) {
+      root.querySelectorAll('[data-shop-fav], a[href="' + localPath('/ulubione') + '"]').forEach(el => el.remove());
+      return;
+    }
     const ids = new Set(favourites());
     root.querySelectorAll('[data-shop-fav]').forEach((b) => {
       const on = ids.has(b.dataset.shopFav);
@@ -504,23 +505,76 @@
     }
   }
 
-  function toggleFavourite(button) {
-    if (config.demo) { toast('To podgląd szablonu — ulubione zapisujesz w swoim sklepie.'); return; }
-    const id = button.dataset.shopFav;
-    if (!UUID.test(id)) return;
-    const ids = favourites();
-    const was = ids.includes(id);
-    saveFavourites(was ? ids.filter((x) => x !== id) : [...ids, id].slice(-60));
-    emit('favorites:updated', { ids: favourites(), id, added: !was });
-    syncFavButtons();
-    setCounts();
-    toast(was ? 'Usunięto z ulubionych' : 'Dodano do ulubionych');
-    void drawerChanged('favorites');
-    const favPage = document.querySelector('[data-shop-favorites]');
-    if (was && favPage) {
-      const section = sectionOf(favPage);
-      if (section) refreshSections([section]).catch(() => location.reload());
+  // Only the account API owns saved products. The former device list is offered for explicit import.
+  const pendingHeart = 'shopivo.pending-heart';
+  let saving = false;
+  function signInForHeart(id) {
+    try { sessionStorage.setItem(pendingHeart, JSON.stringify({ id, until: Date.now() + 900000 })); } catch {}
+    location.href = localPath('/konto/logowanie?powrot=%2Fulubione');
+  }
+
+  async function changeSaved(ids, remove, button, importing = false) {
+    if (saving || !ids.length) return;
+    saving = true;
+    button?.setAttribute('aria-busy', 'true');
+    try {
+      const updated = remove ? await api('DELETE', '/account/wishlist/' + ids[0])
+        : await api('POST', '/account/wishlist', { productIds: ids });
+      saved = updated;
+      if (importing) {
+        setCookie(FAV_COOKIE, '', 0);
+        local(FAV_KEY, null);
+      }
+      emit('favorites:updated', { ids: favourites(), id: ids[0], added: !remove });
+      syncFavButtons();
+      setCounts();
+      toast(remove ? 'Usunięto z ulubionych' : 'Dodano do ulubionych');
+      const list = document.querySelector('[data-shop-favorites]');
+      if (list) {
+        const section = sectionOf(list);
+        if (!section) return location.reload();
+        await refreshSections([section]).catch(() => location.reload());
+        offerImport();
+      }
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) {
+        if (!remove && !importing) signInForHeart(ids[0]);
+        else location.href = localPath('/konto/logowanie?powrot=%2Fulubione');
+      } else toast(error.message);
+    } finally {
+      saving = false;
+      button?.removeAttribute('aria-busy');
     }
+  }
+
+  function toggleFavourite(button) {
+    if (config.demo || editingPreview) { toast('To podgląd szablonu — ulubione zapisujesz w swoim sklepie.'); return; }
+    const id = button.dataset.shopFav;
+    if (!UUID.test(id) || config.accountsDisabled) return;
+    if (!saved) return signInForHeart(id);
+    void changeSaved([id], saved.includes(id), button);
+  }
+
+  function offerImport() {
+    if (!saved) return;
+    const panel = document.querySelector('[data-saved-import]');
+    if (!panel) return;
+    const ids = deviceFavourites().filter(id => !saved.includes(id));
+    panel.hidden = !ids.length;
+    const button = panel.querySelector('button');
+    button.onclick = () => changeSaved(ids, false, button, true);
+  }
+
+  function initSaved() {
+    if (!saved || !document.querySelector('[data-shop-favorites]')) return;
+    offerImport();
+    try {
+      const pending = JSON.parse(sessionStorage.getItem(pendingHeart) || 'null');
+      sessionStorage.removeItem(pendingHeart);
+      if (pending?.until > Date.now() && UUID.test(pending.id) && !saved.includes(pending.id)) {
+        void changeSaved([pending.id], false);
+      }
+    } catch { /* session storage is optional */ }
   }
 
   async function setQuantity(button) {
@@ -572,16 +626,16 @@
   // ------------------------------------------------------------------------------------------- side panel
 
   /*
-   * Cart and favourites in a panel (mini-cart). The template draws all of it: its `cart-drawer` section, rendered by the
+   * Cart panel (mini-cart). The template draws all of it: its `cart-drawer` section, rendered by the
    * engine at /_shop/drawer (docs/TEMPLATE_CONTRACT.md). The runtime only puts that HTML in the page, opens and closes
    * it and refreshes it after a change. The section's markup:
    *   [data-shop-drawer-root]        the whole thing, appended to <body>; hidden + inert while closed
    *     [data-shop-drawer-close]     backdrop / close buttons (any number)
    *     [data-shop-drawer]           the dialog itself (role="dialog", aria-labelledby="shop-drawer-title")
    * Open state: html.shop-drawer-open (the template's CSS animates from it), html.shop-drawer-lock stops page scroll.
-   * Off when the merchant chose „Osobna strona” in the header (config.drawers) and on the cart / favourites pages.
+   * Off when the merchant chose „Osobna strona” in the header (config.drawers) and on the cart page.
    */
-  const DRAWER_PATHS = { '/koszyk': 'cart', '/ulubione': 'favorites' };
+  const DRAWER_PATHS = { '/koszyk': 'cart' };
   let drawerRoot = null;
   let drawerKind = null;
   let drawerReturn = null;
@@ -589,11 +643,11 @@
   const drawerPrefetch = {};
 
   function drawersOn(kind) {
-    return !!config.drawers && location.pathname !== localPath(kind === 'cart' ? '/koszyk' : '/ulubione');
+    return kind === 'cart' && !!config.drawers && location.pathname !== localPath('/koszyk');
   }
 
   function fetchDrawer(kind) {
-    const query = new URLSearchParams({ typ: kind === 'cart' ? 'koszyk' : 'ulubione' });
+    const query = new URLSearchParams({ typ: 'koszyk' });
     if (LANGUAGE) query.set('lang', LANGUAGE);
     if (config.demo) query.set('szablon', config.demo);
     if (preview) query.set('podglad', preview);
@@ -615,7 +669,6 @@
 
   function dropPrefetch() {
     delete drawerPrefetch.cart;
-    delete drawerPrefetch.favorites;
   }
 
   function focusables(root) {
@@ -672,7 +725,7 @@
       if (seq !== drawerSeq) return false;
       // the panel cannot be shown: the page itself
       closeDrawer();
-      location.href = localPath(kind === 'cart' ? '/koszyk' : '/ulubione');
+      location.href = localPath('/koszyk');
       return false;
     } finally {
       if (seq === drawerSeq) drawerRoot?.removeAttribute('data-busy');
@@ -2783,6 +2836,7 @@
 
   syncFavButtons();
   setCounts();
+  initSaved();
   faqInit();
   // Statystyki → Ruch i konwersja: this page view (not in the editor; the engine leaves it out of previews and demos)
   if (!editingPreview) visit('view');
@@ -2886,7 +2940,11 @@
     }),
     drawer: Object.freeze({
       /** false when panels are off (the merchant chose separate pages) — then follow the link instead. */
-      open: (kind) => openDrawer(kind === 'favorites' ? 'favorites' : 'cart'),
+      open: (kind) => {
+        if (kind !== 'favorites') return openDrawer('cart');
+        location.href = localPath('/ulubione');
+        return true;
+      },
       close: () => closeDrawer(),
     }),
     consent: Object.freeze({
@@ -2905,6 +2963,41 @@
   window.Shopivo = Shop;
 })();
 
+// Highlight only exact destinations, including category filters. Keep merchant URLs intact.
+(() => {
+  function markPage() {
+    if (!document.querySelector('header')) return;
+    const current = new URL(location.href);
+    current.searchParams.sort();
+    for (const link of document.querySelectorAll('header nav a[href], header .fc-link')) {
+      if (!link.href || link.href.includes('#')) continue;
+      let url;
+      try { url = new URL(link.href); } catch { continue; }
+      url.searchParams.sort();
+      if (!url.hash && url.href === current.href.split('#')[0]) link.setAttribute('aria-current', 'page');
+    }
+  }
+  markPage();
+  document.addEventListener('shop:section-load', markPage);
+
+  // The theme toggles its own panel. Use that same action for outside clicks and keyboard dismissal.
+  function dismiss(target) {
+    if (document.querySelector('dialog.shop-side[open]')) return;
+    const toggle = document.querySelector('header:not(.district-grid-header) [data-menu][aria-expanded="true"]');
+    if (!toggle) return;
+    const nav = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!nav || toggle.contains(target) || nav.contains(target)) return;
+    toggle.click();
+  }
+  document.addEventListener('click', event => dismiss(event.target), true);
+  document.addEventListener('focusin', event => dismiss(event.target));
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const toggle = document.querySelector('header:not(.district-grid-header) [data-menu][aria-expanded="true"]');
+    if (toggle) toggle.focus({ preventScroll: true });
+  }, true);
+})();
+
 // The server renders every link for crawlers and visitors without JS. Keep the
 // original nodes (including editor IDs) when moving overflow into the top layer.
 (() => {
@@ -2914,6 +3007,7 @@
     const nav = document.querySelector('[data-shop-nav]');
     if (current?.nav === nav) return;
     current?.observer.disconnect();
+    current?.events.abort();
     current = null;
     if (!nav) return;
     const links = Array.from(nav.children).filter(el => el.tagName === 'A');
@@ -2935,6 +3029,59 @@
     panel.addEventListener('click', e => {
       if (e.target.closest('a')) panel.hidePopover();
     });
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    more.setAttribute('aria-controls', panel.id);
+    // Keep the top-layer panel aligned even inside clipped or sticky headers.
+    function positionMenu() {
+      const rect = more.getBoundingClientRect();
+      const bottom = (nav.closest('.am-shop-nav') || header || more).getBoundingClientRect().bottom;
+      if (bottom < 0 || rect.top >= innerHeight) return panel.hidePopover();
+      const top = Math.min(bottom + 6, Math.max(rect.bottom + 4, innerHeight - 200));
+      const width = panel.offsetWidth;
+      const center = rect.left + rect.width / 2;
+      const left = Math.max(12, Math.min(center - width / 2, document.documentElement.clientWidth - width - 12));
+      panel.style.setProperty('--menu-x', left + 'px');
+      panel.style.setProperty('--menu-y', top + 'px');
+    }
+    panel.addEventListener('beforetoggle', event => {
+      if (event.newState === 'open') {
+        requestAnimationFrame(() => { if (panel.matches(':popover-open')) positionMenu(); });
+        header?.querySelectorAll('details.am-catalog-menu[open]').forEach(el => el.open = false);
+        panel.scrollTop = 0;
+      }
+    });
+    panel.addEventListener('toggle', () => {
+      if (panel.matches(':popover-open')) positionMenu();
+    });
+    window.addEventListener('scroll', () => {
+      if (panel.matches(':popover-open')) positionMenu();
+    }, { ...options, passive: true });
+    panel.addEventListener('focusout', event => {
+      if (event.relatedTarget && !panel.contains(event.relatedTarget) && event.relatedTarget !== more) panel.hidePopover();
+    });
+    more.addEventListener('keydown', event => {
+      if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      event.preventDefault();
+      if (!panel.matches(':popover-open')) more.click();
+      if (panel.matches(':popover-open')) panel.querySelector(event.key === 'ArrowDown' ? 'a' : 'a:last-child')?.focus();
+    });
+    panel.addEventListener('keydown', event => {
+      const across = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+      if (across ? getComputedStyle(panel).display !== 'grid' :
+        !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const items = Array.from(panel.querySelectorAll('a'));
+      const i = items.indexOf(document.activeElement);
+      event.preventDefault();
+      if (across) {
+        const step = Math.ceil(items.length / 2);
+        items[i + (event.key === 'ArrowLeft' ? -step : step)]?.focus();
+        return;
+      }
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 :
+        (i + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items[next]?.focus();
+    });
     panel.append(close);
     nav.append(more, panel);
     const header = nav.closest('header');
@@ -2949,20 +3096,111 @@
       let count = links.length;
       const compact = nav.id === 'headerNav' && nav.clientWidth < 180;
       const limit = compact ? 0 : Number(nav.dataset.shopNav) || 5;
-      const overflows = () => nav.scrollWidth > nav.clientWidth + 1 ||
+      // Move a long label and its successors into the panel instead of cutting the name.
+      const clipped = links.findIndex(link => link.scrollWidth > link.clientWidth + 1);
+      const overflows = () => (clipped >= 0 && count > clipped) || nav.scrollWidth > nav.clientWidth + 1 ||
         (header && header.scrollWidth > header.clientWidth + 1);
       while (count && (count > limit || overflows())) {
         more.hidden = false;
         panel.insertBefore(links[--count], close.nextSibling);
         more.textContent = count ? 'Więcej' : 'Menu';
       }
+      if (!more.hidden) {
+        panel.classList.toggle('shop-menu-wide', links.length - count >= 7);
+        panel.style.setProperty('--menu-rows', String(Math.ceil((links.length - count) / 2)));
+        panel.setAttribute('aria-label', count ? 'Więcej w sklepie' : 'Menu główne');
+      }
     }
     const observer = new ResizeObserver(fit);
     observer.observe(header || nav);
-    current = { nav, observer };
+    current = { nav, observer, events };
     fit();
     document.fonts?.ready.then(fit);
   }
   mountMenu();
   document.addEventListener('shop:section-load', mountMenu);
+})();
+// Mobile navigation uses the visible catalogue tree, independently of the desktop link list.
+(() => {
+  if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
+  const mobile = matchMedia('(max-width: 800px)');
+  let active;
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('header [data-menu], header .am-shop-menu > summary, header [data-district-search]');
+    if (!trigger || !mobile.matches || active) return;
+    const header = trigger.closest('header');
+    const search = trigger.hasAttribute('data-district-search');
+    const source = search ? header.querySelector('#mobileLinks form[role="search"]')
+      : header.querySelector('template[data-side-categories]')?.content;
+    if (!source) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const dialog = document.createElement('dialog');
+    dialog.className = 'shop-side';
+    dialog.setAttribute('aria-label', search ? 'Szukaj produktów' : 'Kategorie');
+    dialog.innerHTML = '<div class="shop-side-bar"><strong></strong><button type="button" aria-label="Zamknij menu" autofocus><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><nav aria-label="Menu główne"></nav>';
+    const brand = header.querySelector('.logo,.fc-brand,.am-shop-logo,.brand,#storeHeader > a');
+    const title = dialog.querySelector('strong');
+    title.textContent = brand?.querySelector('img')?.alt || brand?.textContent.trim() || 'Menu';
+    if (brand) title.style.fontFamily = getComputedStyle(brand).fontFamily;
+    dialog.classList.toggle('shop-side-dark', header.classList.contains('district-grid-header'));
+    const nav = dialog.querySelector('nav');
+    nav.setAttribute('aria-label', dialog.getAttribute('aria-label'));
+    nav.style.fontFamily = getComputedStyle(header).fontFamily;
+    nav.append(source.cloneNode(true));
+    for (const link of nav.querySelectorAll('a')) {
+      if (link.pathname !== location.pathname) continue;
+      link.setAttribute('aria-current', 'page');
+      for (let parent = link.closest('details'); parent; parent = parent.parentElement.closest('details')) {
+        parent.open = true;
+      }
+    }
+    const previous = trigger.getAttribute('aria-expanded');
+    trigger.setAttribute('aria-expanded', 'true');
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    function finish() {
+      if (active !== dialog) return;
+      active = null;
+      events.abort();
+      if (previous === null) trigger.removeAttribute('aria-expanded');
+      else trigger.setAttribute('aria-expanded', previous);
+      dialog.close();
+      dialog.remove();
+    }
+    function close() {
+      if (dialog.classList.contains('closing')) return;
+      dialog.classList.add('closing');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+      dialog.addEventListener('animationend', e => {
+        if (e.animationName === 'shop-side-out') finish();
+      });
+      setTimeout(finish, 240);
+    }
+    dialog.querySelector('button').addEventListener('click', close);
+    dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    dialog.addEventListener('close', finish);
+    dialog.addEventListener('click', e => {
+      if (e.target.closest('a')) finish();
+      else if (e.target === dialog && e.clientX >= dialog.getBoundingClientRect().right) close();
+    });
+    let start;
+    dialog.addEventListener('touchstart', e => {
+      start = e.touches.length === 1 && !e.target.closest('input') ? e.touches[0] : null;
+    }, { passive: true });
+    dialog.addEventListener('touchend', e => {
+      if (!start) return;
+      const end = e.changedTouches[0];
+      const dx = start.clientX - end.clientX;
+      if (dx > 60 && dx > 1.6 * Math.abs(start.clientY - end.clientY)) close();
+      start = null;
+    }, { passive: true });
+    mobile.addEventListener('change', finish, options);
+    window.addEventListener('pagehide', finish, options);
+    document.addEventListener('shop:section-load', () => { if (!header.isConnected) finish(); }, options);
+    active = dialog;
+    document.body.append(dialog);
+    dialog.showModal();
+    if (search) nav.querySelector('input')?.focus();
+  }, true);
 })();

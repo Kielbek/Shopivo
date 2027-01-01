@@ -16,7 +16,7 @@ Obecny etap: **4**. Element z „wymagany od” ≤ etap musi istnieć w swojej 
 | `Shop.cart.add(variantId, ilość = 1)` | dodaje do koszyka, zwraca koszyk |
 | `Shop.cart.set(variantId, ilość)` | ustawia ilość (0 = usuń), zwraca koszyk |
 | `Shop.favorites.list()` / `Shop.favorites.has(id)` | ulubione produkty (id) |
-| `Shop.drawer.open("cart" \| "favorites")` / `Shop.drawer.close()` | panel koszyka / ulubionych; `false`, gdy sprzedawca wybrał osobne strony |
+| `Shop.drawer.open("cart" \| "favorites")` / `Shop.drawer.close()` | panel koszyka lub przejście do strony Ulubionych. Dla koszyka w trybie strony zwraca `false` |
 | `Shop.consent.get()` / `Shop.consent.open()` | wybór gościa `{ analytics, marketing }` (lub `null`) / otwiera baner cookies; `false` w sklepie bez tagów |
 | `Shop.toast(tekst)` | komunikat |
 | `Shop.refreshSections(ids)` | ponowne renderowanie sekcji strony na serwerze |
@@ -28,7 +28,7 @@ Obecny etap: **4**. Element z „wymagany od” ≤ etap musi istnieć w swojej 
 |---|---|---|
 | `shop:cart:updated` | `{ cart, count }` | po każdej zmianie koszyka |
 | `shop:favorites:updated` | `{ ids, id, added }` | po dodaniu / usunięciu z ulubionych |
-| `shop:drawer:open` / `shop:drawer:close` | `{ kind }` | panel koszyka lub ulubionych |
+| `shop:drawer:open` / `shop:drawer:close` | `{ kind }` | panel koszyka |
 | `shop:toast` | `{ message }` | można anulować (`preventDefault()`) i pokazać własny komunikat |
 | `shop:section-load` | `{ id, partial }` (witryna), opcjonalnie bez danych (edytor) | po wymianie HTML; `event.target` to nowy element |
 
@@ -109,14 +109,14 @@ Obecny etap: **4**. Element z „wymagany od” ≤ etap musi istnieć w swojej 
 - Akcje: `data-shop-toast`, `Shop.toast(text)`, `zdarzenie shop:toast`
 - Stany do zaprojektowania: widoczny, ukryty
 
-#### Panel koszyka i ulubionych (`cart-drawer`) — wymagany od etapu 2
+#### Panel koszyka (`cart-drawer`) — wymagany od etapu 2
 
 - Plik: `sections/cart-drawer.liquid`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
 - Wymagane w pliku: `data-shop-drawer-root`, `data-shop-drawer`, `data-shop-drawer-close`, `id="shop-drawer-title"` — cały panel, z tłem i animacją, rysuje sekcja; silnik wstawia ją do strony, otwiera, zamyka i odświeża
-- Dane: `kind (cart | favorites)`, `cart (lines, item_count, subtotal, total, discount, checkout_ready)`, `favorites (karty produktów)`, `shop.free_shipping_from`
-- Akcje: `data-shop-drawer-root`, `data-shop-drawer`, `data-shop-drawer-close`, `data-shop-cart-set`, `data-shop-fav`, `data-shop-add`, `Shop.drawer.open/close`, `shop:drawer:open`, `shop:drawer:close`
-- Stany do zaprojektowania: zamknięty, otwarty (html.shop-drawer-open), odświeżanie (data-busy na korzeniu), pusty koszyk, puste ulubione, z produktami, produkt niedostępny, próg darmowej dostawy, telefon
+- Dane: `kind (cart)`, `cart (lines, item_count, subtotal, total, discount, checkout_ready)`, `shop.free_shipping_from`
+- Akcje: `data-shop-drawer-root`, `data-shop-drawer`, `data-shop-drawer-close`, `data-shop-cart-set`, `Shop.drawer.open/close`, `shop:drawer:open`, `shop:drawer:close`
+- Stany do zaprojektowania: zamknięty, otwarty (html.shop-drawer-open), odświeżanie (data-busy na korzeniu), pusty koszyk, z produktami, produkt niedostępny, próg darmowej dostawy, telefon
 
 #### FAQ (`faq`) — wymagany od etapu 3
 
