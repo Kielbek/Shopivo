@@ -1776,26 +1776,24 @@ dialog.shop-side.shop-side-dark nav form input.field::placeholder {color:#ccc;op
   @keyframes account-enter{from{opacity:0;transform:translateY(4px)}}
 }
 
-/* Product page: retain the theme's control styles and gallery frame. */
+/* Full-screen product viewer */
 html:has([data-studio-lightbox][open]){overflow:hidden}
-[data-studio-zoom],[data-studio-large]{touch-action:pan-y pinch-zoom}
-dialog[data-studio-lightbox][open]{overscroll-behavior:contain;max-height:96dvh}
-dialog[data-studio-lightbox] img[data-studio-large]{display:block;margin:12px auto;object-fit:contain;max-width:100%;max-height:calc(94dvh - 164px)}
-.photo-controls{color:var(--c-text,inherit);padding-bottom:6px;display:flex;align-items:center;justify-content:center;gap:12px;font:600 14px/1.3 var(--shop-font,system-ui);font-variant-numeric:tabular-nums}
-.photo-controls span{min-width:5ch;text-align:center}
-dialog .photo-controls button[data-photo-step]{position:static;display:grid;place-items:center;min-height:44px;width:44px;height:44px;padding:0;margin:0;background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:var(--shop-radius,8px);cursor:pointer}
-.photo-controls button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-dialog .photo-controls button[data-photo-step]:is(:focus-visible,:hover){border-color:currentColor}
+dialog[data-studio-lightbox]{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:none;border-radius:0;background:var(--c-page,#fff);color:var(--c-text,#222);overflow:hidden}
+dialog[data-studio-lightbox][open]{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:calc(64px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom))}
+[data-studio-lightbox] .photo-stage{display:grid;place-items:center;overflow:auto;overscroll-behavior:contain}
+.photo-stage img[data-studio-large]{width:100%;height:100%;min-height:0;object-fit:contain;cursor:zoom-in;border-radius:0}
+[data-studio-zoom],.photo-stage:not(.is-enlarged){touch-action:pan-y pinch-zoom}
+.photo-stage.is-enlarged{grid-template-columns:220%;grid-template-rows:220%}
+.photo-stage.is-enlarged img{cursor:zoom-out}
+dialog[data-studio-lightbox] button{display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0;color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:50%;cursor:pointer}
+[data-studio-lightbox] button:is([data-studio-close],[data-magnify]){position:absolute;top:calc(10px + env(safe-area-inset-top));right:16px}
+[data-studio-lightbox] button[data-magnify]{right:70px}
+[data-magnify][aria-pressed=true] .plus{display:none}
+dialog[data-studio-lightbox] button:is(:hover,:focus-visible){border-color:currentColor}
+[data-studio-lightbox] svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.photo-controls{display:flex;align-items:center;justify-content:center;gap:22px;padding-top:12px;font:500 14px/1.3 system-ui;font-variant-numeric:tabular-nums}
+.photo-controls span{min-width:6ch;text-align:center}
 @media(prefers-reduced-motion:no-preference){
   [data-studio-lightbox][open]{animation:product-photo-enter .18s ease-out}
-  @keyframes product-photo-enter{from{opacity:0;transform:scale(.97)}}
-}
-[data-product-dock][hidden]{display:none!important}
-@media(max-width:800px){
-  form[data-shop-add-form] [data-product-dock]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);align-items:center;gap:12px}
-  form[data-shop-add-form] [data-product-dock] button{min-width:0;white-space:normal;line-height:1.25;padding-inline:10px;overflow-wrap:anywhere}
-  .dock-info{display:grid;gap:3px;min-width:0;text-align:left;line-height:1.2;font-variant-numeric:tabular-nums}
-  .dock-info strong{font-size:clamp(14px,4vw,17px);overflow-wrap:anywhere}
-  .dock-info small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}
-  .dock-info small:empty{display:none}
+  @keyframes product-photo-enter{from{opacity:0}to{opacity:1}}
 }

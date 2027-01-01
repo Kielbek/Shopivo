@@ -1,3 +1,7 @@
+<dialog data-studio-lightbox aria-label="Powiększone zdjęcie produktu">
+<button type="button" data-studio-close aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<button type="button" data-magnify aria-label="Powiększ zdjęcie produktu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg></button>
+<div class="photo-stage"><img data-studio-large alt=""></div>
 {% if product.images.size > 1 %}
 <div class="photo-controls">
   <button type="button" aria-label="Poprzednie zdjęcie" data-photo-step="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
@@ -5,3 +9,4 @@
   <button type="button" aria-label="Następne zdjęcie" data-photo-step="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
 </div>
 {% endif %}
+</dialog>

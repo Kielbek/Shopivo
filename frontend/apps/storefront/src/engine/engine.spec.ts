@@ -1658,7 +1658,7 @@ describe('variant choice', () => {
       expect(fallback, p.code).toContain('type="radio" name="option-0" value="v2"');
       expect(fallback, p.code).not.toMatch(/<select[^>]*name="variant"/);
       expect(html, p.code).toContain('data-shop-variants');
-      expect(html, p.code).toContain('data-product-dock');
+      expect(html, p.code).not.toContain('data-product-dock');
       expect(html, p.code).not.toContain('data-photo-step=');
       expect(html, p.code).not.toContain('<select class="field" name="variant"');
       expect(html, p.code).not.toMatch(/<select[^>]*name="variant"/);

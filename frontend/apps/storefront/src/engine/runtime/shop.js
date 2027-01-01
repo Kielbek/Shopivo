@@ -946,7 +946,6 @@
    */
   const initialVariantMarkup = new WeakMap();
   const addingForms = new WeakSet();
-  const productDocks = new WeakMap();
 
   // All themes render their own price/Omnibus markup; the engine only swaps it.
   function showVariant(form, id, available) {
@@ -962,7 +961,6 @@
     const add = form.querySelector('button[type="submit"]');
     const status = form.querySelector('[data-shop-status]');
     if (add) add.disabled = addingForms.has(form) || available === false;
-    productDocks.get(form)?.();
     if (status && !addingForms.has(form)) status.textContent = available === false
       ? (id ? 'Ten wariant jest chwilowo niedostępny.' : 'Tej kombinacji nie ma w ofercie — wybierz inną.') : '';
   }
@@ -1044,8 +1042,23 @@
     const count = dialog.querySelector('[data-photo-index]');
     let index = Math.max(0, thumbs.findIndex(t => t.getAttribute('aria-pressed') === 'true'));
     let opener = zoom;
+    const stage = large.parentElement;
+    const magnify = dialog.querySelector('[data-magnify]');
+    function scale(active, x = .5, y = .5) {
+      stage.classList.toggle('is-enlarged', active);
+      magnify.setAttribute('aria-pressed', String(active));
+      stage.scrollLeft = active ? x * stage.scrollWidth - stage.clientWidth / 2 : 0;
+      stage.scrollTop = active ? y * stage.scrollHeight - stage.clientHeight / 2 : 0;
+    }
+    magnify.addEventListener('click', () => scale(!stage.classList.contains('is-enlarged')));
+    large.addEventListener('click', e => {
+      const r = large.getBoundingClientRect();
+      scale(!stage.classList.contains('is-enlarged'), (e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height);
+    });
+    dialog.addEventListener('close', () => scale(false));
     function select(n) {
       if (!thumbs.length) return;
+      scale(false);
       index = (n + thumbs.length) % thumbs.length;
       const thumb = thumbs[index];
       thumbs.forEach(t => t.setAttribute('aria-pressed', String(t === thumb)));
@@ -1096,7 +1109,7 @@
       let start;
       target.addEventListener('touchstart', event => {
         suppressClick = false;
-        start = event.touches.length === 1 ? event.touches[0] : null;
+        start = event.touches.length === 1 && !stage.classList.contains('is-enlarged') ? event.touches[0] : null;
       }, { passive: true });
       target.addEventListener('touchcancel', () => { start = null; });
       target.addEventListener('touchend', event => {
@@ -1111,59 +1124,7 @@
     }
   }
 
-  function setupProductDock(bar) {
-    if (productWidgets.has(bar) || !('IntersectionObserver' in window)) return;
-    const form = bar.closest('form');
-    const original = form?.querySelector('button[type="submit"]');
-    const button = bar.querySelector('button');
-    if (!original || !button) return;
-    productWidgets.add(bar);
-    const media = window.matchMedia('(max-width: 800px)');
-    const amount = bar.querySelector('[data-dock-price]');
-    const choice = bar.querySelector('[data-dock-choice]');
-    const label = button.textContent;
-    function position() {
-      if (!bar.isConnected) {
-        observer.disconnect();
-        mutations.disconnect();
-        window.removeEventListener('scroll', position);
-        media.removeEventListener('change', update);
-        return;
-      }
-      const rect = media.matches && !original.disabled && original.getBoundingClientRect();
-      const hidden = !rect || !rect.width || rect.bottom > 0;
-      if (bar.hidden !== hidden) bar.hidden = hidden;
-    }
-    function update() {
-      const id = form.elements.namedItem('variant')?.value;
-      const variant = id && form.querySelector('template[data-shop-variant="' + CSS.escape(id) + '"]');
-      const incomplete = !id && form.querySelector('[data-shop-variants]');
-      button.disabled = original.disabled;
-      button.textContent = incomplete ? tr('Wybierz wariant') : label;
-      amount.textContent = variant?.dataset?.price || amount.dataset.dockPrice;
-      choice.textContent = variant?.dataset?.title || '';
-      position();
-    }
-    button.addEventListener('click', () => {
-      if (button.disabled) return;
-      const missing = [...form.querySelectorAll('[data-shop-option]')].find(group => !group.querySelector('input:checked'));
-      if (missing) {
-        missing.scrollIntoView({ block: 'center' });
-        missing.querySelector('input')?.focus({ preventScroll: true });
-      } else original.click();
-    });
-    // A scroll jump can skip the viewport without an intersection change.
-    window.addEventListener('scroll', position, { passive: true });
-    const observer = new IntersectionObserver(position);
-    observer.observe(original);
-    const mutations = new MutationObserver(update);
-    mutations.observe(original, { attributes: true, attributeFilter: ['disabled'] });
-    productDocks.set(form, update);
-    media.addEventListener('change', update);
-    update();
-  }
   document.querySelectorAll('[data-studio-lightbox]').forEach(setupGallery);
-  document.querySelectorAll('[data-product-dock]').forEach(setupProductDock);
 
   document.querySelectorAll('[data-shop-add-form] select[name="variant"]').forEach(syncVariantSelect);
 
@@ -1401,7 +1362,6 @@
     init('[data-shop-captcha]', setupCaptcha);
     init('[data-shop-variants]', syncVariantPicker);
     init('[data-studio-lightbox]', setupGallery);
-    init('[data-product-dock]', setupProductDock);
     init('[data-shop-add-form] select[name="variant"]', syncVariantSelect);
   });
 

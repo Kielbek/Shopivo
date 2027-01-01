@@ -524,3 +524,6 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Zrzuty dla każdego motywu. Pełny widok przed zmianami na 390 px, po zmianach na 390 i 1440 px, powiększenie oraz pasek zakupu.
 - [ ] Do sprawdzenia na żywym środowisku pozostaje publikacja zmodyfikowanego układu Studio i zakup z docelowym API. Termin wysyłki pochodzi z ustawień sklepu. Brak danych przewoźnika o czasie przewozu do wyliczenia doręczenia.
 - [x] Commit `7b8fc33`. Po uwzględnieniu zmian z `f9b1a46` przeszło 146 testów silnika, 4 testy runtime oraz kontrola kontraktu szablonów.
+
+### Aktualizacja galerii
+- [x] 13 motywów. Usunięto dodatkowy pasek mobilny, pozostawiając główny formularz. Pełnoekranowy podgląd z przybliżeniem, gestami i klawiaturą. Chromium z testowym API przy 390 i 1440 px, 26 zrzutów.
