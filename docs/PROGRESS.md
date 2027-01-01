@@ -121,6 +121,9 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 ### Test galerii szablonów (2027-01-01)
 - StorefrontIT.themeDraftIsVisibleOnlyInSignedPreview oczekiwał sztywno 6 szablonów (jest 13). Teraz sprawdza, że galeria zawiera BAWILOO i VELMIRA, bez duplikatów i tylko szablony z ThemeRegistry (platforma może część ukryć). StorefrontIT 4/4 zielone.
+
+### Opinie w sklepie: „Liczba ocen po zakupie” (2027-01-01)
+- Pod średnią w sekcji opinii napis „Liczba ocen po zakupie” zamiast „Liczba opinii…”, bo liczą się też same gwiazdki bez treści. Tłumaczenia EN/DE/CS/SK/UK zaktualizowane. Testy sklepu 178/178.
 ## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
 
 - Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.
