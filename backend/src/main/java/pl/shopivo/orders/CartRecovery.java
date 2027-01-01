@@ -22,6 +22,7 @@ import pl.shopivo.email.EmailSender;
 import pl.shopivo.email.EmailTemplates;
 import pl.shopivo.newsletter.MarketingConsents;
 import pl.shopivo.orders.OrderModel.CartView;
+import pl.shopivo.shared.mail.MailText;
 import pl.shopivo.shared.crypto.Tokens;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.error.NotFoundException;
@@ -86,9 +87,10 @@ public class CartRecovery {
             throw new BusinessRuleException("INVALID_EMAIL", "Podaj prawidłowy adres e-mail.");
         }
         int updated = jdbc.update("""
-                update carts set contact_email = ?, contact_consent = ?, contact_at = now()
+                update carts set contact_email = ?, contact_consent = ?, contact_at = now(), language = ?
                 where token_hash = ? and tenant_id = ? and status = 'OPEN'
-                """, email, consent, Tokens.sha256(cartToken == null ? "" : cartToken), tenant);
+                """, email, consent, pl.shopivo.shared.tenancy.LanguageContext.current().orElse(null),
+                Tokens.sha256(cartToken == null ? "" : cartToken), tenant);
         if (updated == 0) throw new NotFoundException("Nie znaleziono koszyka.");
     }
 
@@ -153,20 +155,20 @@ public class CartRecovery {
 
     // ------------------------------------------------------------------------------------------------ reminders
 
-    private record Due(UUID cartId, UUID tenantId, String email, boolean consent, Instant contactAt) {
+    private record Due(UUID cartId, UUID tenantId, String email, boolean consent, Instant contactAt, String language) {
     }
 
     /** Sends the reminders that are due, across stores (system context). */
     public int remindDue(int batch) {
         List<Due> due = TenantContext.callAsSystem(() -> jdbc.query("""
-                select c.id, c.tenant_id, c.contact_email, c.contact_consent, c.contact_at from carts c
+                select c.id, c.tenant_id, c.contact_email, c.contact_consent, c.contact_at, c.language from carts c
                 join cart_recovery_settings s on s.tenant_id = c.tenant_id and s.enabled
                 where c.status = 'OPEN' and c.contact_email is not null and c.reminder_sent_at is null
                   and c.updated_at < now() - make_interval(hours => s.delay_hours) and c.updated_at > ?
                   and exists (select 1 from cart_items i where i.cart_id = c.id)
                 order by c.updated_at limit ?
                 """, (rs, i) -> new Due(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getBoolean(4),
-                rs.getTimestamp(5) == null ? null : rs.getTimestamp(5).toInstant()),
+                rs.getTimestamp(5) == null ? null : rs.getTimestamp(5).toInstant(), rs.getString(6)),
                 java.sql.Timestamp.from(Instant.now().minus(MAX_AGE)), batch));
         int sent = 0;
         for (Due d : due) {
@@ -192,13 +194,14 @@ public class CartRecovery {
             return false;
         }
         String token = Tokens.newToken();
-        CartView cart = carts.viewById(d.cartId());
+        // product names in the language the customer shopped in
+        CartView cart = pl.shopivo.shared.tenancy.LanguageContext.call(d.language(), () -> carts.viewById(d.cartId()));
         if (cart.lines().stream().noneMatch(OrderModel.CartLine::available)) {
             mark(d.cartId(), null);
             return false;
         }
         StoreView store = stores.current();
-        sender.send(email(store, d.email(), cart, token));
+        sender.send(email(store, d.email(), cart, token, MailText.of(d.language())));
         mark(d.cartId(), Tokens.sha256(token));
         auditLog.record(AuditEntry.tenant("marketing.cart_reminder.sent", d.tenantId(), "cart", d.cartId()));
         return true;
@@ -208,45 +211,37 @@ public class CartRecovery {
         jdbc.update("update carts set reminder_sent_at = now(), recovery_token_hash = ? where id = ?", tokenHash, cartId);
     }
 
-    EmailMessage email(StoreView store, String to, CartView cart, String token) {
+    EmailMessage email(StoreView store, String to, CartView cart, String token, MailText t) {
         String base = urlTemplate.replace("{host}", store.primaryHostname());
         String unsubscribeToken = consents.unsubscribeToken(to);
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("subject", "Twój koszyk w sklepie " + store.name() + " czeka");
+        Map<String, Object> vars = t.into(new HashMap<>());
+        vars.put("subject", t.t("cart.subject", "store", store.name()));
         vars.putAll(branding.of(store));
-        vars.put("preheader", "Produkty, które wybrałeś(-aś), wciąż są w koszyku.");
-        vars.put("heading", "Zostawiłeś(-aś) coś w koszyku");
-        vars.put("lines", List.of("Produkty, które wybrałeś(-aś) w sklepie " + store.name() + ", wciąż na Ciebie czekają.",
-                "Ceny i dostępność sprawdzimy jeszcze raz przy zamówieniu."));
+        vars.put("preheader", t.t("cart.preheader"));
+        vars.put("heading", t.t("cart.heading"));
+        vars.put("lines", List.of(t.t("cart.line1", "store", store.name()), t.t("cart.line2")));
         List<Map<String, Object>> items = new ArrayList<>();
         for (OrderModel.CartLine l : cart.lines()) {
             if (!l.available()) continue;
             Map<String, Object> item = new HashMap<>();
             item.put("name", l.name());
             if (l.variantTitle() != null && !l.variantTitle().isBlank()) item.put("variant", l.variantTitle());
-            item.put("quantity", l.quantity() + " szt.");
-            item.put("total", money(l.lineTotalMinor()));
+            item.put("quantity", t.t("cart.quantity", "n", l.quantity()));
+            item.put("total", t.money(l.lineTotalMinor(), cart.currency()));
             String image = branding.absolute(store, l.imageUrl());
             if (image != null) item.put("image", image);
             items.add(item);
         }
         vars.put("items", items);
-        vars.put("totals", List.of(Map.of("label", "Razem", "value", money(cart.subtotalMinor()))));
-        vars.put("actionUrl", base + "/koszyk?przywroc=" + token);
-        vars.put("actionLabel", "Wróć do koszyka");
-        String unsubscribe = base + "/newsletter?wypisz=1#t=" + unsubscribeToken;
+        vars.put("totals", List.of(Map.of("label", t.t("cart.total"), "value", t.money(cart.subtotalMinor(), cart.currency()))));
+        vars.put("actionUrl", base + t.path("/koszyk") + "?przywroc=" + token);
+        vars.put("actionLabel", t.t("cart.action"));
+        String unsubscribe = base + t.path("/newsletter") + "?wypisz=1#t=" + unsubscribeToken;
         vars.put("unsubscribeUrl", unsubscribe);
         EmailMessage message = templates.render("order-notice", to, vars);
         if (store.contactEmail() != null) message = message.withReplyTo(store.contactEmail());
         String oneClick = base + "/api/v1/storefront/newsletter/unsubscribe-one-click?t="
                 + java.net.URLEncoder.encode(unsubscribeToken, java.nio.charset.StandardCharsets.UTF_8);
         return message.withHeaders(Map.of("List-Unsubscribe", "<" + oneClick + ">", "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"));
-    }
-
-    static String money(long minor) {
-        NumberFormat f = NumberFormat.getNumberInstance(Locale.forLanguageTag("pl-PL"));
-        f.setMinimumFractionDigits(2);
-        f.setMaximumFractionDigits(2);
-        return f.format(minor / 100.0) + " zł";
     }
 }

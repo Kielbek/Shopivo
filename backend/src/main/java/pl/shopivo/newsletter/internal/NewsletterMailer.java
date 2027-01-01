@@ -1,9 +1,7 @@
 package pl.shopivo.newsletter.internal;
 
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -15,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import pl.shopivo.email.EmailSender;
 import pl.shopivo.email.EmailTemplates;
+import pl.shopivo.shared.mail.MailText;
 import pl.shopivo.newsletter.Newsletter.NewsletterMail;
 import pl.shopivo.newsletter.WelcomeOffer;
 import pl.shopivo.shared.tenancy.TenantContext;
@@ -29,7 +28,6 @@ import pl.shopivo.stores.Stores;
 class NewsletterMailer {
 
     private static final Logger log = LoggerFactory.getLogger(NewsletterMailer.class);
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("pl-PL"));
 
     private final Stores stores;
     private final ObjectProvider<WelcomeOffer> offers;
@@ -54,37 +52,37 @@ class NewsletterMailer {
     void on(NewsletterMail mail) {
         StoreView store = TenantContext.callInTenant(mail.tenantId(), stores::current);
         String base = urlTemplate.replace("{host}", store.primaryHostname());
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("storeName", store.name());
+        MailText t = MailText.of(mail.language());
+        Map<String, Object> vars = t.into(new HashMap<>());
+        String name = store.name();
+        vars.put("storeName", name);
         vars.putAll(branding.of(store));
         if (mail.kind() == NewsletterMail.Kind.CONFIRM) {
-            vars.put("subject", "Potwierdź zapis na newsletter sklepu " + store.name());
-            vars.put("heading", "Potwierdź zapis na newsletter");
-            vars.put("lines", List.of("Ktoś (prawdopodobnie Ty) zapisał ten adres na newsletter sklepu " + store.name() + ".",
-                    "Kliknij przycisk, aby potwierdzić. Link jest ważny 7 dni.",
-                    "Jeśli to nie Ty — zignoruj tę wiadomość. Bez potwierdzenia nie wyślemy Ci żadnych informacji handlowych."));
-            vars.put("actionUrl", base + "/newsletter#t=" + mail.token());
-            vars.put("actionLabel", "Potwierdzam zapis");
+            vars.put("subject", t.t("newsletter.confirm.subject", "store", name));
+            vars.put("heading", t.t("newsletter.confirm.heading"));
+            vars.put("lines", List.of(t.t("newsletter.confirm.line1", "store", name), t.t("newsletter.confirm.line2"),
+                    t.t("newsletter.confirm.line3")));
+            vars.put("actionUrl", base + t.path("/newsletter") + "#t=" + mail.token());
+            vars.put("actionLabel", t.t("newsletter.confirm.action"));
         } else {
             WelcomeOffer.Offer offer = offer(mail);
-            vars.put("subject", offer == null ? "Zapisano na newsletter sklepu " + store.name()
-                    : "Witamy w sklepie " + store.name() + " — " + offer.label());
-            vars.put("heading", "Dziękujemy za zapis!");
-            vars.put("lines", List.of("Od teraz będziesz otrzymywać nowości i promocje sklepu " + store.name() + "."));
-            String unsubscribe = base + "/newsletter?wypisz=1#t=" + mail.token();
+            String label = offer == null ? null : t.t("offer.first", "percent", offer.percent());
+            vars.put("subject", offer == null ? t.t("newsletter.welcome.subject", "store", name)
+                    : t.t("newsletter.welcome.subjectOffer", "store", name, "offer", label));
+            vars.put("heading", t.t("newsletter.welcome.heading"));
+            String unsubscribe = base + t.path("/newsletter") + "?wypisz=1#t=" + mail.token();
             if (offer == null) {
-                vars.put("lines", List.of("Od teraz będziesz otrzymywać nowości i promocje sklepu " + store.name() + ".",
-                        "Możesz wypisać się w każdej chwili jednym kliknięciem — zachowaj tę wiadomość."));
+                vars.put("lines", List.of(t.t("newsletter.welcome.line", "store", name), t.t("newsletter.welcome.keep")));
                 vars.put("actionUrl", unsubscribe);
-                vars.put("actionLabel", "Wypisz się z newslettera");
+                vars.put("actionLabel", t.t("newsletter.welcome.unsubscribe"));
             } else {
-                vars.put("preheader", "Twój kod: " + offer.code());
-                vars.put("offerLabel", offer.label());
+                vars.put("lines", List.of(t.t("newsletter.welcome.line", "store", name)));
+                vars.put("preheader", t.t("newsletter.welcome.code", "code", offer.code()));
+                vars.put("offerLabel", label);
                 vars.put("offerCode", offer.code());
-                vars.put("offerNote", "Wpisz kod w koszyku. Działa raz, tylko z tym adresem e-mail, do "
-                        + DAY.format(offer.endsAt().atZone(ZoneId.of(store.timezone()))) + ".");
-                vars.put("actionUrl", base + "/produkty");
-                vars.put("actionLabel", "Przejdź do sklepu");
+                vars.put("offerNote", t.t("offer.note", "date", t.day(offer.endsAt(), ZoneId.of(store.timezone()))));
+                vars.put("actionUrl", base + t.path("/produkty"));
+                vars.put("actionLabel", t.t("shop.visit"));
                 vars.put("unsubscribeUrl", unsubscribe);
             }
         }

@@ -22,6 +22,7 @@ import pl.shopivo.audit.AuditLog;
 import pl.shopivo.email.EmailMessage;
 import pl.shopivo.email.EmailSender;
 import pl.shopivo.email.EmailTemplates;
+import pl.shopivo.shared.mail.MailText;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.error.NotFoundException;
 import pl.shopivo.shared.persistence.UuidV7;
@@ -110,9 +111,9 @@ public class StockAlerts {
             throw new BusinessRuleException("TOO_MANY_ALERTS", "Czekasz już na " + OPEN_PER_EMAIL + " produktów z tego sklepu.");
         }
         jdbc.update("""
-                insert into stock_alerts (id, tenant_id, variant_id, email) values (?, ?, ?, ?)
+                insert into stock_alerts (id, tenant_id, variant_id, email, language) values (?, ?, ?, ?, ?)
                 on conflict (tenant_id, variant_id, email) where notified_at is null do nothing
-                """, UuidV7.generate(), tenant, variantId, email);
+                """, UuidV7.generate(), tenant, variantId, email, pl.shopivo.shared.tenancy.LanguageContext.current().orElse(null));
     }
 
     // ------------------------------------------------------------------------------------------------ panel
@@ -176,13 +177,14 @@ public class StockAlerts {
 
     // ------------------------------------------------------------------------------------------------ sending
 
-    private record Due(UUID id, UUID tenantId, String email, String productName, String slug, UUID variantId, String options, UUID productId) {
+    private record Due(UUID id, UUID tenantId, String email, String productName, String slug, UUID variantId, String options, UUID productId,
+            String language) {
     }
 
     /** Sends the e-mails of variants that are on sale again, across stores (system context). Oldest requests first. */
     public int notifyDue(int batch) {
         List<Due> due = TenantContext.callAsSystem(() -> jdbc.query("""
-                select a.id, a.tenant_id, a.email, p.name, p.slug, v.id, v.option_values_json, p.id
+                select a.id, a.tenant_id, a.email, p.name, p.slug, v.id, v.option_values_json, p.id, a.language
                 from stock_alerts a
                 join product_variants v on v.id = a.variant_id
                 join products p on p.id = v.product_id
@@ -194,7 +196,7 @@ public class StockAlerts {
                   and not exists (select 1 from subscriptions sub where sub.tenant_id = a.tenant_id and sub.access_ended_at is not null)
                 order by a.created_at limit ?
                 """.formatted(ON_SALE), (rs, i) -> new Due(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
-                rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7), rs.getObject(8, UUID.class)), batch));
+                rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7), rs.getObject(8, UUID.class), rs.getString(9)), batch));
         int sent = 0;
         for (Due d : due) {
             // Closed first: a request is never e-mailed twice, even if sending fails half-way
@@ -227,8 +229,9 @@ public class StockAlerts {
         String base = urlTemplate.replace("{host}", store.primaryHostname());
         String variant = title(d.options());
         String name = variant.isBlank() ? d.productName() : d.productName() + " (" + variant + ")";
-        Map<String, Object> vars = new HashMap<>();
-        vars.put("subject", d.productName() + " jest znowu dostępny");
+        MailText t = MailText.of(d.language());
+        Map<String, Object> vars = t.into(new HashMap<>());
+        vars.put("subject", t.t("stock.subject", "product", d.productName()));
         vars.putAll(branding.of(store));
         // The product itself, with its main photo, above the button
         var photos = d.productId() == null ? null : media.list(pl.shopivo.catalog.Products.IMAGE_OWNER, List.of(d.productId())).get(d.productId());
@@ -238,14 +241,13 @@ public class StockAlerts {
         String photo = photos == null || photos.isEmpty() ? null : branding.absolute(store, photos.getFirst().urls().get("w400"));
         if (photo != null) item.put("image", photo);
         vars.put("items", List.of(item));
-        vars.put("preheader", "Produkt, na który czekasz, wrócił do sklepu " + store.name() + ".");
-        vars.put("heading", "Produkt znowu jest dostępny");
-        vars.put("lines", List.of("Prosiłeś(-aś) o wiadomość, gdy „" + name + "” wróci do sklepu " + store.name() + ". Właśnie wrócił.",
-                "Liczba sztuk może być ograniczona, a produkt rezerwujemy dopiero po złożeniu zamówienia."));
-        vars.put("actionUrl", base + "/produkt/" + java.net.URLEncoder.encode(d.slug(), java.nio.charset.StandardCharsets.UTF_8)
+        vars.put("preheader", t.t("stock.preheader", "store", store.name()));
+        vars.put("heading", t.t("stock.heading"));
+        vars.put("lines", List.of(t.t("stock.line1", "product", name, "store", store.name()), t.t("stock.line2")));
+        vars.put("actionUrl", base + t.path("/produkt/") + java.net.URLEncoder.encode(d.slug(), java.nio.charset.StandardCharsets.UTF_8)
                 + "?wariant=" + d.variantId());
-        vars.put("actionLabel", "Zobacz produkt");
-        vars.put("footnote", "To jednorazowa wiadomość. Nie zapisaliśmy Cię do newslettera.");
+        vars.put("actionLabel", t.t("stock.action"));
+        vars.put("footnote", t.t("stock.note"));
         EmailMessage message = templates.render("order-notice", d.email(), vars);
         return store.contactEmail() != null ? message.withReplyTo(store.contactEmail()) : message;
     }

@@ -101,17 +101,17 @@ class StockAlertsIT extends IntegrationTest {
 
         // Still sold out: nothing goes out
         alerts.notifyDue(100);
-        assertThat(emails.count(shopper, "znowu dostępny")).isZero();
+        assertThat(emails.count(shopper, "Znowu dostępne")).isZero();
 
         // Goods received: one e-mail with the link to the variant, the request closed
         var adjusted = owner.post("/api/v1/tenants/" + t + "/inventory/" + soldOut + "/adjust", Map.of("mode", "DELTA", "quantity", 3, "reason", "RECEIPT"));
         assertThat(adjusted.status()).as(adjusted.body()).isEqualTo(200);
         alerts.notifyDue(100);
-        EmailMessage mail = emails.awaitEmail(shopper, "znowu dostępny");
-        assertThat(mail.subject()).isEqualTo("Kubek ceramiczny jest znowu dostępny");
+        EmailMessage mail = emails.awaitEmail(shopper, "Znowu dostępne");
+        assertThat(mail.subject()).isEqualTo("Znowu dostępne: Kubek ceramiczny");
         assertThat(mail.htmlBody()).contains("Sklep Powrotów", "/produkt/", "?wariant=" + soldOut, "Zobacz produkt", "jednorazowa");
         alerts.notifyDue(100);
-        assertThat(emails.count(shopper, "znowu dostępny")).isEqualTo(1);
+        assertThat(emails.count(shopper, "Znowu dostępne")).isEqualTo(1);
         overview = owner.get("/api/v1/tenants/" + t + "/stock-alerts").json();
         assertThat(overview.get("open").asInt()).isZero();
         assertThat(overview.get("sent30d").asInt()).isEqualTo(1);

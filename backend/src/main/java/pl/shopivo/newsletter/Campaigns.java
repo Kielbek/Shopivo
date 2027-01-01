@@ -637,7 +637,8 @@ public class Campaigns {
             card.put("imageUrl", p.imageUrl() == null ? null : absolute(base, p.imageUrl()));
             card.put("imageAlt", p.imageAlt() != null ? p.imageAlt() : p.name());
             // Current price only (no old price or discount: those need the 30-day lowest price, Omnibus)
-            card.put("price", (p.maxPriceMinor() > p.priceMinor() ? "od " : "") + money(p.priceMinor()));
+            card.put("price", (p.maxPriceMinor() > p.priceMinor() ? "od " : "")
+                    + pl.shopivo.shared.mail.MailText.of(null).money(p.priceMinor(), p.currency()));
             products.add(card);
         }
         if (!products.isEmpty()) {
@@ -694,13 +695,6 @@ public class Campaigns {
 
     private static String absolute(String base, String url) {
         return url == null || url.startsWith("http") ? url : base + url;
-    }
-
-    static String money(long minor) {
-        java.text.NumberFormat f = java.text.NumberFormat.getNumberInstance(Locale.forLanguageTag("pl-PL"));
-        f.setMinimumFractionDigits(2);
-        f.setMaximumFractionDigits(2);
-        return f.format(minor / 100.0) + " zł";
     }
 
     // ------------------------------------------------------------------------------------------------ main photo

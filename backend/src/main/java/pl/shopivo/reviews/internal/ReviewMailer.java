@@ -17,6 +17,7 @@ import pl.shopivo.email.EmailTemplates;
 import pl.shopivo.orders.OrderEvents;
 import pl.shopivo.orders.OrderModel.OrderView;
 import pl.shopivo.orders.Orders;
+import pl.shopivo.shared.mail.MailText;
 import pl.shopivo.reviews.Reviews;
 import pl.shopivo.shared.config.ShopivoProperties;
 import pl.shopivo.shared.tenancy.TenantContext;
@@ -53,7 +54,7 @@ class ReviewMailer {
         this.urlTemplate = urlTemplate;
     }
 
-    record Invite(String token, OrderView order, StoreView store) {
+    record Invite(String token, OrderView order, StoreView store, String language) {
     }
 
     @Async
@@ -85,14 +86,14 @@ class ReviewMailer {
                 return null;
             }
             String token = reviews.invite(orderId);
-            return token == null ? null : new Invite(token, order, stores.current());
+            return token == null ? null : new Invite(token, order, stores.current(), orders.language(orderId));
         }));
         if (inv == null) return;
-        String link = urlTemplate.replace("{host}", inv.store().primaryHostname()) + "/opinia#t=" + inv.token();
-        send(inv.order().email(), "Jak oceniasz zakupy w sklepie " + inv.store().name() + "?", "Podziel się opinią",
-                List.of("Dziękujemy za zamówienie nr " + inv.order().number() + ". Będzie nam miło, jeśli ocenisz kupione produkty —"
-                        + " Twoja opinia pomoże innym klientom.", "Link jest ważny przez 90 dni."),
-                inv.store(), link, "Oceń produkty", true, inv.order());
+        MailText t = MailText.of(inv.language());
+        String link = urlTemplate.replace("{host}", inv.store().primaryHostname()) + t.path("/opinia") + "#t=" + inv.token();
+        send(inv.order().email(), t.t("review.subject", "store", inv.store().name()), t.t("review.heading"),
+                List.of(t.t("review.line1", "no", inv.order().number()), t.t("review.line2")),
+                inv.store(), link, t.t("review.action"), t, inv.order());
     }
 
     @Async
@@ -107,14 +108,15 @@ class ReviewMailer {
         send(to, "Nowa opinia do moderacji (" + n.review().rating() + "/5)", "Nowa opinia klienta",
                 List.of(n.review().authorName() + " ocenił(a) produkt „" + n.review().productName() + "” na " + n.review().rating() + "/5.",
                         "Opinia pojawi się w sklepie po zatwierdzeniu."),
-                n.store(), properties.appUrl() + "/sklep/" + e.tenantId() + "/opinie", "Przejdź do opinii", false, null);
+                n.store(), properties.appUrl() + "/sklep/" + e.tenantId() + "/opinie", "Przejdź do opinii", null, null);
     }
 
-    /** {@code toCustomer}: the store's own message (store-branded); otherwise a platform notice to the merchant. */
+    /** {@code customer} (the customer's language): the store's own message (store-branded); otherwise a platform notice to the merchant. */
     private void send(String to, String subject, String heading, List<String> lines, StoreView store, String actionUrl, String actionLabel,
-            boolean toCustomer, OrderView order) {
+            MailText customer, OrderView order) {
         String storeName = store.name();
-        Map<String, Object> vars = new HashMap<>();
+        boolean toCustomer = customer != null;
+        Map<String, Object> vars = toCustomer ? customer.into(new HashMap<>()) : new HashMap<>();
         vars.put("subject", subject);
         vars.put("heading", heading);
         vars.put("lines", lines);

@@ -91,6 +91,25 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+### Sklep: komunikaty błędów w języku klienta (2027-01-01)
+- Kasa: błąd złożenia zamówienia i komunikat po zmianie cen/kodu (`shop.js`) przechodzą teraz przez `tr()` — wcześniej klient w sklepie /en widział polski tekst z serwera.
+- `tr()` w skrypcie sklepu: wzorce od najbardziej szczegółowego (jak w silniku na serwerze) i tłumaczenie wstawionych części („{} Usuń kod…” wokół powodu odrzucenia kodu).
+- Odrzucony formularz: obok „Formularz zawiera błędy.” pierwszy konkretny powód z `errors[]`, a pole z błędem oznaczone (`aria-invalid`) i zaznaczone.
+- Słowniki EN/DE/CS/SK/UK: ok. 110 komunikatów serwera widocznych dla klienta (konto, logowanie Google, koszyk, kasa, adres, paczkomaty, płatność, kody rabatowe z powodami odrzucenia, karty podarunkowe, zwroty, opinie, pliki cyfrowe, lojalność, „powiadom o dostępności”, formularz kontaktowy, newsletter, ogólne błędy i walidacja pól).
+- Kasa /en: „← Wróć do koszyka”, nagłówki kroków („01 / Dane kontaktowe”…), „Sposób dostawy”, „1 szt. × …”, podpowiedź wyszukiwarki katalogu — były po polsku. „/ Dodatkowe informacje” w kasie ma własne tłumaczenie (nie „Additional address details” z pola adresu).
+- Sprawdzone: sklep testowy z opublikowanym EN — zły kod rabatowy pokazuje „There is no such discount code. Check the spelling.”, skan 11 stron /en bez polskich tekstów interfejsu (zostały tylko treści sprzedawcy); test `tr()` w Node na komunikatach z serwera (EN/DE/UK); storefront 176/176.
+
+### E-maile do klientów sklepu w języku klienta (2027-01-01)
+- Wspólny słownik `email/i18n/customer.{pl,en,de,cs,sk,uk}.json` + `shared/mail/MailText` (teksty, linki z prefiksem `/en`, daty, kwoty); stopka układu (wypis, „Wiadomość od sklepu…”) i przycisk „Pobierz” tłumaczone.
+- W języku klienta: konto (potwierdzenie, „masz już konto”, reset hasła), newsletter (potwierdzenie, powitanie z kodem), przypomnienie o kodzie powitalnym, „dawno Cię nie było” (język ostatniego zamówienia), przypomnienie o przelewie, PDF, linki do plików, zaproszenie do opinii, karta podarunkowa kupiona w sklepie, „znowu dostępne”, porzucony koszyk (nazwy produktów i waluta koszyka).
+- V128: kolumna `language` w `newsletter_subscribers`, `carts`, `stock_alerts` — e-maile wysyłane później przez zadania w tle znają język z chwili zapisu.
+- Teksty neutralne płciowo (bez „-aś”); temat „Znowu dostępne: {produkt}” zamiast niegramatycznego „… jest znowu dostępny” dla nazw żeńskich.
+- Testy: `MailTextTest` (te same klucze i placeholdery we wszystkich językach), nowy `NewsletterIT` po angielsku; ModularityTests, AccountsIT, NewsletterIT, RetentionEmailsIT, ReviewsIT, StockAlertsIT, DigitalFilesIT, CartRecoveryIT, GiftCardsIT, LoyaltyIT, StorefrontProtectionIT — zielone. Podgląd w Mailpit: potwierdzenie i powitanie po angielsku.
+- Bez zmian: e-maile do sprzedawcy (po polsku), kampanie (treść pisze sprzedawca), karta podarunkowa wydana ręcznie z panelu (po polsku).
+
+### Kampanie: cena produktu w walucie produktu (2027-01-01)
+- Karty produktów w e-mailu kampanii miały zawsze dopisane „zł”; teraz kwota jest w walucie produktu (np. 12,50 € w sklepie w euro). CampaignsIT i CampaignTextTest zielone.
 ## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
 
 - Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.

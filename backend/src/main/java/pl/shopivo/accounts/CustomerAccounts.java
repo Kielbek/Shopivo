@@ -69,7 +69,7 @@ public class CustomerAccounts {
     }
 
     /** E-mail events, sent after commit: verification link, "you already have an account", password reset link. */
-    public record AccountMail(UUID tenantId, Kind kind, String email, String firstName, String token) {
+    public record AccountMail(UUID tenantId, Kind kind, String email, String firstName, String token, String language) {
         public enum Kind { VERIFY, ALREADY_REGISTERED, RESET }
     }
 
@@ -91,7 +91,7 @@ public class CustomerAccounts {
         if (existing.isPresent()) {
             Row a = existing.get();
             if (a.verifiedAt() != null) {
-                events.publishEvent(new AccountMail(tenant, AccountMail.Kind.ALREADY_REGISTERED, email, a.firstName(), null));
+                events.publishEvent(new AccountMail(tenant, AccountMail.Kind.ALREADY_REGISTERED, email, a.firstName(), null, shopLanguage()));
             } else {
                 // Not verified yet: nothing changes now. The link carries this registration's password; only the owner of the
                 // mailbox can use it, and whichever link they open decides the password.
@@ -512,6 +512,11 @@ public class CustomerAccounts {
      * New single-use token and the e-mail event. A new reset link voids earlier ones; activation links stay independent
      * (each carries its own registration's password) until one of them is used.
      */
+    /** The language the customer uses the store in (the request header), so the e-mail sent after commit matches it. */
+    private static String shopLanguage() {
+        return pl.shopivo.shared.tenancy.LanguageContext.current().orElse(null);
+    }
+
     private void issue(UUID accountId, String purpose, Duration ttl, AccountMail.Kind kind, String email, String firstName, String pendingHash) {
         UUID tenant = TenantContext.requireTenantId();
         if ("RESET".equals(purpose)) {
@@ -523,7 +528,7 @@ public class CustomerAccounts {
                 insert into customer_account_tokens (id, tenant_id, account_id, purpose, token_hash, pending_password_hash, expires_at)
                 values (?, ?, ?, ?, ?, ?, ?)
                 """, UuidV7.generate(), tenant, accountId, purpose, Tokens.sha256(token), pendingHash, Timestamp.from(Instant.now().plus(ttl)));
-        events.publishEvent(new AccountMail(tenant, kind, email, firstName, token));
+        events.publishEvent(new AccountMail(tenant, kind, email, firstName, token, shopLanguage()));
     }
 
     private Optional<UUID> peek(String token, String purpose) {
