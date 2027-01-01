@@ -40,6 +40,7 @@
 <a href="/produkty">{% render 'icon', name: 'menu', px: 20 %}Sklep</a>
 <a href="/ulubione">{% render 'icon', name: 'heart', px: 20 %}Ulubione</a>
 <a href="/koszyk">{% render 'icon', name: 'bag', px: 20 %}Koszyk</a>{% if shop.accounts_enabled %}<a href="/konto">{% render 'icon', name: 'user', px: 20 %}Konto</a>{% endif %}</nav>
+<template data-side-categories>{% render 'side-categories', nodes: shop.categories %}</template>
 </header>
 {% schema %}
 {

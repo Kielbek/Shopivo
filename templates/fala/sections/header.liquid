@@ -17,6 +17,7 @@
     <a href="/koszyk" aria-label="Koszyk">{% render 'icon', name: 'bag', px: 24 %}<b data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</b></a>
   </div>
 </div>
+<template data-side-categories>{% render 'side-categories', nodes: shop.categories %}</template>
 </header>
 {% schema %}
 {

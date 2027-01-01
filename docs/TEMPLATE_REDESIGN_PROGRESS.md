@@ -483,3 +483,8 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 
 - [x] Wszystkie 13 motywów korzysta z wysuwanego po lewej panelu przy mobilnym przycisku menu do 800 px. Panel przenosi oryginalne elementy nawigacji, zachowuje podkategorie i wyszukiwarki, blokuje przewijanie strony i respektuje ograniczenie ruchu.
 - [x] Chromium z testowym API, 320, 360, 375, 390, 430 i 768 px. W Lullorze przy 768 px widoczna pozostaje nawigacja desktopowa. Sprawdzone ponowne otwieranie, Escape, tło, przycisk zamknięcia oraz symulowany gest. 145 testów silnika, 4 runtime i kontrakt.
+
+### Menu mobilne tylko z kategoriami
+
+- [x] We wszystkich 13 motywach boczny panel zawiera wyłącznie drzewo kategorii, niezależne od pozycji menu na komputerze. District zachowuje rozmycie i oddzielne wyszukiwanie z dolnego paska.
+- [x] Testy Chromium z testowym katalogiem na 6 szerokościach, z dotychczasowym desktopowym menu Lullory przy 768 px. Sprawdzone podkategorie, pomijanie pustych gałęzi, brak dodatkowych odnośników i formularzy, osobna wyszukiwarka District. 145 testów silnika, 4 runtime oraz kontrakt.

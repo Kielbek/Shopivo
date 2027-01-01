@@ -3096,7 +3096,7 @@
   mountMenu();
   document.addEventListener('shop:section-load', mountMenu);
 })();
-// Use the original menu nodes so Studio bindings, search forms and nested categories survive.
+// Mobile navigation uses the visible catalogue tree, independently of the desktop link list.
 (() => {
   if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
   const mobile = matchMedia('(max-width: 800px)');
@@ -3105,14 +3105,15 @@
     const trigger = event.target.closest('header [data-menu], header .am-shop-menu > summary, header [data-district-search]');
     if (!trigger || !mobile.matches || active) return;
     const header = trigger.closest('header');
-    const source = trigger.matches('summary') ? trigger.parentElement.querySelector('nav')
-      : document.getElementById(trigger.getAttribute('aria-controls') || 'mobileLinks');
+    const search = trigger.hasAttribute('data-district-search');
+    const source = search ? header.querySelector('#mobileLinks form[role="search"]')
+      : header.querySelector('template[data-side-categories]')?.content;
     if (!source) return;
     event.preventDefault();
     event.stopPropagation();
     const dialog = document.createElement('dialog');
     dialog.className = 'shop-side';
-    dialog.setAttribute('aria-label', 'Menu');
+    dialog.setAttribute('aria-label', search ? 'Szukaj produktów' : 'Kategorie');
     dialog.innerHTML = '<div class="shop-side-bar"><strong></strong><button type="button" aria-label="Zamknij menu" autofocus><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><nav aria-label="Menu główne"></nav>';
     const brand = header.querySelector('.logo,.fc-brand,.am-shop-logo,.brand,#storeHeader > a');
     const title = dialog.querySelector('strong');
@@ -3120,8 +3121,16 @@
     if (brand) title.style.fontFamily = getComputedStyle(brand).fontFamily;
     dialog.classList.toggle('shop-side-dark', header.classList.contains('district-grid-header'));
     const nav = dialog.querySelector('nav');
-    nav.style.fontFamily = getComputedStyle(source).fontFamily;
-    nav.append(...source.childNodes);
+    nav.setAttribute('aria-label', dialog.getAttribute('aria-label'));
+    nav.style.fontFamily = getComputedStyle(header).fontFamily;
+    nav.append(source.cloneNode(true));
+    for (const link of nav.querySelectorAll('a')) {
+      if (link.pathname !== location.pathname) continue;
+      link.setAttribute('aria-current', 'page');
+      for (let parent = link.closest('details'); parent; parent = parent.parentElement.closest('details')) {
+        parent.open = true;
+      }
+    }
     const previous = trigger.getAttribute('aria-expanded');
     trigger.setAttribute('aria-expanded', 'true');
     const events = new AbortController();
@@ -3130,7 +3139,6 @@
       if (active !== dialog) return;
       active = null;
       events.abort();
-      source.append(...nav.childNodes);
       if (previous === null) trigger.removeAttribute('aria-expanded');
       else trigger.setAttribute('aria-expanded', previous);
       dialog.close();
@@ -3165,10 +3173,10 @@
     }, { passive: true });
     mobile.addEventListener('change', finish, options);
     window.addEventListener('pagehide', finish, options);
-    document.addEventListener('shop:section-load', () => { if (!source.isConnected) finish(); }, options);
+    document.addEventListener('shop:section-load', () => { if (!header.isConnected) finish(); }, options);
     active = dialog;
     document.body.append(dialog);
     dialog.showModal();
-    if (trigger.hasAttribute('data-district-search')) nav.querySelector('input')?.focus();
+    if (search) nav.querySelector('input')?.focus();
   }, true);
 })();

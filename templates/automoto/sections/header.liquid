@@ -116,6 +116,7 @@
 <a href="/ulubione">{% render 'icon', name: 'heart', px: 20 %}Ulubione<b data-shop-fav-count data-count="0">0</b></a>
 <a href="/koszyk">{% render 'icon', name: 'bag', px: 20 %}Koszyk<b data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</b></a>{% if shop.accounts_enabled %}<a href="/konto">{% render 'icon', name: 'user', px: 20 %}Konto</a>{% endif %}</nav>
 {% endif %}
+<template data-side-categories>{% render 'side-categories', nodes: shop.categories %}</template>
 </header>
 <template data-am-preview>
   <dialog class="am-preview" aria-label="Szczegóły produktu">

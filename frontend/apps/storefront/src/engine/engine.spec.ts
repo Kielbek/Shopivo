@@ -605,7 +605,12 @@ describe('header menu', () => {
       expect(own, p.code).not.toContain('LINK SZABLONU');
       const noBlog = await html({ ...base, store: { ...store, categories: cats, blogEnabled: false, menu: [{ label: 'Pracownia', path: '/strona/o-nas' }, { label: 'Porady', path: '/blog' }] } });
       expect(noBlog, p.code).not.toContain('>Porady<');
-      const fallback = await html({ ...base, store: { ...store, categories: cats, menu: [] } });
+      const side = /<template data-side-categories>([\s\S]*?)<\/template>/;
+      const sidebar = own.match(side)?.[1] ?? '';
+      expect(sidebar, p.code).toContain('href="/kategoria/kubki"');
+      expect(sidebar, p.code).toContain('href="/kategoria/duze"');
+      expect(sidebar, p.code).not.toMatch(/href="(?!\/kategoria\/)|<form|<input/);
+      const fallback = (await html({ ...base, store: { ...store, categories: cats, menu: [] } })).replace(side, '');
       expect(fallback, p.code).toContain('href="/kategoria/kubki"');
       if (p.code === 'AUTOMOTO') {
         // Both the mobile disclosure and the desktop catalogue include nested links.
@@ -614,7 +619,8 @@ describe('header menu', () => {
           { ...cats[1], id: 'c3', parentId: 'c2', slug: 'ceramika', depth: 2 },
           { ...cats[1], id: 'c4', slug: 'ukryte', hasProducts: false }, ...cats,
         ] } });
-        expect(nested.match(/href="\/kategoria\/ceramika"/g)).toHaveLength(2);
+        expect(nested.match(side)?.[1]).toContain('href="/kategoria/ceramika"');
+        expect(nested.replace(side, '').match(/href="\/kategoria\/ceramika"/g)).toHaveLength(2);
         expect(nested).not.toContain('/kategoria/ukryte');
       } else {
         expect(fallback, p.code).not.toContain('href="/kategoria/duze"');
