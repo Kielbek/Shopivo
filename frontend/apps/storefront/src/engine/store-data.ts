@@ -519,7 +519,7 @@ export function toCart(c: ApiCart | null, currency = 'PLN', checkout = false) {
   const visible = checkout ? selected : c.lines;
   return {
     selection_enabled: Array.isArray(c.excludedVariantIds),
-    selected_count: selectedCount, selected_lines: selected.length,
+    selected_count: selectedCount, selected_lines: selected.length, deferred_lines: c.lines.length - selected.length,
     partial: selected.length !== c.lines.length,
     currency: c.currency, requires_shipping: c.requiresShipping !== false, item_count: checkout ? selectedCount : c.itemCount,
     subtotal: c.subtotalMinor, checkout_ready: selected.length > 0 && c.checkoutReady,

@@ -97,6 +97,12 @@
   const CART_COOKIE = config.cartCookie || 'shopivo_cart';
   const FAV_COOKIE = config.favCookie || 'shopivo_fav';
   const CART_KEY = 'shopivo.cart';
+  const CART_REVISION = 'shopivo.cart.revision';
+  let cartRevision = local(CART_REVISION);
+  function publishCartChange() {
+    local(CART_REVISION, String(Date.now()));
+    cartRevision = local(CART_REVISION);
+  }
   const FAV_KEY = 'sf-wishlist';
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const preview = new URLSearchParams(location.search).get('podglad');
@@ -320,6 +326,7 @@
     return queueCart(async () => {
       const cart = await addToCartRaw(variantId, quantity, source);
       trackAddToCart(cart, variantId, quantity);
+      publishCartChange();
       setCounts(cart.itemCount, cart);
       return cart;
     });
@@ -330,6 +337,7 @@
       const token = cartToken();
       if (!token) return null;
       const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variantId), { quantity }, token);
+      publishCartChange();
       setCounts(cart.itemCount, cart);
       return cart;
     });
@@ -599,7 +607,7 @@
       input.value = draft;
       input.closest('details').open = true;
     }
-    if (document.activeElement === document.body) next?.querySelector(focusSelector)?.focus({ preventScroll: true });
+    if (focusSelector && document.activeElement === document.body) next?.querySelector(focusSelector)?.focus({ preventScroll: true });
   }
 
   document.addEventListener('change', async event => {
@@ -616,6 +624,7 @@
     root.inert = true;
     try {
       const cart = await queueCart(() => api('PATCH', '/cart/selection', { variantIds }, token));
+      publishCartChange();
       setCounts(cart.itemCount, cart);
       await refreshBasket(root, all ? '[data-basket-all]' : '[data-basket-line][value="' + CSS.escape(input.value) + '"]');
     } catch (error) {
@@ -649,9 +658,8 @@
       }
       if (panel) {
         // setCounts re-renders the panel; the cart page under it shows the same lines
-        const page = document.querySelector('[data-shop-section] [data-shop-cart-set]');
-        const section = page && sectionOf(page);
-        if (section) refreshSections([section]).catch(() => {});
+        const page = document.querySelector('.basket-page');
+        if (page) await refreshBasket(page);
         return;
       }
       const section = sectionOf(button);
@@ -851,7 +859,7 @@
   for (const type of ['pointerover', 'focusin', 'touchstart']) {
     document.addEventListener(type, (e) => {
       const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
-      if (!link || link.closest('[data-shop-drawer]')) return;
+      if (!link || link.closest('[data-shop-drawer], [data-shop-platform-page="checkout"]')) return;
       let url;
       try {
         url = new URL(link.href, location.href);
@@ -879,7 +887,7 @@
     }
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = target.closest('a[href]');
-    if (!link || link.target === '_blank' || link.hasAttribute('hreflang') || link.closest('[data-shop-drawer]')) return;
+    if (!link || link.target === '_blank' || link.hasAttribute('hreflang') || link.closest('[data-shop-drawer], [data-shop-platform-page="checkout"]')) return;
     let url;
     try {
       url = new URL(link.href, location.href);
@@ -1553,6 +1561,7 @@
     if (submit) submit.disabled = true;
     try {
       await queueCart(() => api(remove ? 'DELETE' : 'POST', remove === 'card' ? '/cart/gift-card' : '/cart/discount', remove ? undefined : { code }, token));
+      publishCartChange();
       if (form.matches('[data-shop-cart-codes]')) {
         const section = sectionOf(form);
         if (!section) location.reload();
@@ -1583,7 +1592,45 @@
     event.target.closest('[data-shop-discount]').querySelector('[data-shop-discount-apply]')?.click();
   });
 
+  function flagChangedCart(form) {
+    const notice = form.querySelector('[data-cart-changed]');
+    if (!notice) return location.assign(localPath('/koszyk'));
+    notice.hidden = false;
+    form.querySelector('[type="submit"]').disabled = true;
+    return notice;
+  }
+
+  // Also compare revisions after a back/forward cache restore, which may miss storage events.
+  function checkCartRevision() {
+    const revision = local(CART_REVISION);
+    if (revision === cartRevision) return;
+    cartRevision = revision;
+    const form = document.querySelector('[data-shop-checkout]');
+    if (form) {
+      if (!checkoutBusy.has(form)) flagChangedCart(form);
+      return;
+    }
+    const page = document.querySelector('.basket-page');
+    if (page) void refreshBasket(page);
+    const token = cartToken();
+    if (!token) {
+      setCounts(0);
+      void drawerChanged('cart');
+    } else {
+      Shop.cart.get().then(cart => {
+        if (cart && cartToken() === token) setCounts(cart.itemCount, cart);
+      }).catch(() => {});
+    }
+  }
+  window.addEventListener?.('storage', event => {
+    if (event.key === CART_REVISION) checkCartRevision();
+  });
+  window.addEventListener?.('pageshow', event => {
+    if (event.persisted) checkCartRevision();
+  });
+
   async function submitCheckout(form) {
+    if (form.querySelector('[data-cart-changed]:not([hidden])')) return;
     if (checkoutBusy.has(form)) return;
     const error = form.querySelector('[data-shop-error]');
     const say = (t) => { if (error) error.textContent = t || ''; };
@@ -1638,8 +1685,9 @@
       const res = await fetch(API + '/checkout', { method: 'POST', headers, body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
       if (!res.ok && data?.code === 'CART_CHANGED') {
-        alert(data.detail || 'Koszyk się zmienił. Sprawdź wybrane produkty.');
-        location.assign(localPath('/koszyk'));
+        checkoutBusy.delete(form);
+        busy(button, false);
+        flagChangedCart(form)?.focus();
         return;
       }
       if (!res.ok && data && (data.code === 'PRICES_CHANGED' || data.code === 'DISCOUNT_CODE_INVALID' || data.code === 'GIFT_CARD_INVALID')) {
@@ -1650,6 +1698,7 @@
       if (!res.ok) throw new Error(tr((data && data.detail) || 'Nie udało się złożyć zamówienia. Spróbuj ponownie.'));
       rememberOrder(data.orderToken);
       if (cartToken() === token) saveCartToken(data.remainingCartToken || null);
+      publishCartChange();
       if (st.pay.value === 'ONLINE') {
         try {
           const pay = await api('POST', '/orders/pay', null, null, { 'X-Order-Token': data.orderToken });

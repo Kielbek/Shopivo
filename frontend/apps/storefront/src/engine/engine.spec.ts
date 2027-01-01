@@ -1819,6 +1819,7 @@ describe('cart and favourites panel (cart-drawer)', () => {
     const checkout = toCart(input, 'PLN', true);
     expect(checkout.lines.map(line => line.variant_id)).toEqual(['v1']);
     expect(checkout.item_count).toBe(2);
+    expect(checkout.deferred_lines).toBe(1);
     expect(checkout.checkout_ready).toBe(true);
     expect(toCart({ ...input, excludedVariantIds: ['v1', 'v2'] }).checkout_ready).toBe(false);
   });

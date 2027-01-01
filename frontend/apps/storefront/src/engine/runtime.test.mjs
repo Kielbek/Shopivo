@@ -30,6 +30,8 @@ const fetch=async (path,options={})=>{
  throw Error('unexpected '+path);
 };
 const context={document,localStorage,sessionStorage:localStorage,location:loc,URL,URLSearchParams,Intl,Math,Date,JSON,fetch,console,setTimeout,clearTimeout,HTMLInputElement:class{},Element:class{},HTMLElement:class{},MutationObserver:class{observe(){}},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail}},CSS:{escape:x=>x},DOMParser:class{parseFromString(markup){return {body:{firstElementChild:el(markup.replace(/<[^>]+>/g,''))}}}}};
+const browserEvents = new Map();
+context.addEventListener = (name, fn) => browserEvents.set(name, fn);
 context.window=context;vm.createContext(context);vm.runInContext(script,context);
 const shop=context.Shop,uuid='00000000-0000-4000-8000-000000000001';
 await Promise.all([shop.cart.add(uuid),shop.cart.add(uuid)]);
@@ -42,6 +44,21 @@ await shop.cart.add(uuid);
 assert.equal(count.textContent,'3');
 await Promise.all([shop.refreshSections(['main']),shop.refreshSections(['main'])]);
 assert.equal(section.textContent,'Widok 2');assert.deepEqual(seen,['Widok 2']);
+const revision='shopivo.cart.revision';
+assert.ok(storage.get(revision));
+const notice={hidden:true},submit={disabled:false};
+const form={querySelector(sel){return sel==='[data-cart-changed]'?notice:submit;}};
+document.querySelector=sel=>sel==='[data-shop-checkout]'?form:null;
+browserEvents.get('pageshow')({persisted:true});
+assert.equal(submit.disabled,false);
+for(const [name,event] of [['storage',{key:revision}],['pageshow',{persisted:true}]]){
+  notice.hidden=true;
+  submit.disabled=false;
+  storage.set(revision,name);
+  browserEvents.get(name)(event);
+  assert.equal(submit.disabled,true);
+  assert.equal(notice.hidden,false);
+}
 });
 
 test('native variant selects update both price and Omnibus and keep unavailable variants disabled', () => {

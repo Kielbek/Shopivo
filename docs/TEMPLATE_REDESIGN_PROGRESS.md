@@ -496,3 +496,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium z testowym API — koszyk w 13 szerokościach i przejście do podsumowania w każdym motywie. Pełne zrzuty 390 i 1440 px.
 - [x] TypeScript, kontrakt szablonów, 146 testów silnika, 4 testy runtime, 26 OrdersIT na osobnej bazie PostgreSQL z Redis. Po testach wizualnych skorygowano licznik sztuk w checkout i sprawdzono testem silnika.
 - [ ] Weryfikacja na środowisku docelowym po migracji. Bez rzeczywistej płatności.
+
+## Kasa i synchronizacja koszyka
+
+- [x] Informacja o liczbie odłożonych pozycji i powrót z kasy do pełnego koszyka. Dodano tłumaczenia dla pięciu języków.
+- [x] Ostrzeżenie przy zmianie koszyka w drugiej karcie, blokada wysłania nieaktualnego zamówienia i sprawdzanie zmian po odtworzeniu strony z pamięci przeglądarki.
+- [x] Chromium z testowym API w 13 motywach. Sprawdzono szerokość kasy dla 13 rozdzielczości, zmianę wyboru w drugiej karcie, blokadę przycisku i powrót do koszyka. Pełne zrzuty 390 i 1440 px. TypeScript, kontrakt, 146 testów silnika i 4 testy runtime przeszły.
