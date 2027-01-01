@@ -2948,6 +2948,7 @@
     const nav = document.querySelector('[data-shop-nav]');
     if (current?.nav === nav) return;
     current?.observer.disconnect();
+    current?.events.abort();
     current = null;
     if (!nav) return;
     const links = Array.from(nav.children).filter(el => el.tagName === 'A');
@@ -2968,6 +2969,50 @@
     close.addEventListener('click', () => panel.hidePopover());
     panel.addEventListener('click', e => {
       if (e.target.closest('a')) panel.hidePopover();
+    });
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    more.setAttribute('aria-controls', panel.id);
+    // Keep the top-layer panel aligned even inside clipped or sticky headers.
+    function positionMenu() {
+      const rect = more.getBoundingClientRect();
+      const bottom = (nav.closest('.am-shop-nav') || header || more).getBoundingClientRect().bottom;
+      if (bottom < 0 || rect.top >= innerHeight) return panel.hidePopover();
+      const top = Math.min(bottom + 6, Math.max(rect.bottom + 4, innerHeight - 200));
+      const left = Math.max(12, Math.min(rect.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 12));
+      panel.style.setProperty('--menu-x', left + 'px');
+      panel.style.setProperty('--menu-y', top + 'px');
+    }
+    panel.addEventListener('beforetoggle', event => {
+      if (event.newState === 'open') {
+        requestAnimationFrame(() => { if (panel.matches(':popover-open')) positionMenu(); });
+        header?.querySelectorAll('details.am-catalog-menu[open]').forEach(el => el.open = false);
+        panel.scrollTop = 0;
+      }
+    });
+    panel.addEventListener('toggle', () => {
+      if (panel.matches(':popover-open')) positionMenu();
+    });
+    window.addEventListener('scroll', () => {
+      if (panel.matches(':popover-open')) positionMenu();
+    }, { ...options, passive: true });
+    panel.addEventListener('focusout', event => {
+      if (event.relatedTarget && !panel.contains(event.relatedTarget) && event.relatedTarget !== more) panel.hidePopover();
+    });
+    more.addEventListener('keydown', event => {
+      if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      event.preventDefault();
+      if (!panel.matches(':popover-open')) more.click();
+      if (panel.matches(':popover-open')) panel.querySelector(event.key === 'ArrowDown' ? 'a' : 'a:last-child')?.focus();
+    });
+    panel.addEventListener('keydown', event => {
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const items = Array.from(panel.querySelectorAll('a'));
+      const i = items.indexOf(document.activeElement);
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 :
+        (i + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items[next]?.focus();
     });
     panel.append(close);
     nav.append(more, panel);
@@ -2990,10 +3035,14 @@
         panel.insertBefore(links[--count], close.nextSibling);
         more.textContent = count ? 'Więcej' : 'Menu';
       }
+      if (!more.hidden) {
+        panel.classList.toggle('shop-menu-wide', links.length - count >= 7);
+        panel.setAttribute('aria-label', count ? 'Więcej w sklepie' : 'Menu główne');
+      }
     }
     const observer = new ResizeObserver(fit);
     observer.observe(header || nav);
-    current = { nav, observer };
+    current = { nav, observer, events };
     fit();
     document.fonts?.ready.then(fit);
   }

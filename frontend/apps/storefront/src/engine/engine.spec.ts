@@ -159,6 +159,22 @@ describe('eager first images', () => {
 });
 
 describe('rendering', () => {
+  it('keeps merchant links in the header without repeating built-in shortcuts', async () => {
+    for (const code of ['FALA', 'BABEL', 'RYTM', 'VERRA', 'LUNEA', 'MAISON']) {
+      const pkg = packages.get(code)!;
+      const renderer = new TemplateRenderer(pkg, '/_t/test/1');
+      const menu = [{ label: 'Katalog', path: '/produkty' }, { label: 'Napisz do nas', path: '/kontakt' }];
+      const ctx = { pkg, api: fakeApi([]), store: { ...store, faq: false, menu },
+        pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '' };
+      const doc = structuredClone(pkg.groups.header);
+      const header = (await renderer.renderDoc(ctx, doc)).get('header')!;
+      const nav = header.split('<nav aria-label="Menu główne">')[1].split('</nav>')[0];
+      expect(nav, code).toContain('>Napisz do nas</a>');
+      expect(nav, code).not.toContain('Pomoc i FAQ');
+      for (const { path } of menu) expect(nav.split('href="' + path + '"'), code).toHaveLength(2);
+    }
+  });
+
   it('keeps footer destinations unique and available across themes, including saved navigation', async () => {
     for (const pkg of packages.values()) {
       const renderer = new TemplateRenderer(pkg, '/_t/test/1');

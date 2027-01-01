@@ -1,0 +1,36 @@
+{%- assign entries = shop.menu -%}
+{%- if section.settings.menu_source == 'links' %}{% assign entries = section.blocks %}{% endif -%}
+{%- assign catalog = true -%}
+{%- assign contact = true -%}
+{%- assign account = shop.accounts_enabled -%}
+{%- assign help = shop.faq_url -%}
+  {%- for entry in entries -%}
+    {%- if section.settings.menu_source == 'links' -%}
+      {% assign url = entry.settings.url | link %}
+    {%- else -%}
+      {% assign url = entry.url | link %}
+    {%- endif -%}
+    {% if url == '/produkty' %}{% assign catalog = false %}{% endif %}
+    {% if url == '/kontakt' %}{% assign contact = false %}{% endif %}
+    {% if url == '/konto' %}{% assign account = false %}{% endif %}
+    {% if url == shop.faq_url %}{% assign help = false %}{% endif %}
+    {% if url == '/produkty?promocje=tak' %}{% assign sale = false %}{% endif %}
+  {%- endfor -%}
+{% if catalog %}<a href="/produkty">Wszystkie produkty</a>{% endif %}
+  {%- for entry in entries -%}
+    {%- if section.settings.menu_source == 'links' -%}
+      {% assign url = entry.settings.url | link %}
+      <a href="{{ url }}"{{ entry | block_attrs }}{{ entry | edit: 'label' }}>{{ entry.settings.label }}</a>
+    {%- else -%}
+      {% assign url = entry.url | link %}
+      <a href="{{ url }}">{{ entry.label }}</a>
+    {%- endif -%}
+  {%- endfor -%}
+{% if sale %}<a href="/produkty?promocje=tak">Wyprzedaż</a>{% endif %}
+{% if help or contact or account %}
+<div class="shop-menu-service">
+  {% if help %}<a href="{{ shop.faq_url }}">Pomoc i FAQ</a>{% endif %}
+  {% if contact %}<a href="/kontakt">Kontakt</a>{% endif %}
+  {% if account %}<a href="/konto">Moje konto</a>{% endif %}
+</div>
+{% endif %}

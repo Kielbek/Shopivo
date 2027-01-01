@@ -467,3 +467,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium z testowym API w 13 motywach. Przekierowanie gościa, zdjęcia i szerokość obu stron od 320 do 1920 px, 52 pełne zrzuty. W District także logowanie z serca, ponowne wczytanie, usunięcie, import i zmiana liczby sztuk w koszyku gościa.
 - [x] TypeScript aplikacji i testów, 144 testy silnika, 4 testy runtime, kontrola kontraktu.
 - [ ] Uruchomić scenariusz e2e AutoMoto z uruchomionym backendem i sprawdzić publikację ustawień w Studio.
+
+### Nagłówki i rozwijana nawigacja
+
+- [x] „Więcej” przy przycisku na desktopie, układ jedno- lub dwukolumnowy, obsługa klawiatury. W District osobny układ linków. W sześciu motywach z menu „Sklep” lub „Menu” osobne skróty do pomocy i konta.
+- [x] Chromium z testowym API i menu 12 linków. Sprawdzone otwarcie, geometria panelu i Escape na 13 szerokościach w każdym z 13 motywów.
+- [x] 145 testów silnika, 4 testy runtime, kontrola kontraktu szablonów i TypeScript spec.
