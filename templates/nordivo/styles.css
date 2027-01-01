@@ -528,10 +528,10 @@ html:has(:is(.nd-lightbox,.nd-sheet)[open]){overflow:hidden}
 .nd-thumbs img{width:100%;aspect-ratio:1}
 .nd-lightbox{padding:0;border:0;margin:auto;background:var(--c-page,#fff);max-width:96vw;max-height:96dvh}
 .nd-lightbox button{position:absolute;top:14px;right:14px;z-index:2}
-.nd-lightbox img{display:block;width:min(94vw,1250px);height:92dvh;object-fit:contain}
+.nd-lightbox img{display:block;width:min(94vw,1250px);height:auto;object-fit:contain}
 .nd-fast{position:fixed;inset:auto 0 0;z-index:25;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--c-page,#fff);border-top:1px solid var(--line)}
 .nd-fast button{width:100%;min-height:48px}
-body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .nd-fast{display:none}
+body:has(input:not([type=radio],[type=checkbox]):focus,textarea:focus,[data-menu][aria-expanded=true]) .nd-fast{display:none}
 @media(min-width:1000px){.nd-gallery{position:sticky;top:92px;align-self:start}}
 @media(max-width:800px){
  #pageView :is(input,textarea,select){font-size:16px}

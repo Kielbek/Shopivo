@@ -3,7 +3,7 @@
 <div class="vm-gallery studio-gallery">
 {% if product.image %}<button type="button" class="studio-gallery-main" data-studio-zoom aria-label="Powiększ zdjęcie produktu"><img data-studio-main src="{{ product.image | image_url: 'w1200' }}" alt="{{ product.image.alt | default: product.name }}" width="{{ product.image.width }}" height="{{ product.image.height }}" fetchpriority="high"><span class="studio-zoom-label" aria-hidden="true">＋ Powiększ</span></button>{% else %}<span class="vm-placeholder">Zdjęcie wkrótce</span>{% endif %}
 {% if product.images.size > 1 %}<div class="vm-thumbs" aria-label="Zdjęcia produktu">{% for img in product.images %}<button type="button" data-studio-thumb data-src="{{ img | image_url: 'w1200' }}" data-alt="{{ img.alt | default: product.name }}" aria-label="Pokaż zdjęcie {{ forloop.index }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"><img src="{{ img | image_url: 'w400' }}" alt="" loading="lazy"></button>{% endfor %}</div>{% endif %}
-<dialog class="studio-lightbox" data-studio-lightbox aria-label="Powiększone zdjęcie produktu"><button type="button" class="pill" data-studio-close aria-label="Zamknij powiększenie">Zamknij ×</button><img data-studio-large alt=""></dialog>
+<dialog class="studio-lightbox" data-studio-lightbox aria-label="Powiększone zdjęcie produktu"><button type="button" class="pill" data-studio-close aria-label="Zamknij powiększenie">Zamknij ×</button><img data-studio-large alt="">{% render 'photo-controls', product: product %}</dialog>
 </div>
 <div>
 <p class="kicker">{% if product.brand %}{{ product.brand }} · {% endif %}{{ product.category_name | default: section.settings.kicker }}</p>
@@ -19,7 +19,7 @@
 {%- for v in product.variants %}<template data-shop-variant-price="{{ v.id }}">{% render 'price', product: v %}</template><template data-shop-variant-omnibus="{{ v.id }}">{% render 'omnibus', product: v, classes: 'tiny' %}</template>{% endfor %}
 {% render 'shop-stock-note', product: product %}
 {% render 'shop-buy-row', product: product, button: 'pill vm-add' %}
-{% if product.available %}<div class="studio-buy-mobile" data-studio-mobile-buy hidden><button type="button" class="pill">Dodaj do koszyka</button></div>{% endif %}
+{% render 'product-dock', product: product, dock: 'studio-buy-mobile', button: 'pill' %}
 <p class="vm-status" role="status" aria-live="polite" data-shop-status></p>
 </form>
 {% render 'shop-notify-me', product: product %}

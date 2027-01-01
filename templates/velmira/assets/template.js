@@ -150,55 +150,7 @@
         if (open) { document.querySelectorAll('.studio-mega[open]').forEach(closeAnim); form.querySelector('input')?.focus(); }
       });
     });
-    root.querySelectorAll('.studio-gallery').forEach(gallery => {
-      if (gallery.dataset.studioReady) return;
-      gallery.dataset.studioReady = '1';
-      const main = gallery.querySelector('[data-studio-main]');
-      const zoom = gallery.querySelector('[data-studio-zoom]');
-      const dialog = gallery.querySelector('[data-studio-lightbox]');
-      const large = gallery.querySelector('[data-studio-large]');
-      if (!main || !dialog || !large) return;
-      const thumbs = [...gallery.querySelectorAll('[data-studio-thumb]')];
-      const move = direction => {
-        const active = thumbs.findIndex(t => t.getAttribute('aria-pressed') === 'true');
-        const index = (Math.max(0, active) + direction + thumbs.length) % thumbs.length;
-        thumbs[index].click();
-      };
-      thumbs.forEach(thumb => thumb.addEventListener('click', () => {
-        main.src = thumb.dataset.src;
-        main.alt = thumb.dataset.alt || '';
-        thumbs.forEach(t => t.setAttribute('aria-pressed', String(t === thumb)));
-        if (dialog.open) { large.src = main.src; large.alt = main.alt; }
-      }));
-      if (thumbs.length > 1) {
-        gallery.addEventListener('keydown', event => {
-          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-          event.preventDefault();
-          move(event.key === 'ArrowLeft' ? -1 : 1);
-          if (thumbs.includes(event.target)) thumbs.find(t => t.getAttribute('aria-pressed') === 'true')?.focus();
-        });
-        for (const target of [zoom,large]) {
-          let start;
-          target?.addEventListener('touchstart', event => {
-            start = event.touches.length === 1 ? event.touches[0] : null;
-          }, { passive:true });
-          target?.addEventListener('touchend', event => {
-            if (!start || event.touches.length) return;
-            const dx = event.changedTouches[0].clientX - start.clientX;
-            const dy = event.changedTouches[0].clientY - start.clientY;
-            start = null;
-            if (Math.abs(dx) > Math.max(50, Math.abs(dy)*1.5)) move(dx < 0 ? 1 : -1);
-          }, { passive:true });
-        }
-      }
-      zoom?.addEventListener('click', () => {
-        large.src = main.currentSrc || main.src; large.alt = main.alt;
-        if (typeof dialog.showModal === 'function') dialog.showModal();
-      });
-      dialog.querySelector('[data-studio-close]')?.addEventListener('click', () => dialog.close());
-      dialog.addEventListener('click', e => { if (e.target === dialog) { const r = dialog.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close(); } });
-      dialog.addEventListener('close', () => zoom?.focus());
-    });
+
 
     root.querySelectorAll('[data-studio-filter]').forEach(button => {
       if (button.dataset.studioReady) return;
@@ -224,15 +176,7 @@
       });
       form.addEventListener('submit', () => sheet.close());
     });
-    root.querySelectorAll('[data-studio-mobile-buy]').forEach(bar => {
-      if (bar.dataset.studioReady) return;
-      const form = bar.closest('form'); const original = form?.querySelector('button[type="submit"]'); const button = bar.querySelector('button'); if (!original || !button) return;
-      bar.dataset.studioReady = '1'; button.type = 'button';
-      const update = () => { const r = original.getBoundingClientRect(); const visible = r.bottom > 0 && r.top < innerHeight; bar.hidden = !(mobile.matches && original.getClientRects().length && !visible && !original.disabled); };
-      button.addEventListener('click', () => { if (!original.disabled) original.click(); });
-      if ('IntersectionObserver' in window) { const observer = new IntersectionObserver(() => { if (!bar.isConnected) {observer.disconnect();return;} update(); }); observer.observe(original); }
-      mobile.addEventListener('change',update); window.addEventListener('resize',update); update();
-    });
+
   }
   // "Pokaż" / "Ukryj" next to a password field
   document.addEventListener('click', e => {

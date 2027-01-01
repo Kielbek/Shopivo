@@ -1,0 +1,31 @@
+{% assign related = section.settings.products.items %}
+{% if related.size > 0 %}
+<section class="section">
+<div class="heading"><h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2></div>
+{% render 'product-grid', products: related %}
+</section>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Ostatnio oglądane",
+  "settings": [
+    {
+      "id": "heading",
+      "type": "text",
+      "label": "Nagłówek",
+      "default": "Ostatnio oglądane",
+      "max": 60
+    },
+    {
+      "id": "products",
+      "type": "product_list",
+      "label": "Produkty",
+      "default": {
+        "source": "recently_viewed",
+        "count": 4
+      }
+    }
+  ]
+}
+{% endschema %}

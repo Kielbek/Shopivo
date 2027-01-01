@@ -946,6 +946,7 @@
    */
   const initialVariantMarkup = new WeakMap();
   const addingForms = new WeakSet();
+  const productDocks = new WeakMap();
 
   // All themes render their own price/Omnibus markup; the engine only swaps it.
   function showVariant(form, id, available) {
@@ -961,6 +962,7 @@
     const add = form.querySelector('button[type="submit"]');
     const status = form.querySelector('[data-shop-status]');
     if (add) add.disabled = addingForms.has(form) || available === false;
+    productDocks.get(form)?.();
     if (status && !addingForms.has(form)) status.textContent = available === false
       ? (id ? 'Ten wariant jest chwilowo niedostępny.' : 'Tej kombinacji nie ma w ofercie — wybierz inną.') : '';
   }
@@ -983,7 +985,12 @@
       for (const input of g.querySelectorAll('input[type="radio"]')) {
         const possible = variants.some((v) => v.available && v.options[i] === input.value
           && chosen.every((c, j) => j === i || c === null || v.options[j] === c));
-        input.closest('label')?.classList.toggle('is-unavailable', !possible);
+        const label = input.closest('label');
+        label?.classList.toggle('is-unavailable', !possible);
+        const value = label?.querySelector?.('.shop-option__text')?.textContent || input.value;
+        const description = possible ? value : value + ' (' + tr('Niedostępny') + ')';
+        if (label) label.title = description;
+        input.setAttribute?.('aria-label', description);
       }
       const current = g.querySelector('[data-shop-option-current]');
       if (current) current.textContent = chosen[i] ? ': ' + chosen[i] : '';
@@ -1021,6 +1028,143 @@
     else if (e.target instanceof Element && e.target.matches('[data-shop-add-form] select[name="variant"]')) syncVariantSelect(e.target);
   });
   document.querySelectorAll('[data-shop-variants]').forEach(syncVariantPicker);
+
+  // Product media use the theme's own thumbnails and native modal. One index drives
+  // the inline photo, the expanded view and multi-photo editorial layouts.
+  const productWidgets = new WeakSet();
+  function setupGallery(dialog) {
+    if (productWidgets.has(dialog)) return;
+    const gallery = dialog.parentElement;
+    const main = gallery.querySelector('[data-studio-main]');
+    const zoom = gallery.querySelector('[data-studio-zoom]');
+    const large = dialog.querySelector('[data-studio-large]');
+    if (!main || !zoom || !large) return;
+    productWidgets.add(dialog);
+    const thumbs = [...gallery.querySelectorAll('[data-studio-thumb]')];
+    const count = dialog.querySelector('[data-photo-index]');
+    let index = Math.max(0, thumbs.findIndex(t => t.getAttribute('aria-pressed') === 'true'));
+    let opener = zoom;
+    function select(n) {
+      if (!thumbs.length) return;
+      index = (n + thumbs.length) % thumbs.length;
+      const thumb = thumbs[index];
+      thumbs.forEach(t => t.setAttribute('aria-pressed', String(t === thumb)));
+      main.src = thumb.dataset.src;
+      main.alt = thumb.dataset.alt || '';
+      if (count) count.textContent = (index + 1) + ' / ' + thumbs.length;
+      if (dialog.open) {
+        large.src = main.src;
+        large.alt = main.alt;
+      }
+      const rail = thumb.parentElement;
+      if (rail.scrollWidth > rail.clientWidth) {
+        const rect = thumb.getBoundingClientRect();
+        rail.scrollLeft += rect.left - rail.getBoundingClientRect().left + (rect.width - rail.clientWidth) / 2;
+      }
+    }
+    function expand(source) {
+      opener = source;
+      large.src = main.src;
+      large.alt = main.alt;
+      dialog.showModal();
+    }
+    thumbs.forEach((thumb, i) => thumb.addEventListener('click', () => select(i)));
+    gallery.querySelectorAll('.ln-photos button').forEach((photo, i) => {
+      photo.addEventListener('click', () => { select(i); expand(photo); });
+    });
+    let suppressClick = false;
+    zoom.addEventListener('click', event => {
+      if (!suppressClick || !event.detail) expand(zoom);
+      suppressClick = false;
+    });
+    dialog.querySelector('[data-studio-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+    });
+    dialog.addEventListener('close', () => opener.focus({ preventScroll: true }));
+    if (thumbs.length < 2) return;
+    dialog.querySelectorAll('[data-photo-step]').forEach(button => button.addEventListener('click', () => select(index + Number(button.dataset.photoStep))));
+    gallery.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      select(index + (event.key === 'ArrowLeft' ? -1 : 1));
+      if (thumbs.includes(event.target)) thumbs[index].focus({ preventScroll: true });
+    });
+    for (const target of [zoom, large]) {
+      let start;
+      target.addEventListener('touchstart', event => {
+        suppressClick = false;
+        start = event.touches.length === 1 ? event.touches[0] : null;
+      }, { passive: true });
+      target.addEventListener('touchcancel', () => { start = null; });
+      target.addEventListener('touchend', event => {
+        if (!start || event.touches.length) return;
+        const dx = event.changedTouches[0].clientX - start.clientX;
+        const dy = event.changedTouches[0].clientY - start.clientY;
+        start = null;
+        if (Math.abs(dx) <= Math.max(38, Math.abs(dy) * 1.5)) return;
+        suppressClick = true;
+        select(index + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+    }
+  }
+
+  function setupProductDock(bar) {
+    if (productWidgets.has(bar) || !('IntersectionObserver' in window)) return;
+    const form = bar.closest('form');
+    const original = form?.querySelector('button[type="submit"]');
+    const button = bar.querySelector('button');
+    if (!original || !button) return;
+    productWidgets.add(bar);
+    const media = window.matchMedia('(max-width: 800px)');
+    const amount = bar.querySelector('[data-dock-price]');
+    const choice = bar.querySelector('[data-dock-choice]');
+    const label = button.textContent;
+    function position() {
+      if (!bar.isConnected) {
+        observer.disconnect();
+        mutations.disconnect();
+        window.removeEventListener('scroll', position);
+        media.removeEventListener('change', update);
+        return;
+      }
+      const rect = media.matches && !original.disabled && original.getBoundingClientRect();
+      const hidden = !rect || !rect.width || rect.bottom > 0;
+      if (bar.hidden !== hidden) bar.hidden = hidden;
+    }
+    function update() {
+      const id = form.elements.namedItem('variant')?.value;
+      const variant = id && form.querySelector('template[data-shop-variant="' + CSS.escape(id) + '"]');
+      const incomplete = !id && form.querySelector('[data-shop-variants]');
+      button.disabled = original.disabled;
+      button.textContent = incomplete ? tr('Wybierz wariant') : label;
+      amount.textContent = variant?.dataset?.price || amount.dataset.dockPrice;
+      choice.textContent = variant?.dataset?.title || '';
+      position();
+    }
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+      const missing = [...form.querySelectorAll('[data-shop-option]')].find(group => !group.querySelector('input:checked'));
+      if (missing) {
+        missing.scrollIntoView({ block: 'center' });
+        missing.querySelector('input')?.focus({ preventScroll: true });
+      } else original.click();
+    });
+    // A scroll jump can skip the viewport without an intersection change.
+    window.addEventListener('scroll', position, { passive: true });
+    const observer = new IntersectionObserver(position);
+    observer.observe(original);
+    const mutations = new MutationObserver(update);
+    mutations.observe(original, { attributes: true, attributeFilter: ['disabled'] });
+    productDocks.set(form, update);
+    media.addEventListener('change', update);
+    update();
+  }
+  document.querySelectorAll('[data-studio-lightbox]').forEach(setupGallery);
+  document.querySelectorAll('[data-product-dock]').forEach(setupProductDock);
+
   document.querySelectorAll('[data-shop-add-form] select[name="variant"]').forEach(syncVariantSelect);
 
   document.addEventListener('submit', (e) => {
@@ -1256,6 +1400,8 @@
     };
     init('[data-shop-captcha]', setupCaptcha);
     init('[data-shop-variants]', syncVariantPicker);
+    init('[data-studio-lightbox]', setupGallery);
+    init('[data-product-dock]', setupProductDock);
     init('[data-shop-add-form] select[name="variant"]', syncVariantSelect);
   });
 

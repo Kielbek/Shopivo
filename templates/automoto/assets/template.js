@@ -132,42 +132,7 @@
         if (open) { document.querySelectorAll('.studio-mega[open]').forEach(el => el.open = false); form.querySelector('input')?.focus(); }
       });
     });
-    root.querySelectorAll('.studio-gallery').forEach(gallery => {
-      if (gallery.dataset.studioReady) return;
-      gallery.dataset.studioReady = '1';
-      const main = gallery.querySelector('[data-studio-main]');
-      const zoom = gallery.querySelector('[data-studio-zoom]');
-      const dialog = gallery.querySelector('[data-studio-lightbox]');
-      const large = gallery.querySelector('[data-studio-large]');
-      if (!main || !dialog || !large) return;
-      gallery.querySelectorAll('[data-studio-thumb]').forEach(thumb => thumb.addEventListener('click', () => {
-        main.src = thumb.dataset.src; main.alt = thumb.dataset.alt || '';
-        gallery.querySelectorAll('[data-studio-thumb]').forEach(t => t.setAttribute('aria-pressed', String(t === thumb)));
-      }));
-      const thumbs = [...gallery.querySelectorAll('[data-studio-thumb]')];
-      let start;
-      zoom?.addEventListener('pointerdown', e => {
-        start = e.isPrimary && e.pointerType === 'touch' ? [e.clientX, e.clientY] : null;
-      });
-      zoom?.addEventListener('pointercancel', () => { start = null; });
-      zoom?.addEventListener('click', e => {
-        const origin = start;
-        start = null;
-        if (origin && e.detail && thumbs.length > 1) {
-          const dx = e.clientX - origin[0], dy = e.clientY - origin[1];
-          if (Math.abs(dx) > Math.max(36, Math.abs(dy))) {
-            const index = Math.max(0, thumbs.findIndex(t => t.getAttribute('aria-pressed') === 'true'));
-            thumbs[(index + (dx < 0 ? 1 : -1) + thumbs.length) % thumbs.length].click();
-            return;
-          }
-        }
-        large.src = main.currentSrc || main.src; large.alt = main.alt;
-        if (typeof dialog.showModal === 'function') dialog.showModal();
-      });
-      dialog.querySelector('[data-studio-close]')?.addEventListener('click', () => dialog.close());
-      dialog.addEventListener('click', e => { if (e.target === dialog) { const r = dialog.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close(); } });
-      dialog.addEventListener('close', () => zoom?.focus());
-    });
+
 
     root.querySelectorAll('[data-studio-filter]').forEach(button => {
       if (button.dataset.studioReady) return;
@@ -195,30 +160,7 @@
       mobile.addEventListener('change', () => { if (sheet.open) sheet.close(); });
       if (location.hash === '#filtry') open();
     });
-    root.querySelectorAll('[data-studio-mobile-buy]').forEach(bar => {
-      if (bar.dataset.studioReady) return;
-      const form = bar.closest('form'); const original = form?.querySelector('button[type="submit"]'); const button = bar.querySelector('button'); if (!original || !button) return;
-      bar.dataset.studioReady = '1'; button.type = 'button';
-      const amount = bar.querySelector('[data-am-mobile-price]');
-      const current = form.closest('.am-detail')?.querySelector('[data-shop-price]');
-      if (current && amount) {
-        const syncPrice = () => {
-          const price = current.cloneNode(true);
-          price.querySelectorAll('del, s, .old-price').forEach(el => el.remove());
-          amount.textContent = price.textContent.trim();
-         };
-        syncPrice();
-        new MutationObserver(syncPrice).observe(current, { childList: true, subtree: true });
-      }
-      const update = () => {
-        const pastBuyButton = original.getBoundingClientRect().bottom <= 0;
-        bar.hidden = !(mobile.matches && original.getClientRects().length && pastBuyButton && !original.disabled);
-      };
-      button.addEventListener('click', () => { if (!original.disabled) original.click(); });
-      if ('IntersectionObserver' in window) { const observer = new IntersectionObserver(() => { if (!bar.isConnected) {observer.disconnect();return;} update(); }); observer.observe(original); }
-      new MutationObserver(update).observe(original, { attributes: true, attributeFilter: ['disabled'] });
-      mobile.addEventListener('change',update); window.addEventListener('resize',update); update();
-    });
+
   }
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;

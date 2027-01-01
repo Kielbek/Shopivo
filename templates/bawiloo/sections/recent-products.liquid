@@ -1,0 +1,29 @@
+{% assign related = section.settings.products.items %}
+{% if related.size > 0 %}
+<h2{{ section | edit: 'heading' }} class="mb-6 mt-16 text-2xl font-extrabold">{{ section.settings.heading }}</h2>
+{% render 'product-grid', products: related %}
+{% endif %}
+
+{% schema %}
+{
+  "name": "Ostatnio oglądane",
+  "settings": [
+    {
+      "id": "heading",
+      "type": "text",
+      "label": "Nagłówek",
+      "default": "Ostatnio oglądane",
+      "max": 60
+    },
+    {
+      "id": "products",
+      "type": "product_list",
+      "label": "Produkty",
+      "default": {
+        "source": "recently_viewed",
+        "count": 4
+      }
+    }
+  ]
+}
+{% endschema %}

@@ -512,3 +512,14 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Chromium z testowym API we wszystkich 13 motywach przy 13 szerokościach. Sprawdzono szerokość stron i okien, powrót z filtrami, kroki zwrotu, adresy, edycję, filtry punktów i powiększanie QR. 169 zrzutów. Dodatkowe próby wysyłania danych w Velmirze z przechwyceniem żądań w przeglądarce.
 - [x] 146 testów silnika, 4 testy runtime, TypeScript storefrontu, Angular ngc panelu i kontrakty szablonów. AccountsIT i ReviewsIT — 9 testów na osobnej bazie PostgreSQL z Redis, z lokalnym uruchomieniem JUnit i zmienioną konfiguracją testowych usług. Zweryfikowano zdjęcia, kontrolę własności recenzji i kwoty produktów.
 - [ ] Wdrożenie wymaga Flyway V130. Pozostaje test całego połączenia storefrontu z docelowym API, rzeczywistym przewoźnikiem i panelem. Zdjęcia są przechowywane w bazie, warto monitorować wielkość odpowiedzi przy dużych listach opinii.
+
+## Karta produktu — galeria, zakup mobilny i historia oglądania
+
+Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, Fala, Babel, Rytm, Verra, Lunea i Maison.
+
+- [x] Wspólna obsługa miniatur, gestów, klawiatury, licznika zdjęć oraz powrotu do elementu otwierającego galerię. Zachowano układ zdjęć Lunei.
+- [x] Mobilny pasek pokazuje cenę i wariant po przewinięciu głównego przycisku. Korzysta z formularza produktu. Niedostępne warianty zachowują możliwość wyboru do powiadomień.
+- [x] Domyślna strona produktu zawiera osobną sekcję „Ostatnio oglądane”. Silnik przekazuje historię do renderera, pomija bieżący produkt i ukrywa pustą sekcję. W sklepie z własnym zapisanym układem można ją dodać w Studio. Bez migracji układów.
+- [x] Chromium z testowym API i rzeczywistym rendererem. Sprawdzenie szerokości dokumentu przy 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536 i 1920 px. Na 390 px sprawdzono zmianę ceny przy zmianie rozmiaru, blokadę niedostępnego wariantu, gesty, powiększenie, klawiaturę, historię oraz pojedyncze żądanie dodania do koszyka z właściwym wariantem.
+- [x] Zrzuty dla każdego motywu. Pełny widok przed zmianami na 390 px, po zmianach na 390 i 1440 px, powiększenie oraz pasek zakupu.
+- [ ] Do sprawdzenia na żywym środowisku pozostaje publikacja zmodyfikowanego układu Studio i zakup z docelowym API. Termin wysyłki pochodzi z ustawień sklepu. Brak danych przewoźnika o czasie przewozu do wyliczenia doręczenia.

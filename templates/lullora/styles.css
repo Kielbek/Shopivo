@@ -492,7 +492,7 @@ html:has(:is(.nursery-lightbox,.nursery-sheet)[open]){overflow:hidden}
 .nursery-lightbox img{display:block;width:min(94vw,1250px);height:92dvh;object-fit:contain}
 .nursery-fast{position:fixed;inset:auto 0 0;z-index:25;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--c-page,#fff);border-top:1px solid var(--line)}
 .nursery-fast button{width:100%;min-height:48px}
-body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .nursery-fast{display:none}
+body:has(input:not([type=radio],[type=checkbox]):focus,textarea:focus,[data-menu][aria-expanded=true]) .nursery-fast{display:none}
 @media(min-width:1000px){.nursery-gallery{position:sticky;top:92px;align-self:start}}
 #shopPage .shop-platform{padding-inline:0;font-family:inherit;--shop-platform-radius:var(--shop-radius,12px)}
 #shopPage .shop-platform h2{font-size:clamp(23px,2vw,31px)}

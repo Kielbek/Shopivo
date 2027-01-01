@@ -1,0 +1,7 @@
+{% if product.images.size > 1 %}
+<div class="photo-controls">
+  <button type="button" aria-label="Poprzednie zdjęcie" data-photo-step="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <span aria-live="polite" aria-atomic="true" data-photo-index>1 / {{ product.images.size }}</span>
+  <button type="button" aria-label="Następne zdjęcie" data-photo-step="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</div>
+{% endif %}

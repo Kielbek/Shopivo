@@ -21,7 +21,7 @@
     {% endif %}
     <dialog class="nursery-lightbox" data-studio-lightbox aria-label="Powiększone zdjęcie">
       <button class="btn" data-studio-close type="button">Zamknij ×</button>
-      <img data-studio-large alt="">
+      <img data-studio-large alt="">{% render 'photo-controls', product: product %}
     </dialog>
   {% else %}<span class="nursery-placeholder">Zdjęcie wkrótce</span>{% endif %}
 </div>
@@ -39,7 +39,7 @@
 {% render 'shop-stock-note', product: product %}
 {% render 'shop-buy-row', product: product, button: 'btn' %}
 <p class="shop-feedback" role="status" aria-live="polite" data-shop-status></p>
-{% if product.available %}<div class="nursery-fast" hidden><button type="button" class="btn">Dodaj do koszyka</button></div>{% endif %}
+{% render 'product-dock', product: product, dock: 'nursery-fast', button: 'btn' %}
 </form>
 {% render 'shop-notify-me', product: product %}
 {% render 'shop-bundle-items', product: product %}

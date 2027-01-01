@@ -17,7 +17,7 @@
     {% endif %}
     <dialog class="nd-lightbox" data-studio-lightbox aria-label="Powiększone zdjęcie">
       <button class="pill" data-studio-close type="button">Zamknij ×</button>
-      <img data-studio-large alt="">
+      <img data-studio-large alt="">{% render 'photo-controls', product: product %}
     </dialog>
   {% else %}<span class="nd-placeholder">Zdjęcie wkrótce</span>{% endif %}
 </div>
@@ -34,7 +34,7 @@
 {%- for v in product.variants %}<template data-shop-variant-price="{{ v.id }}">{% render 'price', product: v %}{% if v.on_sale %} <del class="tiny">{{ v.compare_at | money: v.currency | remove: ',00' }}</del>{% endif %}</template><template data-shop-variant-omnibus="{{ v.id }}">{% render 'omnibus', product: v, classes: 'tiny' %}</template>{% endfor %}
 {% render 'shop-stock-note', product: product %}
 {% render 'shop-buy-row', product: product, button: 'pill' %}
-{% if product.available %}<div class="nd-fast" hidden><button type="button" class="pill">Dodaj do koszyka</button></div>{% endif %}
+{% render 'product-dock', product: product, dock: 'nd-fast', button: 'pill' %}
 <p class="nd-status" role="status" aria-live="polite" data-shop-status></p>
 </form>
 {% render 'shop-notify-me', product: product %}

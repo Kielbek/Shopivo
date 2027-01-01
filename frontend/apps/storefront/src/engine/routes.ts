@@ -958,7 +958,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     const seen = api.isDemo ? [] : (cookie(req.headers.cookie, SEEN_COOKIE) ?? '').split(',').filter((id) => UUID.test(id));
     const viewed = [...new Set([...(current && UUID.test(current) ? [current] : []), ...seen])].slice(0, 20);
     const ctx: RenderContext = {
-      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart, store.currency, page.type === 'checkout'), head: '', footer: '',
+      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, signals, viewed, cart: toCart(cart, store.currency, page.type === 'checkout'), head: '', footer: '',
       docs: docsOf(template.doc), editing: t.query['edycja'] === '1' && store.preview && !!store.panelOrigin,
     };
     // In another language: its texts, its switch; the editor always shows the store in Polish

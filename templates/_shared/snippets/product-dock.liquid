@@ -1,0 +1,9 @@
+{% if product.available %}
+<div class="{{ dock }}" data-product-dock hidden>
+  <div class="dock-info">
+    <strong data-dock-price="{{ product.price | money: product.currency }}">{{ product.price | money: product.currency }}</strong>
+    <small data-dock-choice></small>
+  </div>
+  <button type="button" class="{{ button }}">Dodaj do koszyka</button>
+</div>
+{% endif %}
