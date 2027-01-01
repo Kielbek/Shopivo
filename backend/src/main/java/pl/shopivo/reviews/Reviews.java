@@ -123,7 +123,10 @@ public class Reviews {
         return new Invitation(order.number(), suggestedAuthor(order.firstName(), order.lastName()), List.copyOf(items.values()));
     }
 
-    public record ReviewInput(UUID productId, Integer rating, String body, String authorName) {
+    public record ReviewInput(UUID productId, Integer rating, String body, String authorName, List<String> photos) {
+        public ReviewInput(UUID productId, Integer rating, String body, String authorName) {
+            this(productId, rating, body, authorName, List.of());
+        }
     }
 
     @Transactional
@@ -182,6 +185,39 @@ public class Reviews {
                 photos.get(r.productId()))).toList();
     }
 
+    public record Written(long number, String name, UUID productId, int rating, String body, String status,
+            String reply, Instant createdAt, List<String> photos) {}
+
+    public List<Written> written(String email, int offset) {
+        if (!enabled()) return List.of();
+        return jdbc.query("""
+                select o.number, i.name, r.* from product_reviews r
+                join orders o on o.id = r.order_id and o.tenant_id = r.tenant_id
+                join lateral (select name from order_items where tenant_id = r.tenant_id and order_id = r.order_id
+                             and product_id = r.product_id order by position limit 1) i on true
+                where r.tenant_id = ? and lower(o.email) = lower(?)
+                order by r.created_at desc, r.id limit 7 offset ?
+                """, (rs, n) -> new Written(rs.getLong("number"), rs.getString("name"), rs.getObject("product_id", UUID.class),
+                rs.getInt("rating"), rs.getString("body"), rs.getString("status"), rs.getString("reply"),
+                ts(rs,"created_at"), pl.shopivo.shared.CustomerPhotos.read(rs.getString("photos"))), TenantContext.requireTenantId(), email, offset);
+    }
+
+    /** Caller resolves a verified account's own order. Never let edits bypass moderation. */
+    @Transactional
+    public void edit(OrderView order, ReviewInput in) {
+        if (!enabled() || !isVerifiedPurchase(order)) throw new BusinessRuleException("REVIEW_LOCKED", "Nie można edytować tej opinii.");
+        if (in.rating() == null || in.rating() < 1 || in.rating() > 5)
+            throw new BusinessRuleException("INVALID_RATING", "Wybierz ocenę od 1 do 5 gwiazdek.");
+        String photos = pl.shopivo.shared.CustomerPhotos.encode(in.photos());
+        int count = jdbc.update("""
+                update product_reviews set rating = ?, body = ?, status = 'PENDING', moderated_by = null, moderated_at = null,
+                       photos = case when ? then photos else ? end
+                where tenant_id = ? and order_id = ? and product_id = ?
+                """, in.rating(), clean(in.body(), 2000, "Opinia"), in.photos() == null, photos,
+                TenantContext.requireTenantId(), order.id(), in.productId());
+        if (count != 1) throw new NotFoundException("Nie znaleziono opinii.");
+    }
+
     private void store(OrderView order, ReviewInput in) {
         if (in.productId() == null || order.items().stream().noneMatch(i -> in.productId().equals(i.productId()))) {
             throw new BusinessRuleException("PRODUCT_NOT_IN_ORDER", "Ten produkt nie należy do zamówienia.");
@@ -196,11 +232,11 @@ public class Reviews {
         UUID id = UuidV7.generate();
         // Reviews with enough stars go live at once when the store chose so; the rest wait for approval in the panel
         int autoMin = preferences.current().aftersale().reviewsAutoMin();
-        Status status = autoMin > 0 && in.rating() >= autoMin ? Status.APPROVED : Status.PENDING;
+        Status status = (in.photos() == null || in.photos().isEmpty()) && autoMin > 0 && in.rating() >= autoMin ? Status.APPROVED : Status.PENDING;
         int inserted = jdbc.update("""
-                insert into product_reviews (id, tenant_id, product_id, order_id, author_name, rating, body, status) values (?, ?, ?, ?, ?, ?, ?, ?)
+                insert into product_reviews (id, tenant_id, product_id, order_id, author_name, rating, body, status, photos) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 on conflict (order_id, product_id) do nothing
-                """, id, TenantContext.requireTenantId(), in.productId(), order.id(), author, in.rating(), body, status.name());
+                """, id, TenantContext.requireTenantId(), in.productId(), order.id(), author, in.rating(), body, status.name(), pl.shopivo.shared.CustomerPhotos.encode(in.photos()));
         if (inserted == 0) throw new ConflictException("ALREADY_REVIEWED", "Ten produkt został już oceniony.");
         events.publishEvent(new ReviewSubmitted(TenantContext.requireTenantId(), id));
     }
@@ -242,7 +278,7 @@ public class Reviews {
 
     // ------------------------------------------------------------------------------------------------ public
 
-    public record PublicReview(String authorName, int rating, String body, Instant createdAt, String reply, Instant repliedAt) {
+    public record PublicReview(String authorName, int rating, String body, Instant createdAt, String reply, Instant repliedAt, List<String> photos) {
     }
 
     public record Summary(double average, long count, long[] distribution) {
@@ -289,9 +325,9 @@ public class Reviews {
         };
         Long total = jdbc.queryForObject("select count(*) from product_reviews where tenant_id = ? and product_id = ? and status = 'APPROVED'",
                 Long.class, tenant, productId);
-        List<PublicReview> items = jdbc.query("select author_name, rating, body, created_at, reply, replied_at from product_reviews"
+        List<PublicReview> items = jdbc.query("select author_name, rating, body, created_at, reply, replied_at, photos from product_reviews"
                 + " where tenant_id = ? and product_id = ? and status = 'APPROVED' order by " + order + ", id limit ? offset ?", (rs, i) -> new PublicReview(rs.getString(1), rs.getInt(2), rs.getString(3), ts(rs, "created_at"), rs.getString(5),
-                ts(rs, "replied_at")), tenant, productId, pageable.getPageSize(), pageable.getOffset());
+                ts(rs, "replied_at"), pl.shopivo.shared.CustomerPhotos.read(rs.getString(7))), tenant, productId, pageable.getPageSize(), pageable.getOffset());
         return new PageImpl<>(items, pageable, total == null ? 0 : total);
     }
 
@@ -315,7 +351,7 @@ public class Reviews {
     // ------------------------------------------------------------------------------------------------ moderation
 
     public record ReviewView(UUID id, UUID productId, String productName, UUID orderId, long orderNumber, String authorName, int rating,
-            String body, Status status, String reply, Instant repliedAt, Instant moderatedAt, Instant createdAt) {
+            String body, Status status, String reply, Instant repliedAt, Instant moderatedAt, Instant createdAt, List<String> photos) {
     }
 
     @Transactional(readOnly = true)
@@ -380,7 +416,7 @@ public class Reviews {
         return reviews.stream().map(r -> {
             Orders.OrderLabel l = labels.get(r.orderId());
             return new ReviewView(r.id(), r.productId(), l == null ? null : l.productNames().get(r.productId()), r.orderId(),
-                    l == null ? 0 : l.number(), r.authorName(), r.rating(), r.body(), r.status(), r.reply(), r.repliedAt(), r.moderatedAt(), r.createdAt());
+                    l == null ? 0 : l.number(), r.authorName(), r.rating(), r.body(), r.status(), r.reply(), r.repliedAt(), r.moderatedAt(), r.createdAt(), r.photos());
         }).toList();
     }
 
@@ -388,7 +424,7 @@ public class Reviews {
         return new ReviewView(rs.getObject("id", UUID.class), rs.getObject("product_id", UUID.class), null,
                 rs.getObject("order_id", UUID.class), 0, rs.getString("author_name"), rs.getInt("rating"),
                 rs.getString("body"), Status.valueOf(rs.getString("status")), rs.getString("reply"), ts(rs, "replied_at"),
-                ts(rs, "moderated_at"), ts(rs, "created_at"));
+                ts(rs, "moderated_at"), ts(rs, "created_at"), pl.shopivo.shared.CustomerPhotos.read(rs.getString("photos")));
     }
 
     private static Instant ts(ResultSet rs, String col) throws SQLException {

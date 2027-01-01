@@ -1991,6 +1991,9 @@
       body: { name: d.name.trim(), company: (d.company || '').trim() || null, line1: d.line1.trim(), line2: (d.line2 || '').trim() || null,
         postalCode: d.postalCode.trim(), city: d.city.trim(), countryCode: 'PL', phone: (d.phone || '').trim() || null, isDefault: !!d.isDefault } }),
     'address-delete': (d) => ({ method: 'DELETE', path: ACCOUNT + '/addresses/' + encodeURIComponent(d.id), then: 'reload', confirm: 'Usunąć ten adres?' }),
+    'review-edit': (d) => ({ method: 'PUT', path: ACCOUNT + '/reviews', then: 'reload',
+      body: { orderNumber: Number(d.orderNumber), productId: d.productId, rating: Number(d.rating), body: d.body.trim() || null,
+        photos: d.removePhotos ? [] : null } }),
     review: (d) => ({ method: 'POST', path: ACCOUNT + '/reviews', then: 'done',
       body: { orderNumber: Number(d.orderNumber), productId: d.productId, rating: Number(d.rating), body: (d.body || '').trim() || null } }),
     return: (d, form) => ({ method: 'POST', path: ACCOUNT + `/orders/${Number(d.orderNumber)}/returns`, then: 'done',
@@ -2034,7 +2037,163 @@
     return null;
   }
 
+  document.addEventListener('click', event => {
+    const filter = event.target.closest?.('[data-points-filter]');
+    if (!filter) return;
+    const history = filter.closest('[data-points-history]');
+    history.querySelectorAll('[data-points-filter]').forEach(button => button.setAttribute('aria-pressed', String(button === filter)));
+    history.querySelectorAll('[data-points-kind]').forEach(row => {
+      row.hidden = filter.dataset.pointsFilter !== 'all' && row.dataset.pointsKind !== filter.dataset.pointsFilter;
+    });
+    history.querySelector('[data-points-empty]').hidden = !!history.querySelector('[data-points-kind]:not([hidden])');
+  });
+
+  // Account actions use the same pricing, stock and discount endpoints as the cart.
+  document.addEventListener('click', async event => {
+    const button = event.target.closest?.('[data-reorder],[data-reward-copy],[data-reward-use]');
+    if (!button || button.disabled) return;
+    const reorder = button.hasAttribute('data-reorder');
+    const box = button.closest(reorder ? '.sp-order-actions' : 'li');
+    const result = box.querySelector(reorder ? '[data-reorder-result]' : '[data-reward-result]');
+    result.hidden = false;
+    result.textContent = '';
+    busy(button, true);
+    try {
+      if (reorder) {
+        const skipped = [];
+        let added = 0;
+        for (const item of box.querySelectorAll('[data-reorder-id]')) {
+          try {
+            if (!UUID.test(item.dataset.reorderId)) throw new Error();
+            await addToCart(item.dataset.reorderId, Number(item.dataset.qty));
+            added++;
+          } catch { skipped.push(item.textContent); }
+        }
+        if (!skipped.length) return location.assign(localPath('/koszyk'));
+        result.textContent = tr('Nie udało się dodać:') + ' ' + skipped.join(', ') + '. ';
+        if (added) {
+          const link = document.createElement('a');
+          link.href = localPath('/koszyk');
+          link.textContent = tr('Zobacz koszyk');
+          result.append(link);
+          button.hidden = true;
+        }
+      } else {
+        const code = box.querySelector('code').textContent.trim();
+        if (button.hasAttribute('data-reward-copy')) {
+          await navigator.clipboard.writeText(code);
+          result.textContent = tr('Skopiowano kod.');
+        } else {
+          const token = cartToken();
+          if (!token) throw new Error(tr('Najpierw dodaj produkty do koszyka.'));
+          const cart = await Shop.cart.get();
+          if (!cart?.itemCount) throw new Error(tr('Najpierw dodaj produkty do koszyka.'));
+          if (cart.discount?.code && cart.discount.code !== code && !window.confirm(tr('Zastąpić aktualny kod rabatowy?'))) return;
+          await queueCart(() => api('POST', '/cart/discount', { code }, token));
+          publishCartChange();
+          location.assign(localPath('/koszyk'));
+        }
+      }
+    } catch (error) {
+      result.textContent = button.hasAttribute('data-reward-copy') ? tr('Zaznacz i skopiuj kod ręcznie.') : error.message;
+    } finally { busy(button, false); }
+  });
+
+  async function photoData(file) {
+    if (!['image/jpeg','image/webp','image/png'].includes(file.type) || file.size > 10485760)
+      throw new Error(tr('Wybierz JPG, PNG lub WebP do 10 MB.'));
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement('canvas');
+      for (const size of [800, 640, 480, 320]) {
+        const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const jpeg = canvas.toDataURL('image/jpeg', 0.78).split(',')[1];
+        if (jpeg.length <= 120000) return jpeg;
+      }
+      throw new Error(tr('Wybierz mniejsze zdjęcie.'));
+    } finally { bitmap.close(); }
+  }
+
+  document.addEventListener('change', event => {
+    const input = event.target;
+    if (!input.matches?.('[data-customer-photos]')) return;
+    const preview = input.form.querySelector('[data-photo-preview]');
+    preview.replaceChildren();
+    const error = input.form.querySelector('[data-shop-error]');
+    error.textContent = '';
+    if (input.files.length > 2) {
+      input.value = '';
+      error.textContent = tr('Wybierz maksymalnie dwa zdjęcia.');
+      return;
+    }
+    for (const file of input.files) {
+      const img = document.createElement('img');
+      img.alt = file.name;
+      img.onload = img.onerror = () => URL.revokeObjectURL(img.src);
+      img.src = URL.createObjectURL(file);
+      preview.append(img);
+    }
+    if (input.files.length) {
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.textContent = tr('Usuń zdjęcia');
+      clear.onclick = () => { input.value = ''; preview.replaceChildren(); };
+      preview.append(clear);
+    }
+  });
+
+  function returnStep(form, second) {
+    form.querySelector('[data-return-first]').hidden = second;
+    form.querySelector('[data-return-second]').hidden = !second;
+    form.querySelector('[data-return-next]').hidden = second;
+    form.querySelector('.sp-dialog-actions [data-account-close]').hidden = second;
+    form.querySelector('[data-return-back]').hidden = !second;
+    form.querySelector('[type=submit]').hidden = !second;
+    form.querySelector('[data-return-stage]').textContent = tr(second ? '2 / 2 · Szczegóły zgłoszenia' : '1 / 2 · Wybierz produkty');
+    form.querySelector('[data-shop-error]').textContent = '';
+    form.querySelector('.sp-dialog-content').scrollTop = 0;
+  }
+  document.addEventListener('click', event => {
+    const btn = event.target.closest?.('[data-return-next],[data-return-back]');
+    if (!btn || btn.form.getAttribute('aria-busy') === 'true') return;
+    const form = btn.form;
+    const next = btn.hasAttribute('data-return-next');
+    if (next && ![...form.querySelectorAll('[data-return-item]')].some(el => Number(el.value) > 0)) {
+      const error = form.querySelector('[data-shop-error]');
+      error.textContent = tr('Wybierz co najmniej jeden produkt.');
+      error.focus();
+      return;
+    }
+    if (next && [...form.querySelectorAll('[data-return-item]')].some(input => !input.reportValidity())) return;
+    returnStep(form, next);
+    form.querySelector('[data-return-stage]').focus({ preventScroll: true });
+  });
+
+  const dialogSnapshot = form => JSON.stringify([...form.elements].map(el =>
+    el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value));
+  let changedForm = null;
+  let originalValues = '';
+  function hasEdits() {
+    return changedForm && changedForm.closest('dialog')?.open && dialogSnapshot(changedForm) !== originalValues;
+  }
+  function canDiscard() {
+    return !hasEdits() || window.confirm(tr('Odrzucić niezapisane zmiany?'));
+  }
+  window.addEventListener?.('beforeunload', event => {
+    if (hasEdits()) { event.preventDefault(); event.returnValue = true; }
+  });
+
   async function submitAction(form) {
+    if (form.querySelector('[data-return-next]:not([hidden])')) {
+      form.querySelector('[data-return-next]').click();
+      return;
+    }
     if (form.getAttribute('aria-busy') === 'true') return;
     const dialog = form.closest('.sp-account-dialog');
     const name = form.dataset.shopForm;
@@ -2075,7 +2234,10 @@
     form.setAttribute('aria-busy', 'true');
     dialog?.querySelectorAll('[data-account-close]').forEach(control => control.disabled = true);
     try {
+      const files = form.querySelector('[data-customer-photos]')?.files;
+      if (files?.length) req.body.photos = await Promise.all([...files].map(photoData));
       const result = await api(req.method, req.path, req.body, null, extra);
+      if (changedForm === form) changedForm = null;
       if (name === 'invite-review') {
         finishInvitationItem(form, true);
       } else if (req.then === 'done') {
@@ -2189,6 +2351,14 @@
       available += Number(input.max);
       if (input.validity.valid) selected += Number(input.value);
     }
+    const estimate = form.querySelector('[data-estimate]');
+    const picked = [...form.querySelectorAll('[data-return-item]')].filter(el => Number(el.value) > 0);
+    estimate.hidden = !picked.length || picked.some(el => !el.dataset.net);
+    if (!estimate.hidden) {
+      const total = picked.reduce((sum, el) => sum + Math.round(Number(el.dataset.net) * Number(el.value) / Number(el.dataset.original)), 0);
+      estimate.textContent = tr(form.elements.kind.value === 'COMPLAINT' ? 'Wartość produktów' : 'Szacowany zwrot za produkty') + ' · ' +
+        new Intl.NumberFormat(document.documentElement.lang || 'pl', { style: 'currency', currency: estimate.dataset.currency }).format(total / 100);
+    }
     selection.hidden = available < 2;
     const all = selection.querySelector('[data-return-all]');
     all.checked = selected === available && available > 0;
@@ -2219,12 +2389,13 @@
   }
 
   document.addEventListener('change', (event) => {
-    if (event.target.matches('#account-return input[name="kind"]')) updateReturnReason(event.target.form);
+    if (event.target.matches('#account-return input[name="kind"]')) { updateReturnReason(event.target.form); updateReturnSelection(event.target.form); }
   });
 
   // Account dialogs use native focus confinement and return focus to the opener.
   const accountNotice = 'shopivo.accountNotice';
   const accountMessages = {
+    'review-edit': 'Opinia została przekazana do moderacji.',
     address: 'Adres został zapisany.',
     'address-delete': 'Adres został usunięty.',
     profile: 'Zapisano dane.',
@@ -2249,7 +2420,7 @@
     if (!trigger) return;
     if (trigger.hasAttribute('data-account-close')) {
       const current = trigger.closest('dialog');
-      if (current && !current.querySelector('[aria-busy="true"]')) current.close();
+      if (current && !current.querySelector('[aria-busy="true"]') && canDiscard()) current.close();
       return;
     }
     const kind = trigger.dataset.accountOpen || 'address';
@@ -2262,6 +2433,7 @@
       for (const phone of form.querySelectorAll('input[type="tel"]')) phone.value = phone.defaultValue;
     }
     if (kind === 'return') {
+      returnStep(form, false);
       updateReturnReason(form);
       form.querySelectorAll('[data-return-item]').forEach(updateReturnQuantity);
       updateReturnSelection(form);
@@ -2287,10 +2459,14 @@
       const card = trigger.closest('.shop-points-qr');
       dialog.querySelector('[data-account-code]').replaceChildren(card.querySelector('svg').cloneNode(true), card.querySelector('code').cloneNode(true));
     }
+    changedForm = form;
+    originalValues = form ? dialogSnapshot(form) : '';
     dialog.oncancel = (event) => {
-      if (form?.getAttribute('aria-busy') === 'true') event.preventDefault();
+      if (form?.getAttribute('aria-busy') === 'true' || !canDiscard()) event.preventDefault();
     };
     dialog.onclose = () => {
+      if (changedForm === form) changedForm = null;
+      form?.querySelector('[data-photo-preview]')?.replaceChildren();
       form?.querySelectorAll('[data-shop-password-reveal][aria-pressed="true"]').forEach(button => button.click());
       form?.reset();
     };

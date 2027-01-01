@@ -52,6 +52,8 @@ class StorefrontAccountController {
     static final String OAUTH_COOKIE = "shopivo_oauth";
 
     private final StorefrontTenants storefront;
+    private final java.util.Optional<pl.shopivo.accounts.OrderPoints> loyalty;
+    private final List<pl.shopivo.orders.ShippingCarriers> carriers;
     private final CustomerAccounts accounts;
     private final pl.shopivo.accounts.GoogleSignIn google;
     private final RateLimiter rateLimiter;
@@ -62,7 +64,10 @@ class StorefrontAccountController {
 
     StorefrontAccountController(StorefrontTenants storefront, CustomerAccounts accounts, RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha,
             ShopivoProperties properties, List<pl.shopivo.orders.OnlinePayments> online, pl.shopivo.accounts.GoogleSignIn google,
-            pl.shopivo.stores.StorePreferences preferences) {
+            pl.shopivo.stores.StorePreferences preferences, java.util.Optional<pl.shopivo.accounts.OrderPoints> loyalty,
+            List<pl.shopivo.orders.ShippingCarriers> carriers) {
+        this.loyalty = loyalty;
+        this.carriers = carriers;
         this.preferences = preferences;
         this.google = google;
         this.online = online;
@@ -318,17 +323,21 @@ class StorefrontAccountController {
     record CustomerOrder(long number, Instant createdAt, String status, String paymentStatus, String paymentMethod, long totalMinor,
             String currency, String shippingMethodName, String trackingNumber, Object shippingAddress, long subtotalMinor, long shippingMinor,
             long paymentFeeMinor, List<Line> items, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, long giftCardMinor,
-            long discountMinor, String discountCode, PickupPoint pickupPoint, List<pl.shopivo.orders.Returns.CaseSummary> cases) {
+            long discountMinor, String discountCode, PickupPoint pickupPoint, List<pl.shopivo.orders.Returns.CaseSummary> cases, String trackingUrl, Integer points) {
         /** {@code imageUrl}: the product's current main photo (null when it has none or was deleted). */
-        record Line(UUID id, UUID productId, String name, String variantTitle, int quantity, long lineTotalMinor, String imageUrl) {
+        record Line(UUID id, UUID variantId, UUID productId, String name, String variantTitle, int quantity, long lineTotalMinor, String imageUrl) {
         }
 
         static CustomerOrder of(OrderView o, List<pl.shopivo.orders.Returns.CaseSummary> cases) {
+            return of(o, cases, null, null);
+        }
+
+        static CustomerOrder of(OrderView o, List<pl.shopivo.orders.Returns.CaseSummary> cases, String trackingUrl, Integer points) {
             return new CustomerOrder(o.number(), o.createdAt(), o.status().name(), o.paymentStatus().name(), o.paymentMethod().name(),
                     o.totalMinor(), o.currency(), o.shippingMethodName(), o.trackingNumber(), o.shippingAddress(), o.subtotalMinor(),
-                    o.shippingMinor(), o.paymentFeeMinor(), o.items().stream().map(i -> new Line(i.id(), i.productId(), i.name(), i.variantTitle(),
+                    o.shippingMinor(), o.paymentFeeMinor(), o.items().stream().map(i -> new Line(i.id(), i.variantId(), i.productId(), i.name(), i.variantTitle(),
                             i.quantity(), i.lineTotalMinor(), i.imageUrl())).toList(), o.giftFeeMinor(),
-                    o.giftWrap(), o.giftWrapFeeMinor(), o.giftCardMinor(), o.discountMinor(), o.discountCode(), o.pickupPoint(), cases);
+                    o.giftWrap(), o.giftWrapFeeMinor(), o.giftCardMinor(), o.discountMinor(), o.discountCode(), o.pickupPoint(), cases, trackingUrl, points);
         }
     }
 
@@ -374,7 +383,13 @@ class StorefrontAccountController {
         UUID id = signedIn(tenant, request).id();
         OrderView o = run(tenant, () -> accounts.order(id, number));
         TenantContext.runInTenant(tenant, () -> online.forEach(p -> p.refresh(o)));
-        return noStore(run(tenant, () -> CustomerOrder.of(accounts.order(id, number), List.of())));
+        return noStore(run(tenant, () -> {
+            OrderView current = accounts.order(id, number);
+            String link = current.trackingNumber() == null || current.shippingCarrier() == null ? null
+                    : carriers.stream().flatMap(c -> c.trackingUrl(current.shippingCarrier(), current.trackingNumber()).stream())
+                            .filter(url -> url.startsWith("https://")).findFirst().orElse(null);
+            return CustomerOrder.of(current, List.of(), link, loyalty.map(l -> l.orderPoints(id, current.id())).orElse(null));
+        }));
     }
 
     record PaymentRedirect(String redirectUrl) {
@@ -416,7 +431,24 @@ class StorefrontAccountController {
         return noStore(run(tenant, () -> accounts.reviewable(id)));
     }
 
-    record AccountReview(long orderNumber, UUID productId, Integer rating, String body, String authorName) {
+    record AccountReview(long orderNumber, UUID productId, Integer rating, String body, String authorName, List<String> photos) {
+    }
+
+    @GetMapping("/reviews/written")
+    ResponseEntity<List<Reviews.Written>> written(HttpServletRequest request, @RequestParam(defaultValue = "0") int offset) {
+        UUID tenant = guard(request);
+        UUID id = signedIn(tenant, request).id();
+        return noStore(run(tenant, () -> accounts.written(id, Math.max(0, offset))));
+    }
+
+    @PutMapping("/reviews")
+    ResponseEntity<Void> editReview(HttpServletRequest request, @RequestBody AccountReview body) {
+        UUID tenant = guard(request);
+        UUID id = signedIn(tenant, request).id();
+        rateLimiter.consume("acc-review:" + id, 30, Duration.ofMinutes(10));
+        TenantContext.runInTenant(tenant, () -> accounts.editReview(id, body.orderNumber(),
+                new Reviews.ReviewInput(body.productId(), body.rating(), body.body(), null, body.photos())));
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/reviews")
@@ -425,7 +457,7 @@ class StorefrontAccountController {
         UUID id = signedIn(tenant, request).id();
         rateLimiter.consume("acc-review:" + id, 30, Duration.ofMinutes(10));
         run(tenant, () -> {
-            accounts.review(id, body.orderNumber(), new Reviews.ReviewInput(body.productId(), body.rating(), body.body(), body.authorName()));
+            accounts.review(id, body.orderNumber(), new Reviews.ReviewInput(body.productId(), body.rating(), body.body(), body.authorName(), body.photos()));
             return null;
         });
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).build();

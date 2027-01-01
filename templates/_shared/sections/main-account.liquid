@@ -14,7 +14,7 @@
     </div>
     {% render 'account-navigation', account: account %}
     <details class="sp-mobile-account">
-      <summary>Moje konto<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg></summary>
+      <summary>{% for tab in account.tabs %}{% if tab.current %}{{ tab.label }}{% endif %}{% endfor %}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg></summary>
       {% render 'account-navigation', account: account %}
     </details>
   </aside>
@@ -23,13 +23,22 @@
       {% when 'zamowienia' %}Moje zamówienia
       {% when 'punkty' %}Program lojalnościowy
       {% when 'adresy' %}Adresy dostawy
-      {% when 'opinie' %}Produkty do oceny
+      {% when 'opinie' %}Moje opinie
       {% when 'zwroty' %}Zwroty i reklamacje
       {% when 'ustawienia' %}Ustawienia konta
     {% endcase %}</h1>
     <p class="sp-account-feedback" role="status" hidden data-account-feedback></p>
 {%- case account.tab %}
 {%- when 'zamowienia' %}
+{% unless account.order_filter.active or account.order_page > 1 %}
+<section class="account-welcome">
+<h2>Witaj{% if account.first_name != blank %}, {{ account.first_name }}{% endif %}!</h2>
+<div>
+{% if account.orders.first %}<a href="{{ account.orders.first.url }}"><small>Ostatnie zamówienie</small><strong>Nr {{ account.orders.first.name }} · {{ account.orders.first.status }}</strong></a>{% endif %}
+{% if account.loyalty %}<a href="/konto?zakladka=punkty"><small>Do wykorzystania</small><strong>{{ account.loyalty.balance }} pkt</strong></a>{% endif %}
+{% if account.review_total > 0 %}<a href="/konto?zakladka=opinie"><small>Produkty do oceny</small><strong>{{ account.review_total }} →</strong></a>{% endif %}
+</div></section>
+{% endunless %}
 {% if account.order_filter %}{% render 'shop-history-tools', filter: account.order_filter %}{% endif %}
 {%- if account.orders.size > 0 %}
 {% assign paged_orders = account.newer_orders | default: account.older_orders %}
@@ -82,7 +91,40 @@
   </div>
 {%- else %}{% render 'platform-empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: 'Przejdź do zamówień', link: '/konto', icon: 'return' %}{% endif %}
 {%- when 'opinie' %}
-{%- if account.reviews.size > 0 %}
+<nav class="account-switch" aria-label="Moje opinie">
+<a href="/konto?zakladka=opinie"{% unless account.showing_written %} aria-current="page"{% endunless %}>Do oceny<span data-review-count> ({{ account.review_total }})</span></a>
+<a href="/konto?zakladka=opinie&widok=wystawione"{% if account.showing_written %} aria-current="page"{% endif %}>Wystawione</a>
+</nav>
+{% if account.showing_written %}
+<ul class="sp-acc-list">
+{% for r in account.written %}
+<li class="sp-acc-box account-written">
+<div class="sp-account-task"><strong>{{ r.name }}</strong><span class="account-badge">{{ r.status_label }}</span></div>
+<small>{{ r.date }} · zamówienie nr {{ r.order_name }}</small>
+<span aria-label="Ocena {{ r.rating }} na 5">{% for n in (1..5) %}{% if n <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+{% if r.body != blank %}<p>{{ r.body | newline_to_br }}</p>{% endif %}
+{% render 'customer-gallery', photos: r.photos %}
+{% if r.reply != blank %}<div class="account-answer"><strong>Odpowiedź sklepu</strong><p>{{ r.reply | newline_to_br }}</p></div>{% endif %}
+{% assign edit_id = 'edit-review-' | append: forloop.index %}
+<button type="button" class="sp-button sp-secondary" data-account-open="{{ edit_id }}">Edytuj opinię</button>
+<dialog class="sp-account-dialog" id="account-{{ edit_id }}" aria-labelledby="{{ edit_id }}-title">
+<form data-shop-form="review-edit">
+{% render 'account-dialog-head', id: edit_id, title: 'Edytuj opinię' %}
+<div class="sp-dialog-content"><strong>{{ r.name }}</strong>
+<input type="hidden" name="orderNumber" value="{{ r.number }}"><input type="hidden" name="productId" value="{{ r.productId }}">
+<fieldset class="sp-rating-field"><legend>Ocena</legend>{% render 'shop-review-stars', rating: r.rating %}</fieldset>
+<label class="sp-auth-label">Opinia<textarea name="body" maxlength="2000" rows="4" class="sp-field">{{ r.body }}</textarea></label>
+{% if r.photos.size > 0 %}<label><input type="checkbox" name="removePhotos"> Usuń dotychczasowe zdjęcia</label>{% endif %}
+{% render 'customer-photos' %}
+<p class="sp-muted">Nowe zdjęcia zastąpią dotychczasowe. Po zapisaniu opinia wróci do moderacji.</p>
+<p data-shop-error role="alert" class="checkout-error"></p></div>
+{% render 'account-dialog-actions', label: 'Zapisz zmiany', danger: false %}
+</form></dialog></li>
+{% else %}<li>Nie masz jeszcze wystawionych opinii.</li>{% endfor %}
+</ul>
+{% if account.written_previous %}<a class="sp-button sp-secondary" href="{{ account.written_previous }}">Nowsze opinie</a>{% endif %}
+{% if account.written_next %}<a class="sp-button sp-secondary" href="{{ account.written_next }}">Starsze opinie</a>{% endif %}
+{%- elsif account.reviews.size > 0 %}
 <p class="sp-acc-note sp-acc-note--top">Po sprawdzeniu przez sklep Twoja opinia pojawi się na stronie produktu.</p>
 {% render 'shop-review-pages', account: account %}
 <ul class="sp-acc-list" data-review-list data-total="{{ account.review_total | default: account.reviews.size }}" data-offset="{{ account.review_offset | default: 0 }}">
@@ -103,6 +145,7 @@
     <legend class="sp-auth-label">Ocena</legend>
     {% render 'shop-review-stars' %}
   </fieldset>
+  {% render 'customer-photos' %}
   <label class="sp-auth-label">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="4" class="sp-field sp-acc-textarea" placeholder="Co sprawdziło się w tym produkcie?"></textarea></label>
   <p class="checkout-error sp-auth-error" role="alert" tabindex="-1" data-shop-error></p>
   </div>

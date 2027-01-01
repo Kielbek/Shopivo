@@ -259,6 +259,7 @@ export interface ApiAccount { email: string; firstName: string; lastName: string
 export interface ApiAccountFull extends ApiAccount { id: string; emailVerified: boolean; }
 export interface ApiSavedAddress { id: string; name: string; company: string | null; line1: string; line2: string | null; postalCode: string; city: string; phone: string | null; isDefault: boolean; }
 export interface ApiCustomerOrder {
+  trackingUrl?: string | null; points?: number | null;
   cases?: { number: number; kind: string; status: string; hasReply: boolean }[];
   number: number; createdAt: string; status: string; paymentStatus: string; paymentMethod: string; totalMinor: number; currency: string;
   shippingMethodName: string | null; trackingNumber: string | null; subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number;
@@ -266,7 +267,7 @@ export interface ApiCustomerOrder {
   discountMinor?: number; discountCode?: string | null;
   pickupPoint?: { code: string; address: string | null } | null;
   shippingAddress: { name: string; line1: string; line2: string | null; postalCode: string; city: string } | null;
-  items: { id: string; name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number; imageUrl?: string | null }[];
+  items: { id: string; variantId?: string; name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number; imageUrl?: string | null }[];
 }
 export interface ApiReturn {
   number: number; orderNumber: number; kind: 'WITHDRAWAL' | 'COMPLAINT'; status: string; merchantNote: string | null; createdAt: string;
@@ -723,14 +724,14 @@ export function toFaqPage(faq: ApiFaq): TplFaqPage {
 
 export interface ApiProductReviews {
   summary: { average: number; count: number; distribution: number[] };
-  reviews: ApiPage<{ authorName: string; rating: number; body: string | null; createdAt: string; reply: string | null; repliedAt: string | null }>;
+  reviews: ApiPage<{ authorName: string; rating: number; body: string | null; createdAt: string; reply: string | null; repliedAt: string | null; photos?: string[] }>;
 }
 
 export interface TplReviews {
   average: number; count: number;
   /** 5 → 1 stars: {stars, count, percent} */
   distribution: { stars: number; count: number; percent: number }[];
-  items: { author: string; rating: number; body: string | null; date: string; iso: string; reply: string | null }[];
+  items: { author: string; rating: number; body: string | null; date: string; iso: string; reply: string | null; photos?: string[] }[];
   page: number; pages: number; prev_url: string | null; next_url: string | null;
 }
 
@@ -748,7 +749,7 @@ export function toReviews(r: ApiProductReviews, url: string): TplReviews {
       return { stars, count: n, percent: count ? Math.round((n / count) * 100) : 0 };
     }),
     items: r.reviews.items.map((i) => ({ author: i.authorName, rating: i.rating, body: i.body, date: REVIEW_DATE.format(new Date(i.createdAt)),
-      iso: i.createdAt.slice(0, 10), reply: i.reply })),
+      iso: i.createdAt.slice(0, 10), photos: i.photos, reply: i.reply })),
     page: pageNo, pages: r.reviews.totalPages,
     prev_url: pageNo > 1 ? link(pageNo - 1) : null,
     next_url: pageNo < r.reviews.totalPages ? link(pageNo + 1) : null,
@@ -798,7 +799,8 @@ export function toLoyalty(l: ApiLoyalty, currency: string, prefix = '', now = Da
     }
   };
   return {
-    card: loyaltyCard(l.cardNumber), progress: Math.max(0, Math.min(l.balance, s.pointsPerReward)),
+    card: loyaltyCard(l.cardNumber), progress: Math.max(0, l.balance) % s.pointsPerReward,
+    redeemable_value: l.redeemableUnits * s.rewardMinor, next_reward: s.pointsPerReward - Math.max(0, l.balance) % s.pointsPerReward,
     balance: l.balance, pending: l.pending, currency, points_per_zloty: s.pointsPerZloty, points_per_reward: s.pointsPerReward,
     reward: s.rewardMinor, pending_days: s.pendingDays, missing: Math.max(0, s.pointsPerReward - l.balance),
     options: [...units].map((u) => ({ units: u, points: u * s.pointsPerReward, value: u * s.rewardMinor })),

@@ -330,9 +330,14 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     if (page > 1) params.set('strona', String(page));
     return params.size ? '/konto?' + params : '/konto';
   }
+  type Written = { number: number; productId: string; name: string; rating: number; status: string;
+    body: string | null; reply: string | null; createdAt: string; photos?: string[] };
+
   function accountPage(account: ApiAccountFull, tab: string, orders: ApiCustomerOrder[], reviews: PendingReview[],
     returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true, loyalty: ApiLoyalty | null = null, currency = 'PLN', orderPage = 1,
-    filter?: HistoryFilter, reviewTotal = reviews.length, reviewOffset = 0): PageResult {
+    filter?: HistoryFilter, reviewTotal = reviews.length, reviewOffset = 0, written?: Written[]): PageResult {
+    const history = historyUrl(orderPage, filter, tab);
+    const orderLink = (n: number) => '/konto/zamowienia/' + n + history.slice('/konto'.length);
     const claims = tab === 'zwroty';
     const statuses = claims ? RETURN_STATUS : ORDER_STATUS;
     const listed = claims ? returns.length : orders.length;
@@ -344,10 +349,15 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
       type: 'account', status: 200, title: 'Moje konto', data: {
         account: {
           tab, email: account.email, first_name: account.firstName, last_name: account.lastName, phone: account.phone ?? '',
-          tabs: [['zamowienia', 'Zamówienia'], ['punkty', 'Punkty'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Do oceny'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
+          tabs: [['zamowienia', 'Zamówienia'], ['punkty', 'Punkty'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Opinie'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
             // „Do oceny” only while the store collects reviews (Sklep i zakupy → Zwroty i opinie)
             .filter(([id]) => (id !== 'opinie' || reviewsOn) && (id !== 'punkty' || !!points))
             .map(([id, label]) => ({ id, label: id === 'opinie' && reviewTotal ? `${label} (${reviewTotal})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
+          showing_written: !!written,
+          written: written?.slice(0, 6).map(r => ({ ...r, date: date(r.createdAt), product_id: r.productId, order_number: r.number,
+            order_name: prefix + r.number, status_label: r.status === 'APPROVED' ? 'Opublikowana' : r.status === 'REJECTED' ? 'Odrzucona' : 'W moderacji' })),
+          written_previous: written && reviewOffset ? reviewLink(Math.max(0, reviewOffset - 6)) + '&widok=wystawione' : null,
+          written_next: written && written.length > 6 ? reviewLink(reviewOffset + 6) + '&widok=wystawione' : null,
           review_total: reviewTotal,
           review_offset: reviewOffset,
           review_end: reviewOffset + reviews.length,
@@ -362,7 +372,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           order_page: orderPage,
           newer_orders: orderPage > 1 ? historyUrl(orderPage - 1, filter, tab) : null,
           older_orders: listed > (claims ? aftersalePerPage : ordersPerPage) && orderPage < MAX_PAGE ? historyUrl(orderPage + 1, filter, tab) : null,
-          orders: orders.slice(0, ordersPerPage).map((o) => ({ number: o.number, name: prefix + o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
+          orders: orders.slice(0, ordersPerPage).map((o) => ({ number: o.number, name: prefix + o.number, url: orderLink(o.number), date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
             payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
             cases: (o.cases ?? []).map(c => ({
               number: c.number, kind: c.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja',
@@ -373,7 +383,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             items: o.items.slice(0, 4).map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, image: lineImage(i.imageUrl, i.name) })) })),
           reviews: reviews.map((r) => ({ order_number: r.orderNumber, order_name: prefix + r.orderNumber, product_id: r.productId, name: r.name, image: lineImage(r.imageUrl, r.name) })),
           returns: returns.slice(0, aftersalePerPage).map((r) => ({ number: r.number, kind: r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja', order_number: r.orderNumber, order_name: prefix + r.orderNumber,
-            order_url: `/konto/zamowienia/${r.orderNumber}`, date: date(r.createdAt), status: RETURN_STATUS[r.status] ?? r.status, status_code: r.status,
+            order_url: orderLink(r.orderNumber), date: date(r.createdAt), status: RETURN_STATUS[r.status] ?? r.status, status_code: r.status,
             reason: r.reason, value: r.valueMinor, currency: r.currency ?? currency,
             decision_date: date(r.decidedAt ?? null), completion_date: date(r.completedAt ?? null),
             lines: r.items.map(i => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, value: i.lineValueMinor, image: lineImage(i.imageUrl, i.name) })),
@@ -388,11 +398,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
 
   type ReturnOptions = {
     kinds: string[];
-    returnable: Record<string, number>;
+    returnable: Record<string, number>; netAmounts?: Record<string, number>; withdrawalDeadline?: string | null;
     cases?: { orderItemId: string; number: number; kind: string; status: string; quantity: number; reply: string | null }[];
   };
 
-  function accountOrderPage(o: ApiCustomerOrder, options: ReturnOptions, prefix: string, reviewsEnabled: boolean): PageResult {
+  function accountOrderPage(o: ApiCustomerOrder, options: ReturnOptions, prefix: string, reviewsEnabled: boolean, back = '/konto'): PageResult {
     // A return can cover several lines. Only the first occurrence owns the fragment ID.
     const linkedCases = new Set<number>();
     function caseAnchor(number: number) {
@@ -408,12 +418,18 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           payment_method: o.paymentMethod, reviews_enabled: reviewsEnabled,
           discount: o.discountMinor ?? 0, discount_code: o.discountCode ?? null,
           pickup_point: o.pickupPoint ?? null,
+          back, points: o.points, tracking_url: o.trackingUrl?.startsWith('https://') ? o.trackingUrl : null,
+          withdrawal_days: options.withdrawalDeadline && options.kinds.includes('WITHDRAWAL')
+            ? Math.max(0, Math.ceil((Date.parse(options.withdrawalDeadline) - Date.now()) / 86400000)) : null,
+          steps: ['NEW', 'PROCESSING', 'SHIPPED', 'COMPLETED'].filter(k => k !== 'SHIPPED' || o.shippingMethodName || o.status === 'SHIPPED')
+            .map((key, index, list) => ({ label: ORDER_STATUS[key], current: key === o.status, reached: index <= list.indexOf(o.status) })),
+          reorder: o.items.some(i => !!i.variantId),
           tracking: o.trackingNumber, currency: o.currency, subtotal: o.subtotalMinor, shipping: o.shippingMinor, shipping_method: o.shippingMethodName,
           payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, gift_wrap_fee: o.giftWrapFeeMinor ?? 0, total: o.totalMinor,
           gift_card: o.giftCardMinor ?? 0, amount_due: o.totalMinor - (o.giftCardMinor ?? 0),
           address: o.shippingAddress ? { name: o.shippingAddress.name, line1: o.shippingAddress.line1, line2: o.shippingAddress.line2,
             postal_code: o.shippingAddress.postalCode, city: o.shippingAddress.city } : null,
-          items: o.items.map((i) => ({ id: i.id, name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor,
+          items: o.items.map((i) => ({ id: i.id, variant_id: i.variantId, net: options.netAmounts?.[i.id], name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor,
             image: lineImage(i.imageUrl, i.name),
             cases: (options.cases ?? []).filter(c => c.orderItemId === i.id).map(c => ({
               number: c.number, kind: c.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja',
@@ -484,14 +500,16 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         if (prefix && term.startsWith(prefix) && /^\d+$/.test(term.slice(prefix.length))) term = term.slice(prefix.length);
         if (term) params.set('q', term);
         if (status) params.set('status', status);
-        const [history, pending, cases, addresses, loyalty] = await Promise.all([
+        const showWritten = tab === 'opinie' && prefsOf(store).aftersale.reviewsEnabled && t.query['widok'] === 'wystawione';
+        const [history, pending, cases, addresses, loyalty, written] = await Promise.all([
           tab === 'zamowienia' ? api.get<{ orders: ApiCustomerOrder[]; statuses: string[] }>('/account/orders/history?' + params) : null,
           prefsOf(store).aftersale.reviewsEnabled
-            ? api.get<{ items: PendingReview[]; total: number }>(`/account/reviews/pending/page?offset=${reviewOffset}&limit=${tab === 'opinie' ? aftersalePerPage : 0}`)
+            ? api.get<{ items: PendingReview[]; total: number }>(`/account/reviews/pending/page?offset=${reviewOffset}&limit=${tab === 'opinie' && !showWritten ? aftersalePerPage : 0}`)
             : { items: [], total: 0 },
           tab === 'zwroty' ? api.get<{ items: ApiReturn[]; statuses: string[] }>('/account/returns/history?' + params) : null,
           tab === 'adresy' ? api.get<ApiSavedAddress[]>('/account/addresses') : Promise.resolve([]),
           api.optional<ApiLoyalty | null>('/account/loyalty', null),
+          showWritten ? api.get<Written[]>('/account/reviews/written?offset=' + reviewOffset) : undefined,
         ]);
         const orders = history?.orders ?? [];
         const statuses = (history ?? cases)?.statuses;
@@ -499,12 +517,12 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         if (orderPage > 1 && !(cases?.items.length || orders.length)) {
           return { type: 'account', data: {}, title: '', status: 302, redirect: historyUrl(1, filter, tab) };
         }
-        if (reviewOffset && !pending.items.length) {
+        if (reviewOffset && !showWritten && !pending.items.length) {
           return { type: 'account', data: {}, title: '', status: 302, redirect: '/konto?zakladka=opinie' };
         }
         return accountPage(account, tab, orders, pending.items, cases?.items ?? [], addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled,
           // Loyalty thresholds and personal codes use the main currency, even when browsing in another one.
-          loyalty, store.currencies?.[0] || store.currency || 'PLN', orderPage, filter, pending.total, reviewOffset);
+          loyalty, store.currencies?.[0] || store.currency || 'PLN', orderPage, filter, pending.total, reviewOffset, written);
       }
       case 'account_order': {
         if (sampleAccount(store, t)) {
@@ -520,7 +538,14 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           throw e;
         }
         const options = await api.optional<ReturnOptions>(`/account/orders/${o.number}/return-options`, { kinds: [], returnable: {} });
-        return accountOrderPage(o, options, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled);
+        const originTab = t.query['zakladka'] === 'zwroty' ? 'zwroty' : 'zamowienia';
+        const status = t.query['status'];
+        const back = historyUrl(pageNumber(t.query['strona']), {
+          query: typeof t.query['szukaj'] === 'string' ? t.query['szukaj'].slice(0, 120) : '',
+          status: typeof status === 'string' && Object.hasOwn(originTab === 'zwroty' ? RETURN_STATUS : ORDER_STATUS, status) ? status : '',
+          statuses: [],
+        }, originTab);
+        return accountOrderPage(o, options, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled, back);
       }
       case 'review':
         // The invitation is loaded in the browser: its token (from the e-mail link fragment) never reaches this server

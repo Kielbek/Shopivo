@@ -45,7 +45,13 @@ const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Do moderacji', AP
                 </div>
                 <p class="mt-1 text-[12px] text-ink-muted">{{ r.productName ?? 'Produkt usunięty' }} ·
                   <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia', r.orderId]">zamówienie {{ r.orderNumber }}</a></p>
-                @if (r.body) {<p class="mt-2 whitespace-pre-line text-[14px] text-ink">{{ r.body }}</p>} @else {<p class="mt-2 text-[13px] text-ink-muted">Sama ocena, bez komentarza.</p>}
+                @if (r.photos?.length) {
+              <div class="my-3 flex flex-wrap gap-2">@for (photo of r.photos; track $index) {
+                <details><summary class="cursor-zoom-in"><img class="h-20 w-20 rounded object-cover" [src]="'data:image/jpeg;base64,' + photo" alt="Zdjęcie klienta"></summary>
+                <img class="max-h-96 max-w-full object-contain" [src]="'data:image/jpeg;base64,' + photo" alt="Powiększone zdjęcie klienta"></details>
+              }</div>
+            }
+            @if (r.body) {<p class="mt-2 whitespace-pre-line text-[14px] text-ink">{{ r.body }}</p>} @else {<p class="mt-2 text-[13px] text-ink-muted">Sama ocena, bez komentarza.</p>}
                 @if (r.reply && replying() !== r.id) {
                   <div class="mt-3 rounded-[8px] bg-canvas px-3 py-2 text-[13px]"><p class="text-[12px] font-medium text-ink-muted">Twoja odpowiedź</p><p class="whitespace-pre-line">{{ r.reply }}</p></div>
                 }

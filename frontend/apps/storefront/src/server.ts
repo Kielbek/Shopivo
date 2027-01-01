@@ -171,6 +171,8 @@ app.get('/pobierz/:token/:file', (req, res, next) => void streamDownload(req, re
 app.get('/api/v1/storefront/downloads/:token/:file', (req, res, next) => void streamDownload(req, res, next, req.params['token'], req.params['file']));
 
 // Storefront API (cart and checkout included). Bodies are small JSON documents — anything larger is refused here.
+// Bounded JPEG attachments are accepted only by account review and return endpoints.
+app.use(/^\/api\/v1\/storefront\/account\/(reviews|orders\/\d+\/returns)$/, express.raw({ type: 'application/json', limit: '256kb' }));
 app.all('/api/v1/storefront/{*path}', express.raw({ type: () => true, limit: '64kb' }), (req, res, next) => {
   if (!['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
     res.status(405).end();

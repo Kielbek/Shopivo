@@ -440,6 +440,9 @@ describe('loyalty points in the account', () => {
       ],
       codes: [{ code: 'PKT-AB12CD34', amountMinor: 500, used: false, createdAt: '2026-12-20T12:00:00Z' }] } as const;
     const loyalty = toLoyalty(api as never, 'PLN', 'S-', now);
+    expect(loyalty).toMatchObject({ progress: 50, next_reward: 50, redeemable_value: 6000 });
+    const exact = toLoyalty({ ...api, balance: 100, redeemableUnits: 1 } as never, 'PLN');
+    expect(exact).toMatchObject({ progress: 0, next_reward: 100, redeemable_value: 500 });
     // 1–10 rewards and all 12 at once
     expect(loyalty.options.map((o) => o.units)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
     expect(loyalty.options[11 - 1]).toEqual({ units: 12, points: 1200, value: 6000 });
