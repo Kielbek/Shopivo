@@ -51,11 +51,11 @@ export function audienceLabel(a: Pick<AdminAnnouncement, 'audience' | 'planCodes
                         [attr.aria-label]="a.tone === 'WARNING' ? 'Ważne' : 'Informacja'"></span>
                       <span class="truncate">{{ a.title }}</span>
                     </a>
-                    <p class="truncate pl-3.5 text-[12.5px] text-ink-muted">{{ a.body }}</p>
+                    <p class="truncate pl-3.5 text-[13px] text-ink-muted">{{ a.body }}</p>
                   </td>
                   <td>
                     <p class="truncate">{{ audience(a) }}</p>
-                    <p class="text-[12.5px] text-ink-muted">{{ a.reach }} {{ storesWord(a.reach) }}</p>
+                    <p class="text-[13px] text-ink-muted">{{ a.reach }} {{ storesWord(a.reach) }}</p>
                   </td>
                   <td class="text-[13px]">
                     <p class="whitespace-nowrap">od {{ a.startsAt | svDate }}</p>
@@ -70,7 +70,7 @@ export function audienceLabel(a: Pick<AdminAnnouncement, 'audience' | 'planCodes
         </div>
       }
     </sv-card>
-    <p class="mt-3 text-[12.5px] text-ink-muted">„Zamknięte” to liczba osób, które ukryły komunikat w swoim panelu. Każda osoba z zespołu sklepu zamyka go dla siebie.</p>
+    <p class="mt-3 text-[13px] text-ink-muted">„Zamknięte” to liczba osób, które ukryły komunikat w swoim panelu. Każda osoba z zespołu sklepu zamyka go dla siebie.</p>
   `,
 })
 export class AnnouncementsPage {

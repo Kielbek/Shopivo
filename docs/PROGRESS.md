@@ -88,6 +88,29 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+
+
+## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
+
+- Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.
+- Ogólny błąd 404 „Nie znaleziono zasobu.” → „Nie znaleziono — element mógł zostać usunięty.” (backend i panel). „Unknown charge” → „Nie znaleziono płatności.”.
+- Grafika kategorii: przy błędzie przeglądarki (rysowanie obrazka) toast pokazuje polski tekst zamiast surowego komunikatu technicznego.
+- Przegląd: globalna obsługa błędów ma polskie teksty i nie pokazuje szczegółów technicznych. Komunikaty `ApiException` są po polsku. Teksty od operatorów (Stripe, przewoźnicy) są pokazywane z polskim wstępem.
+- Testy: backend `ValidationMessagesTest` i `GlobalExceptionHandlerTest` OK. Panel 229/229, witryna 176/176, admin 5/5.
+## Puste stany: jeden wzór w panelu i adminie (31.12.2026)
+
+- Przegląd 56 pustych stanów (`sv-empty-state`) i ręcznie pisanych tekstów „Brak…”. Panel sklepu był w większości spójny (ilustracja, tytuł, opis, przycisk).
+- Panel: wyszukiwanie bez wyników w Programie lojalnościowym i Kartach podarunkowych ma ten sam widok co w Produktach i Klientach (ilustracja lupy, „Brak wyników”, podpowiedź). Wcześniej był tam sam szary tekst. Automatyzacje zamówień bez uprawnień pokazują kartę „Brak uprawnień” z wyjaśnieniem zamiast drobnego tekstu. Tłumaczenia języka: bez wyników wyszukiwania tekst jest wyśrodkowany, z tym samym rozmiarem co gdzie indziej.
+- Admin: ikona pasująca do tematu zamiast ogólnego „i” (dziennik, blog, wiadomości, zespół, wyszukiwanie sklepów i użytkowników). Brakujące opisy dopisane w dzienniku, wiadomościach, fakturach, subskrypcjach (okres próbny zaczyna się przy założeniu sklepu, `TrialProvisioner`) i w wyszukiwaniu.
+- Testy: panel 229/229 i build, admin 5/5 i build. Sprawdzone na zrzutach.
+## Admin: ta sama skala tekstu, zaokrągleń i nawigacja powrotu co w panelu sklepu (31.12.2026)
+
+- Przegląd 22 widoków listy i 6 stron szczegółów admina na zrzutach: brak wielkich liter i kwadratowych przycisków powrotu.
+- Skala: połówkowe rozmiary tekstu (12,5 / 14,5 px) i zaokrąglenia 7 / 9 px zamienione na wspólną skalę panelu (18 miejsc tekstu, 2 zaokrąglenia, 3 etykiety bez wielkich liter).
+- Nowy wspólny komponent `sv-back-link` („← Sekcja”, ten sam wygląd co w `sv-edit-header`, który teraz z niego korzysta). Użyty w szczegółach sklepu, użytkownika, zgłoszenia i integracji (zamiast tekstowej strzałki) oraz w edytorach komunikatu i artykułu (zamiast przycisku „Wszystkie komunikaty” / „Wszystkie artykuły” obok tytułu).
+- Dziennik zdarzeń dostał opis pod tytułem, jak pozostałe strony.
+- Testy: admin 5/5 i build, panel 229/229, witryna 174/174.
 ## Jedna skala tekstu i odstępów w kartach (31.12.2026)
 
 - Rozmiary tekstu bez połówek: 12,5 → 13 px (263 miejsca), 11,5 → 12, 14,5 → 14 (nagłówki 15), 10,5 → 11, 9,5 → 10, 15,5 → 15, 17 → 18, 23/25 → 24, 26 → 28. Skala w panelu: 10, 11, 12, 13, 13,5 (przyciski i pola), 14, 15, 18, 20, 22, 24, 28 px. Także w stylach CSS komponentów.

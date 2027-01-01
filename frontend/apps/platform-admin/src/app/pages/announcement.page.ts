@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
   AdminAnnouncement, AdminAnnouncementsApi, AdminApi, AdminBillingApi, AnnouncementAudience, AnnouncementInput, AnnouncementTone,
   ApiError, SessionStore } from '@shopivo/api-client';
 import {
   AlertComponent, AnnouncementBarComponent, BadgeComponent, ButtonComponent, CardComponent, ConfirmService, DatePipe, FieldComponent,
-  LoadingComponent, PageHeaderComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
+  LoadingComponent, PageHeaderComponent, ToastService, icons, rxResource,
+  BackLinkComponent,
+} from '@shopivo/shared-ui';
 import { firstValueFrom, of } from 'rxjs';
 import { ANNOUNCEMENT_STATUS } from './announcements.page';
 
@@ -42,13 +44,12 @@ const AUDIENCES: { value: AnnouncementAudience; label: string; hint: string }[] 
 /** Writing an announcement: content, audience, period, with a preview as the merchant panel shows it. */
 @Component({
   selector: 'sv-admin-announcement',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [BackLinkComponent, FormsModule, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, AnnouncementBarComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header [title]="isNew() ? 'Nowy komunikat' : (loaded.value()?.title || 'Komunikat')">
-      <a sv-button variant="secondary" routerLink="/komunikaty">Wszystkie komunikaty</a>
-    </sv-page-header>
+    <sv-back-link to="/komunikaty" label="Komunikaty" />
+    <sv-page-header class="mt-2" [title]="isNew() ? 'Nowy komunikat' : (loaded.value()?.title || 'Komunikat')" />
 
     @if (loaded.isLoading()) {
       <div class="sv-card mt-6"><sv-loading [rows]="6" /></div>
@@ -68,14 +69,14 @@ const AUDIENCES: { value: AnnouncementAudience; label: string; hint: string }[] 
               </sv-field>
               <div>
                 <p class="mb-1.5 text-[13px] font-medium text-ink">Rodzaj</p>
-                <div class="inline-flex rounded-[9px] bg-chip p-0.5" role="radiogroup" aria-label="Rodzaj komunikatu">
+                <div class="inline-flex rounded-[10] bg-chip p-0.5" role="radiogroup" aria-label="Rodzaj komunikatu">
                   @for (t of tones; track t.value) {
-                    <button type="button" role="radio" class="rounded-[7px] px-3 py-1.5 text-[13px] font-medium transition" [disabled]="!isAdmin"
+                    <button type="button" role="radio" class="rounded-[8] px-3 py-1.5 text-[13px] font-medium transition" [disabled]="!isAdmin"
                       [class]="f.tone === t.value ? 'bg-card text-ink shadow-[0_1px_2px_rgb(0_0_0/.12)]' : 'text-ink-soft hover:text-ink'"
                       [attr.aria-checked]="f.tone === t.value" (click)="patch({ tone: t.value })">{{ t.label }}</button>
                   }
                 </div>
-                <p class="mt-1.5 text-[12.5px] text-ink-muted">{{ f.tone === 'WARNING' ? 'Żółty pasek, pokazywany przed informacjami. Na przerwy, terminy i zmiany wymagające działania.' : 'Niebieski pasek. Na nowe funkcje i ogłoszenia.' }}</p>
+                <p class="mt-1.5 text-[13px] text-ink-muted">{{ f.tone === 'WARNING' ? 'Żółty pasek, pokazywany przed informacjami. Na przerwy, terminy i zmiany wymagające działania.' : 'Niebieski pasek. Na nowe funkcje i ogłoszenia.' }}</p>
               </div>
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_200px]">
                 <sv-field label="Link w przycisku" for="an-link" [optional]="true" hint="Strona panelu sklepu, np. /subskrypcja, albo pełny adres https://.">
@@ -94,7 +95,7 @@ const AUDIENCES: { value: AnnouncementAudience; label: string; hint: string }[] 
                 <label class="flex cursor-pointer items-start gap-3 rounded-[10px] border px-3.5 py-3 transition"
                   [class]="f.audience === a.value ? 'border-ink' : 'border-line hover:border-line-strong'">
                   <input type="radio" name="audience" class="mt-0.5" [value]="a.value" [disabled]="!isAdmin" [checked]="f.audience === a.value" (change)="patch({ audience: a.value })" />
-                  <span><span class="block text-[13.5px] font-medium text-ink">{{ a.label }}</span><span class="block text-[12.5px] text-ink-muted">{{ a.hint }}</span></span>
+                  <span><span class="block text-[13.5px] font-medium text-ink">{{ a.label }}</span><span class="block text-[13px] text-ink-muted">{{ a.hint }}</span></span>
                 </label>
               }
             </div>
@@ -170,7 +171,7 @@ const AUDIENCES: { value: AnnouncementAudience; label: string; hint: string }[] 
             <label class="mt-4 flex cursor-pointer items-start gap-3">
               <input type="checkbox" class="mt-0.5" [disabled]="!isAdmin" [checked]="f.dismissible" (change)="patch({ dismissible: !f.dismissible })" />
               <span><span class="block text-[13.5px] font-medium text-ink">Sprzedawca może zamknąć komunikat</span>
-                <span class="block text-[12.5px] text-ink-muted">Każda osoba z zespołu sklepu zamyka go dla siebie. Wyłącz przy komunikatach, które muszą być widoczne do końca okresu.</span></span>
+                <span class="block text-[13px] text-ink-muted">Każda osoba z zespołu sklepu zamyka go dla siebie. Wyłącz przy komunikatach, które muszą być widoczne do końca okresu.</span></span>
             </label>
           </sv-card>
 

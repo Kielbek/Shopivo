@@ -64,7 +64,7 @@ import { MODERATION_KIND, signalText } from './moderation-labels';
         <p>Treść trafi e-mailem do właścicieli sklepu „{{ storeName() }}”. Napisz konkretnie, co mają poprawić.</p>
         <label for="mod-warning" class="sv-label mt-4">Wiadomość</label>
         <textarea id="mod-warning" class="sv-input mt-1.5" rows="5" maxlength="2000" [(ngModel)]="body"></textarea>
-        <p class="mt-1.5 text-[12.5px] text-ink-muted">{{ body.trim().length }} / 2000 znaków. Sklep zniknie z kolejki moderacji na 30 dni.</p>
+        <p class="mt-1.5 text-[13px] text-ink-muted">{{ body.trim().length }} / 2000 znaków. Sklep zniknie z kolejki moderacji na 30 dni.</p>
       } @else {
         <p>Sklep zniknie z kolejki moderacji na 30 dni. Sprzedawca nie dostaje żadnej wiadomości.</p>
         <label for="mod-ok" class="sv-label mt-4">Komentarz <span class="font-normal text-ink-muted">(opcjonalnie)</span></label>

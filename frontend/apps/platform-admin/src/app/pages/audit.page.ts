@@ -33,7 +33,7 @@ const TARGETS: Record<string, string> = {
     CardComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Dziennik zdarzeń" />
+    <sv-page-header title="Dziennik zdarzeń" description="Logowania, zmiany ustawień i decyzje zespołu platformy: kto, kiedy i skąd." />
 
     <sv-card class="mt-6 block" heading="Okres przechowywania"
       subheading="Starsze wpisy są usuwane co noc. Usunięcie samo trafia do dziennika z liczbą wpisów.">
@@ -70,7 +70,7 @@ const TARGETS: Record<string, string> = {
       } @else if (logs.error()) {
         <div class="p-4"><sv-alert tone="error">Nie udało się wczytać dziennika.</sv-alert></div>
       } @else if (!logs.value()?.items?.length) {
-        <sv-empty-state title="Brak zdarzeń" />
+        <sv-empty-state icon="history" title="Brak zdarzeń" description="Wpisy pojawiają się przy logowaniach i zmianach na platformie." />
       } @else {
         <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table min-w-[720px]">
           <thead><tr><th scope="col">Data</th><th scope="col">Zdarzenie</th><th scope="col">Aktor</th><th scope="col">Obiekt</th><th scope="col">IP</th><th scope="col">Szczegóły</th></tr></thead>

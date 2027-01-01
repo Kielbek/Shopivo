@@ -4,16 +4,18 @@ import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { STORE_ROLE_LABELS, StoreRole, UserView } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, LoadingComponent, ToastService,
-  rxResource } from '@shopivo/shared-ui';
+  rxResource,
+  BackLinkComponent,
+} from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 /** One account as platform staff see it: status, sign-in security, the stores it belongs to and the help staff can give. */
 @Component({
   selector: 'sv-admin-user-detail',
-  imports: [RouterLink, AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, LoadingComponent],
+  imports: [BackLinkComponent, RouterLink, AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="/uzytkownicy" class="text-[13px] text-ink-muted hover:text-ink">← Użytkownicy</a>
+    <sv-back-link to="/uzytkownicy" label="Użytkownicy" />
     @if (details.isLoading() && !details.value()) {
       <sv-loading class="mt-6 block" variant="table" [rows]="6" />
     } @else if (details.error()) {

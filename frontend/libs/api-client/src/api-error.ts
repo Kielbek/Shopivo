@@ -39,7 +39,7 @@ export class ApiError extends Error {
 function defaultMessage(status: number): string {
   if (status === 401) return 'Sesja wygasła. Zaloguj się ponownie.';
   if (status === 403) return 'Brak uprawnień do wykonania tej operacji.';
-  if (status === 404) return 'Nie znaleziono zasobu.';
+  if (status === 404) return 'Nie znaleziono — element mógł zostać usunięty.';
   if (status === 429) return 'Zbyt wiele prób. Spróbuj ponownie za chwilę.';
   if (status >= 500) return 'Wystąpił błąd serwera. Spróbuj ponownie później.';
   return 'Nie udało się wykonać operacji.';

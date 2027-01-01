@@ -303,7 +303,7 @@ type FaqEdit = { topic: string; question: string; answer: string };
                       }
                       @if (issues().get(i); as issue) {<p class="sv-error-text">{{ issue }}</p>}
                     </div>
-                  } @empty {<p class="py-3 text-sm">Brak wyników.</p>}
+                  } @empty {<p class="py-6 text-center text-[13px] text-ink-muted">Brak tekstów pasujących do wyszukiwania.</p>}
                 } @else {<p class="mt-4 text-sm text-ink-soft">Obecnie sklep korzysta z tłumaczeń szablonu.</p>}
                 @if (canWriteContent) {
                   @if (rows().length >= 2000) {<p class="mt-2 text-sm">Limit to 2000 tekstów na język.</p>}

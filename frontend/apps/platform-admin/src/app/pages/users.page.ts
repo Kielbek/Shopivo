@@ -27,7 +27,7 @@ import { firstValueFrom } from 'rxjs';
       } @else if (users.error()) {
         <div class="p-4"><sv-alert tone="error">Nie udało się wczytać użytkowników.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="users.reload()">Spróbuj ponownie</button></div>
       } @else if (!users.value()?.items?.length) {
-        <sv-empty-state title="Brak użytkowników spełniających kryteria">@if (query()) {<button sv-button variant="secondary" (click)="queryDraft = ''; query.set(''); page.set(0)">Wyczyść wyszukiwanie</button>}</sv-empty-state>
+        <sv-empty-state icon="search" title="Brak użytkowników spełniających kryteria" description="Sprawdź pisownię e-maila lub nazwiska.">@if (query()) {<button sv-button variant="secondary" (click)="queryDraft = ''; query.set(''); page.set(0)">Wyczyść wyszukiwanie</button>}</sv-empty-state>
       } @else {
         <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table sv-table--cards min-w-[720px]">
           <thead><tr><th scope="col">Użytkownik</th><th scope="col">Status</th><th scope="col">MFA</th><th scope="col">Ostatnie logowanie</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>

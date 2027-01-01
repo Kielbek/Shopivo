@@ -21,8 +21,8 @@ const ROLE_LABELS: Record<PlatformRole, string> = { PLATFORM_ADMIN: 'Administrat
     </sv-page-header>
 
     <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div class="sv-card p-4"><p class="font-medium">Administrator</p><p class="mt-1 text-ink-muted">Widzi wszystko i może zmieniać: zawieszać sklepy i konta, plany, klucze, zespół.</p></div>
-      <div class="sv-card p-4"><p class="font-medium">Wsparcie</p><p class="mt-1 text-ink-muted">Widzi sklepy, konta, subskrypcje i dziennik, ale niczego nie zmienia.</p></div>
+      <div class="sv-card p-5"><p class="font-medium">Administrator</p><p class="mt-1 text-ink-muted">Widzi wszystko i może zmieniać: zawieszać sklepy i konta, plany, klucze, zespół.</p></div>
+      <div class="sv-card p-5"><p class="font-medium">Wsparcie</p><p class="mt-1 text-ink-muted">Widzi sklepy, konta, subskrypcje i dziennik, ale niczego nie zmienia.</p></div>
     </div>
 
     <div class="sv-card mt-4 overflow-hidden">
@@ -31,7 +31,7 @@ const ROLE_LABELS: Record<PlatformRole, string> = { PLATFORM_ADMIN: 'Administrat
       } @else if (staff.error()) {
         <div class="p-4"><sv-alert tone="error">Nie udało się wczytać zespołu.</sv-alert></div>
       } @else if (!staff.value()?.length) {
-        <sv-empty-state title="Brak osób w zespole" />
+        <sv-empty-state icon="users" title="Brak osób w zespole" />
       } @else {
         <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table sv-table--cards min-w-[720px]">
           <thead><tr><th scope="col">Osoba</th><th scope="col">Rola</th><th scope="col">Weryfikacja dwuetapowa</th><th scope="col">Ostatnie logowanie</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>

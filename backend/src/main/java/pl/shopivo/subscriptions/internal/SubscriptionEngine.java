@@ -220,7 +220,7 @@ public class SubscriptionEngine {
     /** Applies a verified payment. Idempotent; refuses amounts/currencies that do not match the charge. */
     @Transactional
     public PaymentOutcome applyPayment(UUID chargeId, String providerPaymentId, long paidMinor, String currency) {
-        ChargeEntity charge = charges.findById(chargeId).orElseThrow(() -> new NotFoundException("Unknown charge"));
+        ChargeEntity charge = charges.findById(chargeId).orElseThrow(() -> new NotFoundException("Nie znaleziono płatności."));
         if (charge.getStatus() == ChargeEntity.Status.PAID) {
             return PaymentOutcome.ALREADY_APPLIED;
         }

@@ -111,7 +111,7 @@ export function parsePoints(text: string): number | null {
     } @else if (!members.value()?.length) {
       <div class="mt-4 rounded-[12px] border border-line bg-card">
         @if (query()) {
-          <p class="px-4 py-10 text-center text-[13px] text-ink-muted">Brak klientów pasujących do wyszukiwania.</p>
+          <sv-empty-state icon="search" illustration="search" title="Brak wyników" description="Nikt nie pasuje do wyszukiwania — zmień je albo wyczyść." />
         } @else {
           <sv-empty-state icon="star" illustration="loyalty" title="Nikt jeszcze nie ma punktów" description="Klient pojawi się na liście po pierwszym naliczeniu punktów." />
         }

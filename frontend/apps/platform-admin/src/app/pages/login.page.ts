@@ -13,7 +13,7 @@ const FRAME = 'flex min-h-dvh items-start justify-center bg-page px-4 pt-16 sm:p
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: FRAME },
   template: `
-    <div class="sv-card w-full max-w-[400px] p-6 sm:p-8">
+    <div class="sv-card w-full max-w-[400px] p-5 sm:p-8">
       <sv-logo suffix="Admin" />
       <h1 class="mt-7 text-[20px] font-semibold text-ink">Logowanie do administracji</h1>
       @if (error(); as e) {<sv-alert tone="error" class="mt-4">{{ e.message }}</sv-alert>}
@@ -70,7 +70,7 @@ export class AdminLoginPage {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: FRAME },
   template: `
-    <div class="sv-card w-full max-w-[400px] p-6 sm:p-8">
+    <div class="sv-card w-full max-w-[400px] p-5 sm:p-8">
       <sv-logo suffix="Admin" />
       <h1 class="mt-7 text-[20px] font-semibold text-ink">Weryfikacja dwuetapowa</h1>
       @if (error(); as e) {<sv-alert tone="error" class="mt-4">{{ e.message }}</sv-alert>}
@@ -115,7 +115,7 @@ export class AdminMfaPage {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: FRAME },
   template: `
-    <div class="sv-card w-full max-w-[420px] p-6 sm:p-8">
+    <div class="sv-card w-full max-w-[420px] p-5 sm:p-8">
       <sv-logo suffix="Admin" />
       <h1 class="mt-7 text-[20px] font-semibold text-ink">Brak dostępu</h1>
       <p class="mt-2 text-[14px] text-ink-soft">To konto nie ma uprawnień administratora platformy.</p>

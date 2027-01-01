@@ -63,7 +63,7 @@ export function parseDelta(text: string): number | null {
     } @else if (!list.value()?.length) {
       <div class="mt-4 rounded-[12px] border border-line bg-card">
         @if (query() || statusFilter()) {
-          <p class="px-4 py-10 text-center text-[13px] text-ink-muted">Brak kart pasujących do wyszukiwania.</p>
+          <sv-empty-state icon="search" illustration="search" title="Brak wyników" description="Żadna karta nie pasuje do wyszukiwania lub filtra — zmień je albo wyczyść." />
         } @else {
           <sv-empty-state icon="gift" illustration="gift-cards" title="Nie masz jeszcze kart podarunkowych"
             description="Karta to kod z saldem. Klient wpisuje go w kasie zamiast kodu rabatowego; jeśli zamówienie jest tańsze, reszta zostaje na karcie.">

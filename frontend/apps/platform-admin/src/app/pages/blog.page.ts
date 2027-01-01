@@ -6,7 +6,9 @@ import { AdminApi, ApiError, PlatformArticleInput, PlatformArticleRow, SessionSt
 import { BLOG_CATEGORIES, BLOG_COVERS, articleHtml, readingMinutes, wordCount } from '@shopivo/landing';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, FieldComponent, LoadingComponent, PageHeaderComponent,
-  SelectComponent, ToastService, rxResource, ConfirmService } from '@shopivo/shared-ui';
+  SelectComponent, ToastService, rxResource, ConfirmService,
+  BackLinkComponent,
+} from '@shopivo/shared-ui';
 import { firstValueFrom, of } from 'rxjs';
 
 const CATEGORY_LABEL = Object.fromEntries(BLOG_CATEGORIES.map((c) => [c.code, c.label])) as Record<string, string>;
@@ -26,7 +28,7 @@ const CATEGORY_LABEL = Object.fromEntries(BLOG_CATEGORIES.map((c) => [c.code, c.
       } @else if (list.error()) {
         <div class="p-4"><sv-alert tone="error">Nie udało się wczytać artykułów.</sv-alert></div>
       } @else if (!list.value()?.length) {
-        <sv-empty-state title="Nie ma jeszcze artykułów" description="Strona /blog pokazuje odwiedzającym, że pierwsze poradniki są w przygotowaniu." />
+        <sv-empty-state icon="pen" title="Nie ma jeszcze artykułów" description="Strona /blog pokazuje odwiedzającym, że pierwsze poradniki są w przygotowaniu." />
       } @else {
         <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table min-w-[720px]">
           <thead><tr><th scope="col">Tytuł</th><th scope="col">Kategoria</th><th scope="col">Status</th><th scope="col">Opublikowano</th><th scope="col">Czytanie</th></tr></thead>
@@ -62,7 +64,7 @@ export class BlogPage {
 /** One article: fields, cover, Markdown content with a live preview; draft / publish / unpublish / delete. */
 @Component({
   selector: 'sv-admin-article',
-  imports: [FormsModule, PageHeaderComponent, LoadingComponent, AlertComponent, ButtonComponent, BadgeComponent, FieldComponent, SelectComponent, RouterLink],
+  imports: [BackLinkComponent, FormsModule, PageHeaderComponent, LoadingComponent, AlertComponent, ButtonComponent, BadgeComponent, FieldComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .preview :is(h2) { font-size: 22px; font-weight: 650; margin: 22px 0 8px; letter-spacing: -.02em; }
@@ -74,9 +76,8 @@ export class BlogPage {
     .preview hr { margin: 20px 0; border-top: 1px solid #e3e3e3; }
   `,
   template: `
-    <sv-page-header [title]="id() === 'nowy' ? 'Nowy artykuł' : (form()?.title || 'Artykuł')">
-      <a sv-button variant="secondary" routerLink="/blog">Wszystkie artykuły</a>
-    </sv-page-header>
+    <sv-back-link to="/blog" label="Blog" />
+    <sv-page-header class="mt-2" [title]="id() === 'nowy' ? 'Nowy artykuł' : (form()?.title || 'Artykuł')" />
     @if (loaded.isLoading()) {
       <div class="sv-card mt-6"><sv-loading [rows]="6" /></div>
     } @else if (loaded.error()) {
@@ -87,7 +88,7 @@ export class BlogPage {
         <div class="sv-card grid gap-4 p-5">
           <div class="flex items-center gap-2">
             @if (f.status === 'PUBLISHED') {<sv-badge tone="success">Opublikowany</sv-badge>} @else {<sv-badge>Szkic</sv-badge>}
-            <span class="text-[12.5px] text-ink-muted">{{ minutes() }} min czytania</span>
+            <span class="text-[13px] text-ink-muted">{{ minutes() }} min czytania</span>
           </div>
           <sv-field label="Tytuł" for="a-title"><input id="a-title" name="title" class="sv-input" maxlength="200" [disabled]="!isAdmin" [(ngModel)]="f.title" /></sv-field>
           <sv-field label="Adres" for="a-slug" hint="Puste: utworzymy go z tytułu. Małe litery bez polskich znaków, cyfry i myślniki." [optional]="true">
@@ -130,13 +131,13 @@ export class BlogPage {
             </div>
           }
         </div>
-        <div class="sv-card self-start p-6">
-          <p class="mb-3 text-[12px] font-medium uppercase tracking-wide text-ink-muted">Podgląd treści</p>
+        <div class="sv-card self-start p-5">
+          <p class="mb-3 text-[12px] font-medium text-ink-muted">Podgląd treści</p>
           @if (toc().length) {
-            <p class="mb-1 text-[12.5px] font-medium">W tym artykule</p>
+            <p class="mb-1 text-[13px] font-medium">W tym artykule</p>
             <ol class="mb-4 list-decimal pl-5 text-[13px] text-ink-soft">@for (t of toc(); track t.id) {<li>{{ t.text }}</li>}</ol>
           }
-          <div class="preview text-[14.5px] leading-relaxed text-ink" [innerHTML]="preview()"></div>
+          <div class="preview text-[14px] leading-relaxed text-ink" [innerHTML]="preview()"></div>
         </div>
       </div>
     }

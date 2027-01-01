@@ -43,7 +43,7 @@ const TONE: Record<SubscriptionStatus, BadgeTone> = {
       } @else if (rows.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać subskrypcji.</sv-alert></div>
       } @else if (!rows.value()?.length) {
-        <sv-empty-state icon="wallet" title="Brak subskrypcji" />
+        <sv-empty-state icon="wallet" title="Brak subskrypcji" description="Subskrypcja powstaje, gdy sprzedawca założy sklep." />
       } @else {
         <div class="overflow-x-auto px-5 py-3">
           <table class="sv-table min-w-[820px]">

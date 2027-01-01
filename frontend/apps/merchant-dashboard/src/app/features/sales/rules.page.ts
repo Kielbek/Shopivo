@@ -3,19 +3,19 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '@shopivo/api-client';
-import { LoadingComponent, ToastService, UnsavedBarComponent } from '@shopivo/shared-ui';
+import { EmptyStateComponent, LoadingComponent, ToastService, UnsavedBarComponent } from '@shopivo/shared-ui';
 import { CommerceHeaderComponent, FieldRowComponent, SettingsCardComponent, SwitchRowComponent } from '../store/commerce/commerce-ui';
 import { FulfilmentApi, Rules } from './fulfilment';
 import { StoreContext } from '../store/store-context';
 
 @Component({
   selector: 'sv-rules-page',
-  imports: [FormsModule, RouterLink, LoadingComponent, UnsavedBarComponent, CommerceHeaderComponent,
+  imports: [FormsModule, RouterLink, LoadingComponent, EmptyStateComponent, UnsavedBarComponent, CommerceHeaderComponent,
     FieldRowComponent, SettingsCardComponent, SwitchRowComponent],
   template: `
     <sv-commerce-header title="Automatyzacje zamówień" />
     @if (!ctx.can('STORE_SETTINGS_WRITE')) {
-      <p class="mt-4 text-sm">Nie masz uprawnień do zarządzania regułami.</p>
+      <sv-empty-state class="mt-5 rounded-[var(--radius-card)] border border-line bg-card" icon="lock" title="Brak uprawnień" description="Automatyzacje zamówień może zmieniać osoba z uprawnieniem do ustawień sklepu." />
     } @else if (rules(); as r) {
       <form class="mt-5 grid gap-4" #form="ngForm" (ngSubmit)="form.valid && save(r)">
         <sv-settings-card id="rules-flow" icon="orders" title="Status zamówienia">
