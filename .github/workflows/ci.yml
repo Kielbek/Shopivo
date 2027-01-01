@@ -43,7 +43,7 @@ jobs:
         run: ./mvnw -B verify
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-test-reports
           path: |
@@ -73,7 +73,7 @@ jobs:
       - run: npm run e2e -- panel-ux.spec.ts
       - name: Upload panel UX screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: panel-ux-screenshots
           path: frontend/test-results/**/panel-*.png
@@ -103,7 +103,7 @@ jobs:
           npm run audit:storefront
       - name: Upload Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: storefront-lighthouse
           path: frontend/lighthouse-reports/
@@ -164,7 +164,7 @@ jobs:
           npx playwright test --trace off "${specs[@]}"
       - name: Upload logs and screenshots
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-results
           path: |
