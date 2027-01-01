@@ -21,7 +21,10 @@
   const PREFIX = config.prefix || '';
   const MESSAGES = config.messages || {};
   const PATTERNS = Object.keys(MESSAGES).filter((k) => k.includes('{}')).map((k) => ({
-    re: new RegExp('^' + k.split('{}').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), out: MESSAGES[k] }));
+    re: new RegExp('^' + k.split('{}').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), out: MESSAGES[k],
+    fixed: k.replace(/\{\}/g, '').length }))
+    // the most specific first: "{} wygasł." before "Kod {}", which would otherwise take the whole sentence
+    .sort((a, b) => b.fixed - a.fixed);
   /** A message in the page's language (as it is when there is no translation). */
   function tr(text) {
     if (!LANGUAGE || typeof text !== 'string') return text;
@@ -29,7 +32,8 @@
     if (MESSAGES[key] !== undefined) return MESSAGES[key];
     for (const p of PATTERNS) {
       const m = p.re.exec(key);
-      if (m) return p.out.replace(/\{(\d)\}/g, (_, i) => m[Number(i) + 1]);
+      // a part can be a message of its own ("{} Usuń kod…" around the reason the code was refused)
+      if (m) return p.out.replace(/\{(\d)\}/g, (_, i) => tr(m[Number(i) + 1]));
     }
     return text;
   }
@@ -168,6 +172,22 @@
 
   // ------------------------------------------------------------------------------------------- API
 
+  /** Fields the API rejected, in the form being sent: marked and the first one focused. */
+  function markInvalid(fields) {
+    const form = document.activeElement?.closest?.('form');
+    if (!form) return;
+    let first = null;
+    for (const f of fields) {
+      const name = String(f.field || '').split(/[.[\]]/).filter(Boolean).pop();
+      const input = name && [...form.elements].find((el) => el.name === name || el.name?.endsWith('.' + name));
+      if (!input) continue;
+      input.setAttribute('aria-invalid', 'true');
+      input.addEventListener('input', () => input.removeAttribute('aria-invalid'), { once: true });
+      first = first || input;
+    }
+    first?.focus();
+  }
+
   async function api(method, path, body, token, extra) {
     // Template preview: example catalogue only; nothing is bought, saved or sent
     if (config.demo) {
@@ -183,7 +203,11 @@
     const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     const data = res.status === 204 ? null : await res.json().catch(() => null);
     if (!res.ok) {
-      const error = new Error(tr((data && data.detail) || 'Coś poszło nie tak. Spróbuj ponownie.'));
+      const fields = Array.isArray(data?.errors) ? data.errors : [];
+      // a rejected form: the first reason with it ("The form contains errors." alone says nothing) and that field marked
+      const reason = fields[0]?.message ? ' ' + tr(fields[0].message) : '';
+      const error = new Error(tr((data && data.detail) || 'Coś poszło nie tak. Spróbuj ponownie.') + reason);
+      if (fields.length) markInvalid(fields);
       error.status = res.status;
       error.code = data?.code;
       throw error;
@@ -1495,10 +1519,10 @@
       const data = await res.json().catch(() => null);
       if (!res.ok && data && (data.code === 'PRICES_CHANGED' || data.code === 'DISCOUNT_CODE_INVALID' || data.code === 'GIFT_CARD_INVALID')) {
         // show the current prices: the page is rendered again, with the message on top
-        reloadCheckout(form, data.detail);
+        reloadCheckout(form, tr(data.detail));
         return;
       }
-      if (!res.ok) throw new Error((data && data.detail) || 'Nie udało się złożyć zamówienia. Spróbuj ponownie.');
+      if (!res.ok) throw new Error(tr((data && data.detail) || 'Nie udało się złożyć zamówienia. Spróbuj ponownie.'));
       rememberOrder(data.orderToken);
       saveCartToken(null);
       if (st.pay.value === 'ONLINE') {

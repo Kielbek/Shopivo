@@ -91,6 +91,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+### Sklep: komunikaty błędów w języku klienta (2027-01-01)
+- Kasa: błąd złożenia zamówienia i komunikat po zmianie cen/kodu (`shop.js`) przechodzą teraz przez `tr()` — wcześniej klient w sklepie /en widział polski tekst z serwera.
+- `tr()` w skrypcie sklepu: wzorce od najbardziej szczegółowego (jak w silniku na serwerze) i tłumaczenie wstawionych części („{} Usuń kod…” wokół powodu odrzucenia kodu).
+- Odrzucony formularz: obok „Formularz zawiera błędy.” pierwszy konkretny powód z `errors[]`, a pole z błędem oznaczone (`aria-invalid`) i zaznaczone.
+- Słowniki EN/DE/CS/SK/UK: ok. 110 komunikatów serwera widocznych dla klienta (konto, logowanie Google, koszyk, kasa, adres, paczkomaty, płatność, kody rabatowe z powodami odrzucenia, karty podarunkowe, zwroty, opinie, pliki cyfrowe, lojalność, „powiadom o dostępności”, formularz kontaktowy, newsletter, ogólne błędy i walidacja pól).
+- Kasa /en: „← Wróć do koszyka”, nagłówki kroków („01 / Dane kontaktowe”…), „Sposób dostawy”, „1 szt. × …”, podpowiedź wyszukiwarki katalogu — były po polsku. „/ Dodatkowe informacje” w kasie ma własne tłumaczenie (nie „Additional address details” z pola adresu).
+- Sprawdzone: sklep testowy z opublikowanym EN — zły kod rabatowy pokazuje „There is no such discount code. Check the spelling.”, skan 11 stron /en bez polskich tekstów interfejsu (zostały tylko treści sprzedawcy); test `tr()` w Node na komunikatach z serwera (EN/DE/UK); storefront 176/176.
 ## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
 
 - Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.
