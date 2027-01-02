@@ -572,3 +572,9 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Chromium z testowym API, 13 szerokości 320–1920 px. Konto, zamówienie, formularz zwrotu, obie listy opinii, edycja opinii, punkty, powiększenie QR i dodanie adresu bez poziomego przepełnienia.
 - [x] Powrót do wyszukiwania, ostrzeżenie o niezapisanym adresie i zamykanie QR przez Escape. 146 testów silnika.
 - [ ] Potwierdzić skanowanie rzeczywistej karty i zapis formularzy na backendzie.
+
+### District 2.7.15 — dostęp do konta
+
+- [x] Nazwa sklepu z odnośnikiem do strony głównej, podgląd hasła, widoczny fokus, instrukcja resetowania.
+- [x] Chromium, 13 szerokości 320–1920 px. Logowanie, rejestracja, potwierdzenie, odzyskiwanie i nowe hasło. Podgląd i ukrywanie hasła, przejście gościa z ulubionych do logowania i powrót po zalogowaniu na testowym API. 146 testów silnika.
+- [ ] Rzeczywista wysyłka wiadomości, aktywacja i Google OAuth.

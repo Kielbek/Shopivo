@@ -791,3 +791,26 @@ dialog.shop-side .district-matches a{display:flex;align-items:center;gap:12px;pa
 .district-mobile-bottom a{position:relative}
 .district-mobile-bottom [data-shop-cart-count]{position:absolute;top:0;left:calc(50% + 5px);min-width:16px;line-height:16px;padding:0 3px;border-radius:20px;text-align:center;color:var(--c-page);background:var(--c-text);font-size:10px;font-weight:700}
 .district-mobile-bottom [data-count="0"]{display:none}
+
+/* District — dostęp do konta */
+.district-auth-brand {
+  display:block;width:fit-content;max-width:100%;margin:0 auto 32px;
+  padding:10px 20px;border-radius:32px;background:var(--c-text);color:var(--c-page);
+  font-size:21px;font-weight:900;letter-spacing:-.05em;line-height:1.15;
+  text-transform:uppercase;font-style:italic;overflow-wrap:anywhere;text-align:center
+}
+.district-password {position:relative;min-width:0}
+.district-password input.field {padding-inline-end:82px}
+.district-password button {
+  position:absolute;inset:0 0 0 auto;min-width:68px;padding:0 12px;
+  font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px
+}
+.district-auth-form button[type=submit] {text-transform:uppercase;letter-spacing:.03em;font-weight:700}
+.district-auth-form :is(input:not([type=checkbox]),button[type=submit]) {min-height:48px}
+.district-auth-form :is(input,button,a):focus-visible,.district-auth-brand:focus-visible {
+  outline:2px solid var(--c-text);outline-offset:2px
+}
+@media(max-width:600px){
+  .district-auth-form input.field {font-size:16px}
+  .district-auth-brand {margin-bottom:24px}
+}
