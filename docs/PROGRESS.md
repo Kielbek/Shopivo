@@ -146,6 +146,11 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 - V134 ustawia `ai.monthly_credits` planu Business (czyli też okresu próbnego) na 100. Zmienia wartość tylko tam, gdzie wciąż jest pierwotne 0, więc limit zmieniony wcześniej w panelu admina zostaje. Starter ma nadal 0, Professional 1000.
 - Cennik na stronie Sklepoo nadal nie porównuje kredytów AI (`NOT_COMPARED` w `libs/landing`).
 - Testy: ProductDescriptionsIT (nowy sklep w okresie próbnym ma limit 100), BillingIT 10, PlanFeaturesIT — zielone.
+
+### Cennik: opisy z AI w porównaniu planów (2027-01-02)
+- W tabeli „Ceny i limity” na `/cennik` jest nowy wiersz „Opisy produktów z AI miesięcznie” z podpowiedzią (AI pisze szkic tylko z podanych cech, tekst sprawdzasz przed zapisaniem). Wartości pochodzą z katalogu planów: Starter „nie”, Business 100, Professional 1000. Kredyty nie pojawiają się drugi raz na ogólnej liście funkcji.
+- Uwaga wdrożeniowa: funkcja działa tylko z ustawionym `ANTHROPIC_API_KEY` na serwerze.
+- Testy: storefront 178/178 (spec cennika sprawdza nowy wiersz), build storefront OK, zrzut `/cennik`.
 ## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
 
 - Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.
