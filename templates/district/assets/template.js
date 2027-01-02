@@ -192,10 +192,44 @@
 
 /* FAQ — delegated events work after SPA navigation and section reloads. */
 (()=>{'use strict';const sel='[data-district-faq]';const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
-function refresh(root){const category=root.querySelector('[data-faq-category][aria-pressed=true]')?.dataset.faqCategory||'all';const q=norm(root.querySelector('[data-faq-search]').value.trim());let count=0;root.querySelectorAll('[data-faq-group]').forEach(g=>{let n=0;g.querySelectorAll('.dh-question').forEach(d=>{const show=(category==='all'||category===g.dataset.faqGroup)&&(!q||norm(d.textContent).includes(q));d.hidden=!show;if(show)n++;});g.hidden=!n;count+=n;});root.querySelector('[data-faq-count]').textContent=count===1?'1 pytanie':count+' pytań';root.querySelector('[data-faq-empty]').hidden=!!count;root.querySelector('[data-faq-clear]').hidden=!q;root.querySelector('[data-faq-expand]').disabled=!count;sync(root);}
+function refresh(root) {
+  const category = root.querySelector('[data-faq-category][aria-pressed=true]')?.dataset.faqCategory || 'all';
+  const query = norm(root.querySelector('[data-faq-search]').value.trim());
+  const words = query.split(/\s+/);
+  let count = 0;
+  root.querySelectorAll('[data-faq-group]').forEach(group => {
+    const topic = group.querySelector('h2')?.textContent || '';
+    let visible = 0;
+    group.querySelectorAll('.dh-question').forEach(item => {
+      const text = norm([topic, item.querySelector('summary').textContent, item.querySelector('.dh-answer').textContent].join(' '));
+      item.hidden = (category !== 'all' && category !== group.dataset.faqGroup) || !words.every(word => text.includes(word));
+      if (!item.hidden) visible++;
+    });
+    group.hidden = !visible;
+    count += visible;
+  });
+  const few = count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14);
+  root.querySelector('[data-faq-count]').textContent = count + (count === 1 ? ' pytanie' : few ? ' pytania' : ' pytań');
+  root.querySelector('[data-faq-empty]').hidden = !!count;
+  root.querySelector('[data-faq-clear]').hidden = !query;
+  root.querySelector('[data-faq-expand]').disabled = !count;
+  sync(root);
+}
+
+function revealQuestion() {
+  const item = document.getElementById(location.hash.slice(1));
+  const root = item?.closest(sel);
+  if (!root || !item.matches('.dh-question')) return;
+  if (item.hidden) {
+    root.querySelector('[data-faq-search]').value = '';
+    root.querySelector('[data-faq-category="all"]').click();
+  }
+  item.open = true;
+  item.scrollIntoView({block:'start'});
+}
 function sync(root){const ds=[...root.querySelectorAll('.dh-question:not([hidden])')];const all=ds.length>0&&ds.every(d=>d.open);const b=root.querySelector('[data-faq-expand]');b.textContent=all?'Zwiń wszystkie −':'Rozwiń wszystkie +';b.setAttribute('aria-expanded',String(all));}
 function init(){document.querySelectorAll(sel+':not([data-faq-ready])').forEach(root=>{root.dataset.faqReady='true';root.querySelectorAll('[data-faq-controls]').forEach(x=>x.hidden=false);refresh(root);});}
-document.addEventListener('input',e=>{if(e.target.matches('[data-faq-search]'))refresh(e.target.closest(sel));});document.addEventListener('click',e=>{const b=e.target.closest('button');const root=b?.closest(sel);if(!root)return;if(b.hasAttribute('data-faq-category')){root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));refresh(root);}else if(b.hasAttribute('data-faq-clear')||b.hasAttribute('data-faq-reset')){const i=root.querySelector('[data-faq-search]');i.value='';if(b.hasAttribute('data-faq-reset'))root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.faqCategory==='all')));refresh(root);i.focus();}else if(b.hasAttribute('data-faq-expand')){const open=b.getAttribute('aria-expanded')!=='true';root.querySelectorAll('.dh-question:not([hidden])').forEach(d=>d.open=open);sync(root);}});document.addEventListener('toggle',e=>{if(e.target.matches?.('.dh-question')){const root=e.target.closest(sel);if(root)sync(root);}},true);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();window.addEventListener('hashchange',init);document.addEventListener('shop:section-load',init);new MutationObserver(init).observe(document.body,{childList:true,subtree:true});})();
+document.addEventListener('input',e=>{if(e.target.matches('[data-faq-search]'))refresh(e.target.closest(sel));});document.addEventListener('click',e=>{const b=e.target.closest('button');const root=b?.closest(sel);if(!root)return;if(b.hasAttribute('data-faq-category')){root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));refresh(root);}else if(b.hasAttribute('data-faq-clear')||b.hasAttribute('data-faq-reset')){const i=root.querySelector('[data-faq-search]');i.value='';if(b.hasAttribute('data-faq-reset'))root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.faqCategory==='all')));refresh(root);i.focus();}else if(b.hasAttribute('data-faq-expand')){const open=b.getAttribute('aria-expanded')!=='true';root.querySelectorAll('.dh-question:not([hidden])').forEach(d=>d.open=open);sync(root);}});document.addEventListener('toggle',e=>{if(e.target.matches?.('.dh-question')){const root=e.target.closest(sel);if(root)sync(root);}},true);const start=()=>{init();revealQuestion();};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();window.addEventListener('hashchange',revealQuestion);document.addEventListener('shop:section-load',init);new MutationObserver(init).observe(document.body,{childList:true,subtree:true});})();
 
 // The mobile drawer clones the search form. Keep each result list with its own form.
 document.addEventListener('focusin', event => {

@@ -1872,3 +1872,13 @@ form:has([data-return-first][hidden]) .account-step[data-return-stage]::after{tr
 .shop-auth-recovery a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px}
 .shop-auth-recovery .shop-auth-login{color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:14px}
 .shop-auth-recovery a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* A form-only contact page has no information column. */
+.shop-contact-page:has(.shop-contact-page__form):not(:has(.shop-contact-page__info > *)){
+  max-width:720px;margin-inline:auto
+}
+.shop-contact-page__layout:has(.shop-contact-page__form):not(:has(.shop-contact-page__info > *)){
+  grid-template-columns:minmax(0,1fr)
+}
+.shop-contact-page__info:not(:has(> *)){display:none}
+.shop-contact-page__info:not(:has(> *)) + .shop-contact-page__form{padding-top:0;border-top:0}

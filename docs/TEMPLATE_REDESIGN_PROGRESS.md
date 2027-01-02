@@ -597,3 +597,9 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Aktywacja konta i reset hasła. Przejście do rejestracji, ponownego resetu lub logowania. Ukrycie nieaktualnych instrukcji i formularza.
 - [x] Chromium z symulowanym INVALID_TOKEN, kontrole szerokości 320, 390, 768 i 1440 px. Osobno WRONG_PASSWORD w District zachowuje formularz.
 - [ ] Sprawdzenie z rzeczywistymi linkami z poczty.
+
+### District 2.7.16 — FAQ i kontakt
+- [x] Tematy w siatce mobilnej, odmiana liczby pytań, wyszukiwanie słów w dowolnej kolejności także po temacie, otwieranie odpowiedzi po zmianie fragmentu adresu.
+- [x] Wspólny układ kontaktu bez pustej kolumny, gdy dostępny jest tylko formularz.
+- [x] District na testowym API w Chromium, 13 szerokości. Filtr tematu, rozwijanie, brak wyników, reset, odnośnik do pytania i przejście do kontaktu. Testy silnika 146/146.
+- [ ] Wysyłka formularza i pozostałe motywy z różnymi konfiguracjami kontaktu.
