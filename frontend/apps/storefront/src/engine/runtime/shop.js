@@ -1146,6 +1146,30 @@
     let opener = zoom;
     const stage = large.parentElement;
     const magnify = dialog.querySelector('[data-magnify]');
+    let suppressClick = false;
+    let drag;
+    large.draggable = false;
+    large.addEventListener('pointerdown', event => {
+      suppressClick = false;
+      if (event.pointerType !== 'mouse' || event.button !== 0 || !stage.classList.contains('is-enlarged')) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop };
+      large.setPointerCapture(event.pointerId);
+    });
+    large.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!suppressClick && Math.hypot(dx, dy) < 5) return;
+      suppressClick = true;
+      stage.classList.add('is-panning');
+      stage.scrollLeft = drag.left - dx;
+      stage.scrollTop = drag.top - dy;
+    });
+    large.addEventListener('lostpointercapture', () => {
+      drag = null;
+      stage.classList.remove('is-panning');
+    });
+    zoom.addEventListener('pointerdown', () => { suppressClick = false; });
     function scale(active, x = .5, y = .5) {
       stage.classList.toggle('is-enlarged', active);
       magnify.setAttribute('aria-pressed', String(active));
@@ -1154,6 +1178,10 @@
     }
     magnify.addEventListener('click', () => scale(!stage.classList.contains('is-enlarged')));
     large.addEventListener('click', e => {
+      if (suppressClick && e.detail) {
+        suppressClick = false;
+        return;
+      }
       const r = large.getBoundingClientRect();
       scale(!stage.classList.contains('is-enlarged'), (e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height);
     });
@@ -1184,10 +1212,10 @@
       dialog.showModal();
     }
     thumbs.forEach((thumb, i) => thumb.addEventListener('click', () => select(i)));
-    gallery.querySelectorAll('.ln-photos button').forEach((photo, i) => {
+    const gridPhotos = gallery.querySelectorAll('.ln-photos button');
+    gridPhotos.forEach((photo, i) => {
       photo.addEventListener('click', () => { select(i); expand(photo); });
     });
-    let suppressClick = false;
     zoom.addEventListener('click', event => {
       if (!suppressClick || !event.detail) expand(zoom);
       suppressClick = false;
@@ -1198,7 +1226,11 @@
       const r = dialog.getBoundingClientRect();
       if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
     });
-    dialog.addEventListener('close', () => opener.focus({ preventScroll: true }));
+    dialog.addEventListener('close', () => {
+      // Lunea switches between a grid and a single opener at its breakpoint.
+      const target = opener.getClientRects().length ? opener : gridPhotos[index]?.getClientRects().length ? gridPhotos[index] : zoom;
+      target.focus({ preventScroll: true });
+    });
     if (thumbs.length < 2) return;
     dialog.querySelectorAll('[data-photo-step]').forEach(button => button.addEventListener('click', () => select(index + Number(button.dataset.photoStep))));
     gallery.addEventListener('keydown', event => {

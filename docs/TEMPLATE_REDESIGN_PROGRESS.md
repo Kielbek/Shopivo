@@ -603,3 +603,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Wspólny układ kontaktu bez pustej kolumny, gdy dostępny jest tylko formularz.
 - [x] District na testowym API w Chromium, 13 szerokości. Filtr tematu, rozwijanie, brak wyników, reset, odnośnik do pytania i przejście do kontaktu. Testy silnika 146/146.
 - [ ] Wysyłka formularza i pozostałe motywy z różnymi konfiguracjami kontaktu.
+
+### Etap 1 — galeria produktu
+- [x] Wspólna galeria. Przeciąganie powiększonego zdjęcia myszą, rozróżnienie kliknięcia i gestu oraz przywrócenie fokusu po zmianie układu Lunea.
+- [x] Chromium z testowym API. AutoMoto 13 szerokości. 13 szablonów przy 390 i 1440 px, gest dotykowy w Chromium, strzałki, przesuwanie myszą, powrót z powiększenia i Escape. Testowy plik oleju ma 356 × 356 px.
+- [ ] Fizyczny telefon i gest dwoma palcami, zdjęcia przypisane do wariantów, pozostałe elementy karty produktu.
