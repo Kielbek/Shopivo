@@ -1888,15 +1888,52 @@ form:has([data-return-first][hidden]) .account-step[data-return-stage]::after{tr
 html:has(.shop-size-guide dialog[open]){overflow:hidden}
 .shop-size-guide button{font:inherit;color:inherit;background:transparent;border:none;cursor:pointer;min-height:44px}
 .shop-size-guide [data-size-open]{display:inline-flex;align-items:center;gap:8px;font-size:13px;text-decoration:underline;text-underline-offset:4px;padding:0}
-.shop-size-guide dialog{--line-guide:color-mix(in srgb,currentColor 18%,transparent);width:min(520px,calc(100vw - 24px));max-width:none;max-height:85dvh;margin:auto;inset:0;padding:0 clamp(16px,4vw,28px) 24px;background:var(--c-page,#fff);color:var(--c-text,#222);border:0;border-radius:var(--shop-radius,8px);overflow-wrap:anywhere;overscroll-behavior:contain}
-.shop-size-guide dialog::backdrop{background:rgb(0 0 0 / .46)}
-.shop-size-guide dialog header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:inherit;padding:12px 0}
-.shop-size-guide dialog h2{margin:0;font:inherit;font-weight:700;font-size:21px;letter-spacing:-.03em}
-.shop-size-guide [data-size-close]{width:44px;flex-shrink:0;font-size:26px;line-height:1}
-.shop-size-guide dialog p{margin:0 0 20px;font-size:14px}
-.shop-size-guide table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;text-align:left}
-.shop-size-guide :is(td,th){border-bottom:1px solid var(--line-guide);text-align:start;padding:10px 0;line-height:1.5}
-.shop-size-guide th:first-child{width:32%;padding-right:10px}
-.shop-size-guide [data-size-value]{min-width:min(56px,100%);max-width:100%;padding:6px;border:1px solid var(--line-guide);border-radius:var(--shop-radius,4px)}
-.shop-size-guide [data-size-value][aria-pressed=true]{background:var(--c-text,#222);color:var(--c-page,#fff)}
-.shop-size-guide button:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:2px}
+.shop-size-guide dialog{
+  --sg-rule:color-mix(in srgb,currentColor 15%,transparent);
+  --sg-pad:clamp(18px,4vw,36px);
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;
+  width:min(580px,calc(100vw - 48px));max-width:none;max-height:88dvh;
+  padding:0 var(--sg-pad) var(--sg-pad);overflow:auto;overscroll-behavior:contain;
+  border:none;border-radius:min(16px,var(--shop-radius,12px));
+  background:var(--c-page,#fff);color:var(--c-text,#222);
+  text-align:start;text-transform:none;letter-spacing:normal;
+  overflow-wrap:anywhere;box-shadow:0 12px 64px #0002
+}
+.shop-size-guide dialog::backdrop{background:rgb(0 0 0 / .48)}
+.shop-size-guide .sg-heading{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;background:inherit;padding:18px 0 12px;margin-inline-end:-10px}
+.shop-size-guide .sg-heading h2{margin:0;font:inherit;font-weight:700;font-size:clamp(22px,3vw,27px);line-height:1.15;letter-spacing:-.035em}
+.shop-size-guide button[data-size-close]{display:grid;place-items:center;flex:none;width:44px;padding:0;border-radius:50%}
+.shop-size-guide .sg-product{display:flex;align-items:center;gap:14px;padding:2px 0 24px;font-size:15px;line-height:1.4}
+.shop-size-guide .sg-product img{width:56px;height:56px;object-fit:contain;flex:none;border-radius:4px}
+.shop-size-guide .sg-product strong{font-weight:500}
+.shop-size-guide table{width:100%;border-spacing:0;border-collapse:separate;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+.shop-size-guide table :is(td,th){border:0;border-bottom:1px solid var(--sg-rule);text-align:center;padding:12px 4px;line-height:1.45;vertical-align:middle}
+.shop-size-guide table th:first-child{width:27%;text-align:start;padding-inline-start:12px}
+.shop-size-guide .sg-text :is(th,td){text-align:start}
+.shop-size-guide table thead th{background:color-mix(in srgb,currentColor 5%,transparent);font-size:12px;font-weight:600}
+.shop-size-guide thead th::first-letter{text-transform:uppercase}
+.shop-size-guide tbody tr{position:relative}
+.shop-size-guide tbody th:first-child{padding-block:4px}
+.shop-size-guide button[data-size-value]{position:static;display:flex;align-items:center;text-align:start;gap:10px;padding:0;font-weight:650;max-width:100%;overflow-wrap:anywhere}
+.shop-size-guide button[data-size-value]::after{content:"";position:absolute;inset:0}
+.shop-size-guide button[data-size-value]::before{content:"";box-sizing:border-box;flex:none;width:16px;height:16px;border:1px solid currentColor;opacity:.38;border-radius:50%}
+.shop-size-guide button[data-size-value][aria-pressed=true]::before{opacity:1;border-width:5px}
+.shop-size-guide tbody tr:has([aria-pressed=true]){background:color-mix(in srgb,currentColor 8%,transparent);font-weight:600}
+.shop-size-guide tbody tr:has([aria-pressed=true]) th{box-shadow:inset 3px 0 currentColor}
+.shop-size-guide :is(button:focus-visible,tr:has(button:focus-visible)){outline:2px solid currentColor;outline-offset:-2px}
+.shop-size-guide button[data-size-value]:focus-visible{outline:none}
+@media(hover:hover){
+  .shop-size-guide :is([data-size-close],tbody tr):hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+}
+@media(max-width:600px){
+  .shop-size-guide dialog{width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .shop-size-guide .sg-heading{padding:10px 0}
+  .shop-size-guide .sg-product{padding-bottom:18px}
+  .shop-size-guide table{font-size:13px}
+  .shop-size-guide table th:first-child{padding-inline-start:8px}
+  .shop-size-guide button[data-size-value]{gap:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .shop-size-guide dialog[open]{animation:sg-enter .2s ease-out}
+  @keyframes sg-enter{from{opacity:0;transform:translateY(18px)}}
+}

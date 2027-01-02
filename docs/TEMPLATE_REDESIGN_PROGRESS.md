@@ -618,3 +618,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Edycja produktu → Warianty → Tabela rozmiarów. Opis wymiarów do 200 znaków dla każdej wartości opcji. Brak danych ukrywa tabelę, puste lub usunięte wartości nie tworzą wierszy.
 - [x] 13 szablonów, 13 szerokości 320–1920 px, Chromium i dane testowe. Wybór z tabeli, zmiana ceny, ponowne otwarcie, Escape i powrót fokusu. Kompilacja panelu, storefrontu i zmienionych klas Java, testy silnika i runtime.
 - [ ] Zapis i odczyt na działającym sklepie z bazą. Następnie dostępność i przewidywana dostawa.
+
+### Tabela rozmiarów we wszystkich 13 motywach
+- [x] Miniatura produktu, kolumny zgodnych pomiarów, zachowanie opisów swobodnych, wyróżnienie całego wiersza i mobilny panel od dołu.
+- [x] Playwright na danych testowych, 13 motywów × 13 szerokości. Wybór rozmiaru, aktualizacja ceny, ponowne otwarcie, Escape i szerokość okna.
+- [x] 147 testów silnika i 4 runtime, kontrola szablonów i TypeScript storefrontu.

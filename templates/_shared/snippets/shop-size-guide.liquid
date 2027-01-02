@@ -4,14 +4,26 @@
     Tabela rozmiarów
   </button>
   <dialog aria-label="Tabela rozmiarów">
-    <header><h2>Tabela rozmiarów</h2>
-      <button type="button" data-size-close aria-label="Zamknij" autofocus>×</button>
-    </header>
-    <p>{{ product.name }}</p>
-    <table>
-      <thead><tr><th scope="col">{{ option.name }}</th><th scope="col">Wymiary</th></tr></thead>
-      <tbody>{% for row in option.measurements %}
-        <tr><th scope="row"><button type="button" data-size-value="{{ row.value }}" aria-pressed="false">{{ row.value }}</button></th><td>{{ row.text }}</td></tr>
+    <div class="sg-heading">
+      <h2>Tabela rozmiarów</h2>
+      <button type="button" data-size-close aria-label="Zamknij" autofocus>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+      </button>
+    </div>
+    <div class="sg-product">
+      {% if product.image %}<img src="{{ product.image | image_url: 'w400' }}" width="56" height="56" alt="" loading="lazy">{% endif %}
+      <strong>{{ product.name }}</strong>
+    </div>
+    <table{% if option.measure_columns.size == 0 %} class="sg-text"{% endif %}>
+      <thead><tr>
+        <th scope="col">{{ option.name }}</th>
+        {% for label in option.measure_columns %}<th scope="col">{{ label }}</th>{% else %}<th scope="col">Wymiary</th>{% endfor %}
+      </tr></thead>
+      <tbody>{% for row in option.measure_rows %}
+        <tr>
+          <th scope="row"><button type="button" data-size-value="{{ row.value }}" aria-pressed="false">{{ row.value }}</button></th>
+          {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+        </tr>
       {% endfor %}</tbody>
     </table>
   </dialog>

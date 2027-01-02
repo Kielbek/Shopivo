@@ -1626,6 +1626,21 @@ describe('platform account orders', () => {
 });
 
 describe('variant choice', () => {
+  it('compares matching size labels and preserves mixed descriptions', () => {
+    const first = 'Talia: 70,5 cm, Biodra: 88–92 cm';
+    const guide = (second: string) => toProductDetail({
+      id: 'p', slug: 'test', name: 'Test', description: null, brand: null, currency: 'PLN',
+      options: [{ name: 'Rozmiar', values: ['S', 'M'], type: 'text', measurements: { S: first, M: second } }],
+      variants: [], images: [], breadcrumbs: [], seoTitle: null, seoDescription: null,
+    }).options[0];
+    const table = guide('Talia 74 cm; Biodra 93–97 cm');
+    expect(table.measure_columns).toEqual(['Talia', 'Biodra']);
+    expect(table.measure_rows[0].cells).toEqual(['70,5 cm', '88–92 cm']);
+    const mixed = guide('Krój luźny');
+    expect(mixed.measure_columns).toEqual([]);
+    expect(mixed.measure_rows.map(row => row.cells)).toEqual([[first], ['Krój luźny']]);
+  });
+
   it('shows sizes as buttons and colours as swatches, with per-variant prices, in every template', async () => {
     const v = (id: string, size: string, color: string, price: number, available = true) => ({ id, title: `${size} / ${color}`, sku: null,
       priceMinor: price, compareAtMinor: price === 3400 ? 5000 : null, lowestPrice30dMinor: price === 3400 ? 3400 : null, available,

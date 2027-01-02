@@ -452,6 +452,23 @@ export function swatchCss(saved: string | null | undefined, value: string, optio
   return saved && /^#[0-9a-f]{6}$/i.test(saved) ? saved.toLowerCase() : swatchFor(value, optionName);
 }
 
+// Split merchant text only when every row uses the same labelled measurements.
+// Keep free-form instructions, decimal commas and mixed formats intact.
+function measurementTable(measurements: { value: string; text: string }[]) {
+  const rows = measurements.map(row => row.text.split(/\s*(?:;|,(?=\s*\p{L}))\s*/u).map(part =>
+    /^([\p{L} .-]+?)\s*:?\s*(\d+(?:[.,]\d+)?(?:\s*[-–—]\s*\d+(?:[.,]\d+)?)?\s*(?:mm|cm|in|m)?)$/iu.exec(part)));
+  const columns = rows[0]?.map(cell => cell?.[1].trim() ?? '') ?? [];
+  const structured = columns.length >= 2 && columns.length <= 3 && new Set(columns).size === columns.length &&
+    rows.every(row => row.length === columns.length && row.every((cell, i) => cell && cell[1].trim() === columns[i]));
+  return {
+    measurements,
+    measure_columns: structured ? columns : [],
+    measure_rows: measurements.map(({value, text}, i) => ({
+      value, cells: structured ? rows[i].map(cell => cell![2]) : [text],
+    })),
+  };
+}
+
 /** `selected`: the variant to preselect (a variant link from a product feed); unknown ids are ignored. */
 export function toProductDetail(p: ApiProduct, selected: string | null = null) {
   const chosen = selected ? p.variants.find((v) => v.id === selected) ?? null : null;
@@ -472,10 +489,10 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
     // an option with one value is chosen already
     const current = picked?.optionValues?.[o.name] ?? (o.values.length === 1 ? o.values[0] : null);
     return { name: o.name, type, index, current: current ?? '',
-      measurements: o.values.flatMap(value => {
+      ...measurementTable(o.values.flatMap(value => {
         const text = o.measurements?.[value];
         return typeof text === 'string' && text.trim() ? [{ value, text: text.trim() }] : [];
-      }),
+      })),
       values: o.values.map((value) => ({ value, selected: value === current,
         photo: positions.get(o.imageIds?.[value] ?? '') ?? null,
         color: type === 'color' ? swatchCss(o.colors?.[value], value, o.name) : null,
