@@ -21,7 +21,7 @@
       </tr></thead>
       <tbody>{% for row in option.measure_rows %}
         <tr>
-          <th scope="row"><button type="button" data-size-value="{{ row.value }}" aria-pressed="false">{{ row.value }}</button></th>
+          <th scope="row"><button type="button" data-size-value="{{ row.value }}" aria-pressed="false">{{ row.value }}</button><small data-size-stock></small></th>
           {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
         </tr>
       {% endfor %}</tbody>

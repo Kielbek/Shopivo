@@ -623,3 +623,4 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Miniatura produktu, kolumny zgodnych pomiarów, zachowanie opisów swobodnych, wyróżnienie całego wiersza i mobilny panel od dołu.
 - [x] Playwright na danych testowych, 13 motywów × 13 szerokości. Wybór rozmiaru, aktualizacja ceny, ponowne otwarcie, Escape i szerokość okna.
 - [x] 147 testów silnika i 4 runtime, kontrola szablonów i TypeScript storefrontu.
+- [x] Długie tabele z przyklejonymi nagłówkami, powrotem do wybranego wiersza i opisem niedostępności. Sprawdzono 12 rozmiarów przy 390 × 667 w 13 motywach.

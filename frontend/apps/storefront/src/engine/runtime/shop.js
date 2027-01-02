@@ -1139,11 +1139,22 @@
         const input = inputs.find(el => el.value === row.dataset.sizeValue);
         row.setAttribute('aria-pressed', String(!!input?.checked));
         row.disabled = !input || input.disabled;
+        row.closest('th').querySelector('[data-size-stock]').textContent =
+          input?.closest('label')?.classList.contains('is-unavailable') ? tr('Niedostępny') : '';
         row.title = input?.getAttribute('aria-label') || '';
         row.setAttribute('aria-label', row.title || row.textContent);
       }
       dialog.showModal();
       dialog.scrollTop = 0;
+      const selected = dialog.querySelector('[data-size-value][aria-pressed=true]');
+      if (selected) {
+        const bounds = selected.closest('tr').getBoundingClientRect();
+        const panel = dialog.getBoundingClientRect();
+        if (bounds.bottom > panel.bottom) {
+          const top = dialog.querySelector('.sg-heading').offsetHeight + dialog.querySelector('thead').offsetHeight;
+          dialog.scrollTop = bounds.top - panel.top - Math.max(top, (panel.height + top - bounds.height) / 2);
+        }
+      }
       return;
     }
     dialog.close();
