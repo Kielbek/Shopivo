@@ -8,7 +8,7 @@ bought, a folded link when only some variants are gone. One e-mail goes out when
 {%- for v in product.variants -%}{%- unless v.available -%}{%- assign out_count = out_count | plus: 1 -%}{%- if out_id == '' or v.selected -%}{%- assign out_id = v.id -%}{%- endif -%}{%- endunless -%}{%- endfor -%}
 {%- if out_count > 0 %}
 <div class="shop-notify{% if product.available %} is-partial{% endif %}">
-{%- if product.available %}<details class="shop-notify__more"><summary>Nie ma Twojego wariantu? Powiadom mnie, gdy wróci</summary>{% endif %}
+{%- if product.available %}<details class="shop-notify__more"><summary>Powiadom mnie o dostępności wariantu</summary>{% endif %}
 <form class="shop-notify__form" data-shop-form="notify" novalidate>
 {%- unless product.available %}
 <p class="shop-notify__title">Powiadom mnie, gdy wróci</p>

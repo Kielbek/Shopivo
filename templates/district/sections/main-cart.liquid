@@ -1,5 +1,5 @@
 {% if cart.lines.size > 0 %}{% render 'studio-steps', step: 'cart' %}{% endif %}
-{% render 'basket-page', section: section, cart: cart, suggestions: suggestions %}
+{% render 'basket-page', section: section, cart: cart, suggestions: suggestions, save_product: shop.accounts_enabled %}
 
 {% schema %}
 {

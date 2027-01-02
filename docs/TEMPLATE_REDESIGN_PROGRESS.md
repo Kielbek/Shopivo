@@ -558,3 +558,10 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Mobilne podpowiedzi kategorii i produktów, licznik koszyka, osobna ikona katalogu, etykiety filtrów, odświeżanie aktywnej kategorii i obsługa niedostępnego zdjęcia kategorii.
 - [x] Test Chromium z testowym API przy 13 szerokościach dla katalogu i filtrów. Na 390 px sprawdzono menu, podpowiedzi z wynikami i bez nich, Escape, zmianę kategorii i otwarcie koszyka z dolnego paska.
 - [ ] Pozostają pozostałe widoki District oraz sprawdzenie sklepu z docelowym API i Studio.
+
+### District 2.7.13 — od wariantu do kasy
+
+- [x] Proste narożniki zdjęcia i miniatur, zapisywanie z koszyka do ulubionych przy aktywnych kontach.
+- [x] Wspólny wybór wariantów otwiera powiadomienie dla niedostępnego rozmiaru. Powrót do dostępnego zamyka automatycznie otwarty formularz.
+- [x] District, Chromium i testowe API, 13 szerokości 320–1920 px. Produkt, koszyk i kasa bez poziomego przewijania. Sprawdzone ceny S/M, powiadomienie, ulubione, zmiana ilości, zachowanie wpisanego kodu i przekazanie wyłącznie zaznaczonych pozycji.
+- [ ] Sprawdzić wysyłkę powiadomienia i płatność z docelowym backendem.

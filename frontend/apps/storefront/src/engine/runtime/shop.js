@@ -1047,7 +1047,30 @@
     if (select.form) syncStockNote(select.form);
     showVariant(select.closest('form'), option?.value || '', option ? !option.disabled : false);
   }
-  function syncVariantPicker(box) {
+  function takeOverAlertPanel(event) {
+    delete event.currentTarget.closest('details').dataset.autoOpened;
+  }
+  function syncStockAlert(form, variant) {
+    const scope = form.closest('[data-shop-section], section, main');
+    const alertForm = scope?.querySelector('[data-shop-form="notify"]');
+    const field = alertForm?.querySelector('[name="variantId"]');
+    if (!field || alertForm.getAttribute('aria-busy') === 'true') return;
+    const panel = alertForm.closest('details');
+    if (variant && !variant.available) {
+      if (field.tagName === 'SELECT' && [...field.options].some(o => o.value === variant.id)) {
+        field.value = variant.id;
+      }
+      if (panel && field.value === variant.id && !panel.open) {
+        panel.open = true;
+        panel.dataset.autoOpened = 'true';
+        panel.querySelector('summary')?.addEventListener('click', takeOverAlertPanel, { once: true });
+      }
+    } else if (panel?.dataset.autoOpened) {
+      panel.open = false;
+      delete panel.dataset.autoOpened;
+    }
+  }
+  function syncVariantPicker(box, userChange = false) {
     const form = box.closest('form');
     const groups = [...box.querySelectorAll('[data-shop-option]')];
     const variants = [...box.querySelectorAll('template[data-shop-variant]')].map((t) => {
@@ -1085,6 +1108,7 @@
       if (specs) specs.hidden = !sku.textContent;
     }
     showVariant(form, match?.id || '', complete ? !!match?.available : null);
+    if (form && userChange === true) syncStockAlert(form, match);
     if (form) syncStockNote(form);
   }
   /** „Ostatnie sztuki” (Sklep i zakupy → Katalog) of the variant in the form's `variant` field — buttons, a list or one variant. */
@@ -1100,7 +1124,7 @@
   }
   document.addEventListener('change', (e) => {
     const box = e.target instanceof HTMLInputElement && e.target.closest('[data-shop-variants]');
-    if (box) syncVariantPicker(box);
+    if (box) syncVariantPicker(box, true);
     else if (e.target instanceof Element && e.target.matches('[data-shop-add-form] select[name="variant"]')) syncVariantSelect(e.target);
   });
   document.querySelectorAll('[data-shop-variants]').forEach(syncVariantPicker);
