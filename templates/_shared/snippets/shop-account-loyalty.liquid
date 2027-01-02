@@ -73,6 +73,10 @@
 {% if loyalty.card %}
 <dialog class="sp-account-dialog sp-qr-dialog" id="account-qr" aria-labelledby="qr-title">
   {% render 'account-dialog-head', id: 'qr', title: 'Karta klienta' %}
-  <div class="sp-dialog-content" data-account-code></div>
+  <div class="sp-dialog-content">
+    <strong class="qr-shop">{{ shop.name }}</strong>
+    <div data-account-code></div>
+    <p>Pokaż przy kasie, aby zebrać punkty</p>
+  </div>
 </dialog>
 {% endif %}

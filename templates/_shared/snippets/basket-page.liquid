@@ -50,6 +50,7 @@
             </div>
             <button type="button" class="buy-link" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0" aria-label="Usuń: {{ line.name }}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg><span>Usuń</span></button>
           </div>
+            <button type="button" class="basket-remove" tabindex="-1" aria-hidden="true" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0" aria-label="Usuń: {{ line.name }}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg></button>
         </article>
         {% endfor %}
       </div>

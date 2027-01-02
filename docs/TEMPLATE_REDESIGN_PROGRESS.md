@@ -542,3 +542,9 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Usunięty dodatkowy przycisk kopiowania nagrody. Wspólny formularz zwrotu i reklamacji pokazuje wybrane pozycje w kroku 2. Załączniki można dodawać kolejno i usuwać pojedynczo.
 - [x] Chromium z testowym API. 13 szerokości dla konta, szczegółów zamówienia, obu list opinii, edycji recenzji, zwrotu, punktów i dodawania adresu. Sprawdzono powrót z filtrami, cofnięcie kroku, QR, ostrzeżenie o utracie danych, ponowienie zakupu, nagrodę, reklamację i opinie z dwoma zdjęciami. Żądania zapisu przechwycono w teście.
 - [ ] Do sprawdzenia z docelowym API i urządzeniami pozostają zapis, moderacja, odczyt QR skanerem i integracja z przewoźnikiem.
+
+### Mobilny koszyk i pełnoekranowa karta klienta — 13 motywów
+- [x] Na stronie koszyka gest w lewo odsłania czerwony przycisk usuwania. Powrót w prawo zamyka akcję. Zachowano zwykły przycisk.
+- [x] Chromium z testowym API we wszystkich motywach przy 390 px. Otwarcie, zamknięcie, ponowne otwarcie i usunięcie jednej z trzech pozycji, a także podgląd QR w pionie i poziomie. AutoMoto dodatkowo przy 320 px.
+- [x] ZXing odczytał właściwy identyfikator testowy z 14 zrzutów QR. Przeszło 146 testów silnika, 4 testy runtime i kontrola kontraktów.
+- [ ] Pozostaje test fizycznym skanerem i na telefonach z iOS oraz Androidem.

@@ -637,6 +637,84 @@
     }
   });
 
+  // Only horizontal touch drags reveal removal. The normal button remains available without gestures.
+  let basketDrag;
+  let revealedRow;
+  const revealWidth = 80;
+  // Some touch browsers suppress a native click immediately after a swipe.
+  // Handle a distinct, stationary tap only, never the end of the drag itself.
+  function bindRemovalTap(button) {
+    if (button.dataset.tapReady) return;
+    button.dataset.tapReady = '1';
+    let start;
+    button.addEventListener('touchstart', e => {
+      start = e.touches.length === 1 ? e.touches[0] : null;
+    }, { passive: true });
+    button.addEventListener('touchcancel', () => { start = null; });
+    button.addEventListener('touchend', e => {
+      if (!start || !e.cancelable) return;
+      e.preventDefault();
+      const end = e.changedTouches[0];
+      const tap = Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) < 10;
+      start = null;
+      if (tap && revealedRow?.contains(button)) button.click();
+    }, { passive: false });
+  }
+  function settleBasket(row, open) {
+    if (open) bindRemovalTap(row.querySelector('.basket-remove'));
+    row.classList.remove('is-sliding');
+    row.classList.toggle('is-revealed', open);
+    row.style.removeProperty('--basket-offset');
+    revealedRow = open ? row : null;
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    const row = e.target.closest('.basket-row');
+    if (revealedRow && row !== revealedRow) settleBasket(revealedRow, false);
+    if (!row || e.pointerType !== 'touch' || innerWidth > 820 || e.target.closest('.basket-remove')) return;
+    basketDrag = { row, id:e.pointerId, x:e.clientX, y:e.clientY, open:row === revealedRow };
+  }, true);
+  document.addEventListener('pointermove', e => {
+    const drag = basketDrag;
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.active) {
+      const dy = Math.abs(e.clientY - drag.y);
+      if (Math.max(Math.abs(dx), dy) < 9) return;
+      if (Math.abs(dx) < dy * 1.4 || (!drag.open && dx > 0)) {
+        basketDrag = null;
+        return;
+      }
+      drag.active = true;
+      drag.row.setPointerCapture(e.pointerId);
+      drag.row.classList.add('is-sliding');
+    }
+    drag.dx = dx;
+    const offset = Math.max(-revealWidth, Math.min(0, dx - (drag.open ? revealWidth : 0)));
+    drag.row.style.setProperty('--basket-offset', offset + 'px');
+  });
+  function finishBasketDrag(e) {
+    const drag = basketDrag;
+    if (!drag || drag.id !== e.pointerId) return;
+    basketDrag = null;
+    if (!drag.active) return;
+    const open = e.type === 'pointercancel' ? drag.open : drag.open ? drag.dx < 30 : drag.dx < -36;
+    settleBasket(drag.row, open);
+  }
+  document.addEventListener('pointerup', finishBasketDrag);
+  document.addEventListener('pointercancel', finishBasketDrag);
+  document.addEventListener('click', e => {
+    if (!revealedRow || !revealedRow.contains(e.target) || e.target.closest('.basket-remove')) return;
+    // A captured swipe generates a click on the row itself.
+    if (e.target === revealedRow || !e.detail) return;
+    e.preventDefault();
+    e.stopPropagation();
+    settleBasket(revealedRow, false);
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (revealedRow && (e.key === 'Escape' || e.key === 'Tab')) settleBasket(revealedRow, false);
+  });
+
   async function setQuantity(button) {
     const variant = button.dataset.shopCartSet;
     const quantity = Math.round(Math.max(0, Math.min(99, Number(button.dataset.quantity) || 0)));
