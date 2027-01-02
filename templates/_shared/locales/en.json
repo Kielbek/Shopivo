@@ -1,5 +1,7 @@
 {
-  "6–128 znaków, w tym przynajmniej jedna cyfra.": "6–128 characters, including at least one digit.",
+  "Hasło jest za krótkie. Wpisz co najmniej 6 znaków.": "Use at least 6 characters.",
+  "Hasło jest za długie. Użyj maksymalnie 128 znaków.": "Use no more than 128 characters.",
+  "Dodaj do hasła przynajmniej jedną cyfrę.": "Add at least one digit to your password.",
   "Powtórz hasło": "Confirm password",
   "Hasła nie są takie same.": "Passwords do not match.",
   "Słabe": "Weak",

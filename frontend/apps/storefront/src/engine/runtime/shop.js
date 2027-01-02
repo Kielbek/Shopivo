@@ -2231,6 +2231,28 @@
     return value.length >= 14 && new Set(value).size >= 8 ? 3 : 2;
   }
 
+  function checkNewPassword(field) {
+    const hint = field.form.querySelector('#pass-hint');
+    if (!hint) return true;
+    const value = field.value;
+    const message = value.length < 6 ? 'Hasło jest za krótkie. Wpisz co najmniej 6 znaków.'
+      : value.length > 128 ? 'Hasło jest za długie. Użyj maksymalnie 128 znaków.'
+      : !/[0-9]/.test(value) ? 'Dodaj do hasła przynajmniej jedną cyfrę.' : '';
+    hint.textContent = message ? tr(message) : '';
+    hint.hidden = !message;
+    field.setAttribute('aria-invalid', String(!!message));
+    return !message;
+  }
+
+  // Native minlength validation runs before the submit event.
+  document.addEventListener('invalid', event => {
+    const field = event.target;
+    if (field.autocomplete === 'new-password' && field.validity.tooShort && field.form && !checkNewPassword(field)) {
+      event.preventDefault();
+      if (field.form.querySelector(':invalid') === field) field.focus();
+    }
+  }, true);
+
   function checkRepeat(form) {
     const repeat = form.elements.namedItem('passwordConfirmation');
     if (!repeat) return true;
@@ -2250,6 +2272,7 @@
     if (target.autocomplete !== 'new-password') return;
     const meter = form.querySelector('[data-pass-meter]');
     if (!meter) return;
+    if (form.querySelector('#pass-hint:not([hidden])')) checkNewPassword(target);
     meter.hidden = !target.value;
     const level = passwordLevel(target.value);
     meter.dataset.level = String(level);
@@ -2516,8 +2539,7 @@
     }
     if (['register', 'reset', 'password'].includes(name)) {
       const field = form.elements.namedItem(name === 'password' ? 'newPassword' : 'password');
-      if (field && (field.value.length < 6 || field.value.length > 128 || !/[0-9]/.test(field.value))) {
-        say(tr('6–128 znaków, w tym przynajmniej jedna cyfra.'));
+      if (field && !checkNewPassword(field)) {
         field.focus();
         return;
       }

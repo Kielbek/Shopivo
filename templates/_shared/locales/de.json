@@ -1,5 +1,7 @@
 {
-  "6–128 znaków, w tym przynajmniej jedna cyfra.": "6–128 Zeichen, davon mindestens eine Ziffer.",
+  "Hasło jest za krótkie. Wpisz co najmniej 6 znaków.": "Verwende mindestens 6 Zeichen.",
+  "Hasło jest za długie. Użyj maksymalnie 128 znaków.": "Verwende maximal 128 Zeichen.",
+  "Dodaj do hasła przynajmniej jedną cyfrę.": "Füge mindestens eine Ziffer hinzu.",
   "Powtórz hasło": "Passwort wiederholen",
   "Hasła nie są takie same.": "Die Passwörter stimmen nicht überein.",
   "Słabe": "Schwach",

@@ -1,5 +1,7 @@
 {
-  "6–128 znaków, w tym przynajmniej jedna cyfra.": "6–128 znakov, aspoň jedna číslica.",
+  "Hasło jest za krótkie. Wpisz co najmniej 6 znaków.": "Zadajte aspoň 6 znakov.",
+  "Hasło jest za długie. Użyj maksymalnie 128 znaków.": "Použite najviac 128 znakov.",
+  "Dodaj do hasła przynajmniej jedną cyfrę.": "Pridajte aspoň jednu číslicu.",
   "Powtórz hasło": "Zopakujte heslo",
   "Hasła nie są takie same.": "Heslá sa nezhodujú.",
   "Słabe": "Slabé",
