@@ -2625,6 +2625,24 @@
           const email = done.querySelector('[data-shop-done-email]');
           const typed = form.querySelector('input[name="email"]');
           if (email && typed && typed.value) email.textContent = typed.value;
+          const editEmail = done.querySelector('[data-edit-auth-email]');
+          if (editEmail && typed && (name === 'register' || name === 'reset-request')) {
+            email.textContent = req.body.email;
+            typed.value = req.body.email;
+            for (const input of form.querySelectorAll('input[autocomplete="new-password"]')) {
+              input.value = '';
+              input.removeAttribute('aria-invalid');
+              if (input.type === 'text') input.parentElement.querySelector('[data-shop-password-reveal], [data-vm-reveal]')?.click();
+            }
+            const meter = form.querySelector('[data-pass-meter]');
+            if (meter) meter.hidden = true;
+            editEmail.onclick = () => {
+              done.hidden = true;
+              form.hidden = false;
+              resetCaptcha(form);
+              typed.focus();
+            };
+          }
           form.hidden = true;
           done.focus?.();
         }

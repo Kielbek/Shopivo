@@ -36,7 +36,7 @@
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Zakładanie konta…">Załóż konto</button>
 </form>
-<div class="{{ card }}" role="status" tabindex="-1" hidden data-shop-done><p class="vm-strong">Sprawdź skrzynkę e-mail</p><p class="vm-muted">Link do potwierdzenia konta wysłaliśmy na <strong data-shop-done-email></strong>. Otwórz go i wpisz ustalone hasło.</p></div>
+{% render 'shop-auth-sent', card: card, registration: true %}
 <p class="mt-6 text-center text-sm vm-muted">Masz już konto? <a href="/konto/logowanie" class="font-bold underline">Zaloguj się</a></p>
 {%- when 'verify' %}
 {% render 'page-title', text: 'Potwierdź konto' %}
@@ -59,7 +59,7 @@
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Wysyłanie…">Wyślij link</button>
 </form>
-<p class="{{ card }}" role="status" tabindex="-1" hidden data-shop-done>Jeśli konto z tym adresem istnieje, wysłaliśmy na nie link do ustawienia nowego hasła (ważny 1 godzinę).</p>
+{% render 'shop-auth-sent', card: card, registration: false %}
 <p class="mt-6 text-center text-sm"><a href="/konto/logowanie" class="underline">Wróć do logowania</a></p>
 {%- when 'reset' %}
 {% render 'page-title', text: 'Ustaw nowe hasło' %}

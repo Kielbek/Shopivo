@@ -1859,3 +1859,12 @@ form:has([data-return-first][hidden]) .account-step[data-return-stage]::after{tr
 .shop-pass-repeat button[data-shop-password-reveal]{position:absolute;inset:0 0 0 auto;padding:0 12px;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;background:transparent;color:inherit}
 .shop-pass-feedback:not(:has(> :not([hidden]))){display:none}
 #pass-hint[role=alert],#shop-repeat-error{color:var(--c-sale,#b32a24)}
+
+.shop-auth-sent:not([hidden]){display:grid;gap:14px;line-height:1.5;overflow-wrap:anywhere}
+.shop-auth-sent [data-shop-done-email]{display:block;margin-top:4px;font-weight:600}
+.shop-auth-sent small{font-size:13px}
+[data-shop-done] button[data-edit-auth-email]{justify-self:start;min-height:44px;background:transparent;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:0;border:0;cursor:pointer}
+.shop-oauth:has(~ .shop-auth-sent:not([hidden])){display:none}
+.shop-auth-sent:focus{outline:none}
+.district-view-auth .studio-auth-content:has(.shop-auth-sent:not([hidden])) > h1{display:none}
+.district-view-auth .shop-auth-sent strong{display:block;font-size:clamp(24px,4vw,32px);line-height:1.12;letter-spacing:-.04em;margin-bottom:12px}

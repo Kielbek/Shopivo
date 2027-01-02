@@ -44,7 +44,7 @@
 <button class="{{ gold }}" type="submit" data-busy-label="Zakładanie konta…">Załóż konto</button>
 </form>
 {% render 'shop-google-button', auth: auth, btn_class: 'google-btn', or_class: 'shop-divider', position: 'after', label: 'Zarejestruj się przez Google', terms: terms_url %}
-<div class="{{ card }}" role="status" tabindex="-1" hidden data-shop-done><p class="ll-strong">Sprawdź skrzynkę e-mail</p><p class="shop-muted">Wysłaliśmy link do potwierdzenia konta. Po kliknięciu podasz hasło ustawione przed chwilą.</p></div>
+{% render 'shop-auth-sent', card: card, registration: true %}
 {%- when 'verify' %}
 <div data-shop-needs-link-token>
 <p class="mb-6 shop-muted">Dla bezpieczeństwa wpisz hasło ustawione przy zakładaniu konta.</p>
@@ -63,7 +63,7 @@
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Wysyłanie…">Wyślij link</button>
 </form>
-<p class="{{ card }}" role="status" tabindex="-1" hidden data-shop-done>Jeśli konto z tym adresem istnieje, wysłaliśmy na nie link do ustawienia nowego hasła (ważny 1 godzinę).</p>
+{% render 'shop-auth-sent', card: card, registration: false %}
 <p class="mt-6 text-center text-sm"><a href="/konto/logowanie" class="underline">Wróć do logowania</a></p>
 {%- when 'reset' %}
 <div data-shop-needs-link-token>

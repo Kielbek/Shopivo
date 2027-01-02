@@ -587,3 +587,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [ ] Pełny test integracyjny AccountsIT z bazą i pocztą.
 - [x] 13 motywów w Chromium. Ukryte wymagania hasła, osobne błędy długości i braku cyfry po próbie wysłania oraz ich znikanie po korekcie.
 - [x] Rejestracja w 13 motywach. Błąd użycia nazwy z e-maila, korekta adresu, symulowana odpowiedź HTTP 422 WEAK_PASSWORD przy polu oraz powrót fokusu.
+
+### Potwierdzenia wysyłki wiadomości — 13 motywów
+- [x] Adres z wysłanego formularza i korekta po rejestracji lub prośbie o reset. Hasła czyszczone po rejestracji.
+- [x] 26 scenariuszy w Chromium z symulowanym API. Powrót do adresu, ponowienie resetu i ukrycie logowania Google w potwierdzeniu District. 146 testów silnika i 4 runtime.
+- [ ] Dostarczenie wiadomości i ponowne przejście CAPTCHA na działającym sklepie.

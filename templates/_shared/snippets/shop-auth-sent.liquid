@@ -1,0 +1,13 @@
+<div class="{{ card }} shop-auth-sent" role="status" tabindex="-1" hidden data-shop-done>
+  <div>
+    <strong role="heading" aria-level="1">Sprawdź skrzynkę e-mail</strong>
+    <bdi dir="ltr" data-shop-done-email></bdi>
+  </div>
+  {% if registration %}
+    <p>Wysłaliśmy link do potwierdzenia konta. Po kliknięciu podasz hasło ustawione przed chwilą.</p>
+  {% else %}
+    <p>Jeśli konto z tym adresem istnieje, wysłaliśmy na nie link do ustawienia nowego hasła (ważny 1 godzinę).</p>
+  {% endif %}
+  <small>Nie widzisz wiadomości? Sprawdź folder Spam lub Oferty.</small>
+  <button type="button" data-edit-auth-email>Popraw adres e-mail</button>
+</div>

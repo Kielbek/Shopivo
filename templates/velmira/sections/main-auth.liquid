@@ -48,6 +48,7 @@
 <p>Wysłaliśmy link do potwierdzenia konta na adres <strong data-shop-done-email>podany w formularzu</strong>.</p>
 <ol class="vm-auth-done-steps"><li>Otwórz wiadomość od sklepu i kliknij link.</li><li>Wpisz hasło ustawione przed chwilą — konto zostanie aktywowane.</li></ol>
 <p class="vm-auth-hint">Nie widzisz wiadomości? Sprawdź folder Spam lub Oferty.</p>
+<button type="button" data-edit-auth-email>Popraw adres e-mail</button>
 </div>
 </div>
 <p class="vm-auth-switch">Masz już konto? <a href="/konto/logowanie">Zaloguj się</a></p>
@@ -78,7 +79,7 @@
 <p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Wysyłanie…">Wyślij link</button>
 </form>
-<p class="{{ card }}" role="status" tabindex="-1" hidden data-shop-done>Jeśli konto z tym adresem istnieje, wysłaliśmy na nie link do ustawienia nowego hasła (ważny 1 godzinę).</p>
+{% render 'shop-auth-sent', card: card, registration: false %}
 <p class="vm-auth-switch"><a href="/konto/logowanie">← Wróć do logowania</a></p>
 {%- when 'reset' %}
 <h1 class="vm-auth-title">Ustaw nowe hasło</h1>
