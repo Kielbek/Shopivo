@@ -170,7 +170,7 @@ function planCards(data: PlansResponse, panelUrl: string): string {
 </article>`).join('')}</section>`;
 }
 
-/** Catalogue entries with nothing behind them on the platform yet (no premium themes, no AI tools) — not compared. */
+/** Not in the generic feature list: premium themes have nothing behind them yet; AI credits get their own row. */
 const NOT_COMPARED = new Set(['themes.premium', 'ai.monthly_credits']);
 /** Shown in their own rows of the "Ceny i limity" group. */
 const LIMIT_KEYS = new Set(['products.max', 'staff.max', 'storage.max_mb', 'orders.monthly.fair_use', 'storefront.requests.monthly.fair_use', 'fees.transaction_bps']);
@@ -214,6 +214,8 @@ function compare(data: PlansResponse | null, panelUrl: string): string {
       { label: label('products.max', 'Produkty'), hint: 'Aby dodać więcej produktów, wybierz wyższy plan.', cell: (p) => limitCell(p.entitlements['products.max'], count) },
       { label: label('staff.max', 'Osoby w zespole'), cell: (p) => limitCell(p.entitlements['staff.max'], count) },
       { label: 'Miejsce na zdjęcia i pliki', cell: (p) => limitCell(p.entitlements['storage.max_mb'], (n) => (n >= 1024 ? `${count(Math.round(n / 1024))} GB` : `${count(n)} MB`)) },
+      { label: 'Opisy produktów z AI miesięcznie', hint: 'AI pisze szkic opisu tylko z cech, które podasz. Tekst sprawdzasz i poprawiasz przed zapisaniem.',
+        cell: (p) => { const v = p.entitlements['ai.monthly_credits']; return v === '0' ? false : limitCell(v, count); } },
       { label: label('orders.monthly.fair_use', 'Zamówienia miesięcznie'), hint: 'Limit orientacyjny. Po jego przekroczeniu sklep nadal działa.',
         cell: (p) => limitCell(p.entitlements['orders.monthly.fair_use'], count) },
       { label: label('storefront.requests.monthly.fair_use', 'Odsłony sklepu miesięcznie'), hint: 'Limit orientacyjny, jak przy zamówieniach.',

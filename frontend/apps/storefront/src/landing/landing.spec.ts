@@ -349,6 +349,7 @@ describe('platform landing page', () => {
     expect(table).toMatch(/Kody rabatowe<\/th><td><span class="v-pc-no"/);
     expect(table).not.toContain('Motywy premium');
     expect(table).not.toContain('Kredyty AI');
+    expect(table).toContain('Opisy produktów z AI miesięcznie');
     expect(html).not.toContain('Motywy premium');
     const none = renderLanding({ page: 'cennik', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
     expect(none).not.toContain('<table');
