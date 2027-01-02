@@ -1,4 +1,5 @@
 {
+  "Hasło nie może zawierać nazwy z adresu e-mail.": "Пароль не має містити частину адреси електронної пошти перед знаком @.",
   "Hasło jest za krótkie. Wpisz co najmniej 6 znaków.": "Введіть щонайменше 6 символів.",
   "Hasło jest za długie. Użyj maksymalnie 128 znaków.": "Використайте не більше 128 символів.",
   "Dodaj do hasła przynajmniej jedną cyfrę.": "Додайте до пароля хоча б одну цифру.",

@@ -2231,13 +2231,17 @@
     return value.length >= 14 && new Set(value).size >= 8 ? 3 : 2;
   }
 
-  function checkNewPassword(field) {
+  function checkNewPassword(field, serverMessage = '') {
     const hint = field.form.querySelector('#pass-hint');
     if (!hint) return true;
     const value = field.value;
+    const email = field.form.elements.namedItem('email')?.value || '';
+    const local = email.trim().split('@')[0].toLowerCase();
     const message = value.length < 6 ? 'Hasło jest za krótkie. Wpisz co najmniej 6 znaków.'
       : value.length > 128 ? 'Hasło jest za długie. Użyj maksymalnie 128 znaków.'
-      : !/[0-9]/.test(value) ? 'Dodaj do hasła przynajmniej jedną cyfrę.' : '';
+      : !/[0-9]/.test(value) ? 'Dodaj do hasła przynajmniej jedną cyfrę.'
+      : local.length >= 4 && value.toLowerCase().includes(local) ? 'Hasło nie może zawierać nazwy z adresu e-mail.'
+      : serverMessage;
     hint.textContent = message ? tr(message) : '';
     hint.hidden = !message;
     field.setAttribute('aria-invalid', String(!!message));
@@ -2265,6 +2269,10 @@
   document.addEventListener('input', ({ target }) => {
     if (!(target instanceof HTMLInputElement) || !target.form) return;
     const form = target.form;
+    if (target.name === 'email' && form.dataset.shopForm === 'register' && form.querySelector('#pass-hint:not([hidden])')) {
+      checkNewPassword(form.elements.namedItem('password'));
+      return;
+    }
     if (target.name === 'passwordConfirmation') {
       if (target.hasAttribute('aria-invalid')) checkRepeat(form);
       return;
@@ -2641,7 +2649,14 @@
       }
     } catch (e) {
       resetCaptcha(form);
-      if (name === 'invite-review' && e.code === 'ALREADY_REVIEWED') finishInvitationItem(form, false);
+      if (e.code === 'WEAK_PASSWORD' && form.querySelector('#pass-hint')) {
+        const field = form.elements.namedItem(name === 'password' ? 'newPassword' : 'password');
+        // A slow response may refer to a value the customer has already edited.
+        if (field && field.value === d[field.name] && form.elements.namedItem('email')?.value === d.email) {
+          checkNewPassword(field, e.message);
+          field.focus();
+        }
+      } else if (name === 'invite-review' && e.code === 'ALREADY_REVIEWED') finishInvitationItem(form, false);
       else {
         say(e.message);
         if (dialog) error?.focus();

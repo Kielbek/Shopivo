@@ -586,3 +586,4 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Chromium z testowym API we wszystkich 13 motywach przy 13 szerokościach. Trzy poziomy siły, różne hasła, brak cyfry i wysłanie zgodnych haseł. 146 testów silnika, 4 runtime oraz 3 metody PasswordPolicyTest uruchomione bezpośrednio w Javie.
 - [ ] Pełny test integracyjny AccountsIT z bazą i pocztą.
 - [x] 13 motywów w Chromium. Ukryte wymagania hasła, osobne błędy długości i braku cyfry po próbie wysłania oraz ich znikanie po korekcie.
+- [x] Rejestracja w 13 motywach. Błąd użycia nazwy z e-maila, korekta adresu, symulowana odpowiedź HTTP 422 WEAK_PASSWORD przy polu oraz powrót fokusu.
