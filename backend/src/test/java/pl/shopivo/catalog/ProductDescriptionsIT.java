@@ -21,6 +21,9 @@ class ProductDescriptionsIT extends IntegrationTest {
         String t = createStore(owner, "Sklep AI", uniqueSlug("ai-desc"));
         String base = "/api/v1/tenants/" + t;
 
+        // A new store is on the Business trial: 100 descriptions a month
+        assertThat(owner.get(base + "/ai/status").json().get("credits").get("limit").asLong()).isEqualTo(100);
+
         ApiClient admin = login("admin@shopivo.test", "Platforma!Testowa-2026");
         admin.put("/api/v1/admin/subscriptions/" + t + "/overrides/ai.monthly_credits", Map.of("value", "0", "reason", "Test AI"));
         var notInPlan = owner.post(base + "/products/description-draft", Map.of("name", "Kubek"));
