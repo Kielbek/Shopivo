@@ -20,7 +20,7 @@
     <div class="am-answers">
       <div class="am-help-tools" data-faq-controls hidden>
         <span data-faq-count role="status"></span>
-        <button type="button" data-faq-expand aria-expanded="false">Rozwiń wszystkie</button>
+        <button type="button" data-faq-expand aria-expanded="false"><span>Rozwiń wszystkie</span><span hidden>Zwiń wszystkie</span></button>
       </div>
       {% for topic in faq.topics %}
         <section id="{{ topic.id }}" data-faq-group="{{ topic.id }}">
@@ -36,6 +36,7 @@
       <div class="am-help-empty" data-faq-empty hidden>
         <h2>Brak wyników</h2>
         <p>Spróbuj innego hasła lub przeszukaj wszystkie tematy.</p>
+        <button type="button" data-faq-wide hidden>Szukaj we wszystkich tematach</button>
         <button type="button" data-faq-reset>Wyczyść filtry</button>
       </div>
     </div>

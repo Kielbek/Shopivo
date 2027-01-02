@@ -2204,10 +2204,35 @@
   function precheck(name, d, form) {
     if (name === 'register' && !d.termsAccepted) return 'Zaakceptuj regulamin sklepu.';
     if (name === 'contact') {
-      if (!d.name.trim()) return 'Podaj imię i nazwisko.';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) return 'Podaj prawidłowy adres e-mail.';
-      if (d.message.trim().length < 10) return 'Napisz wiadomość (co najmniej 10 znaków).';
-      if (!d.consent) return 'Zaznacz zgodę na przetwarzanie danych w celu odpowiedzi.';
+      function invalid(field, message) {
+        const input = form.elements.namedItem(field);
+        const feedback = form.querySelector('[data-shop-error]');
+        if (!input || !feedback) return message;
+        const previous = input.getAttribute('aria-describedby');
+        const marker = document.createComment('contact error');
+        feedback.before(marker);
+        feedback.id ||= 'contact-' + field + '-error';
+        (input.closest('label') || input).after(feedback);
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', [previous, feedback.id].filter(Boolean).join(' '));
+        form.clearContactError = () => {
+          input.removeAttribute('aria-invalid');
+          if (previous) input.setAttribute('aria-describedby', previous);
+          else input.removeAttribute('aria-describedby');
+          feedback.textContent = '';
+          marker.replaceWith(feedback);
+          input.removeEventListener('input', form.clearContactError);
+          delete form.clearContactError;
+        };
+        input.addEventListener('input', form.clearContactError);
+        input.focus();
+        return message;
+      }
+      form.clearContactError?.();
+      if (!d.name.trim()) return invalid('name', 'Podaj imię i nazwisko.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) return invalid('email', 'Podaj prawidłowy adres e-mail.');
+      if (d.message.trim().length < 10) return invalid('message', 'Napisz wiadomość (co najmniej 10 znaków).');
+      if (!d.consent) return invalid('consent', 'Zaznacz zgodę na przetwarzanie danych w celu odpowiedzi.');
     }
     if (name === 'notify' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) return 'Podaj prawidłowy adres e-mail.';
     if ((name === 'verify' || name === 'reset') && !linkToken) return 'Link jest niepełny. Otwórz go ponownie z wiadomości e-mail.';

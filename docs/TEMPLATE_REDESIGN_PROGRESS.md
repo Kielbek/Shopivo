@@ -548,3 +548,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Chromium z testowym API we wszystkich motywach przy 390 px. Otwarcie, zamknięcie, ponowne otwarcie i usunięcie jednej z trzech pozycji, a także podgląd QR w pionie i poziomie. AutoMoto dodatkowo przy 320 px.
 - [x] ZXing odczytał właściwy identyfikator testowy z 14 zrzutów QR. Przeszło 146 testów silnika, 4 testy runtime i kontrola kontraktów.
 - [ ] Pozostaje test fizycznym skanerem i na telefonach z iOS oraz Androidem.
+
+### AutoMoto — pomoc i treści
+- [x] FAQ pozwala rozszerzyć wyszukiwanie na inne tematy bez utraty frazy. Poradniki i dokumenty z kilkoma nagłówkami H2 mają spis treści. Wspólny formularz kontaktowy wskazuje błędne pole i umieszcza przy nim komunikat.
+- [x] Chromium z testowym API. FAQ, blog, artykuł, kontakt, O nas, regulamin i 404 na 13 szerokościach. Sprawdzono zmianę tematu, rozwijanie i zwijanie pytań, reset, skok do nagłówka i walidację czterech pól bez wysyłki.
+- [ ] Pozostaje weryfikacja publikacji Studio, wysyłki i dostarczenia wiadomości oraz rzeczywistych integracji.

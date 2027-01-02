@@ -196,7 +196,7 @@ function setupAutoMotoHelp(root) {
   const input = help.querySelector('[data-faq-search]');
   const topics = [...help.querySelectorAll('[data-faq-category]')];
   const expand = help.querySelector('[data-faq-expand]');
-  const plural = new Intl.PluralRules('pl');
+  const wide = help.querySelector('[data-faq-wide]');
   const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
   const groups = [...help.querySelectorAll('[data-faq-group]')].map(group => ({
     group, questions: [...group.querySelectorAll('details')].map(item => ({
@@ -206,7 +206,8 @@ function setupAutoMotoHelp(root) {
   let visible = [];
   function sync() {
     const open = visible.length > 0 && visible.every(item => item.open);
-    expand.textContent = open ? 'Zwiń wszystkie' : 'Rozwiń wszystkie';
+    expand.firstElementChild.hidden = open;
+    expand.lastElementChild.hidden = !open;
     expand.setAttribute('aria-expanded', String(open));
     expand.hidden = !visible.length;
   }
@@ -227,8 +228,9 @@ function setupAutoMotoHelp(root) {
       }
     }
     const n = visible.length;
-    const label = { one: 'pytanie', few: 'pytania', many: 'pytań' }[plural.select(n)];
-    help.querySelector('[data-faq-count]').textContent = n + ' ' + label;
+    help.querySelector('[data-faq-count]').textContent = n + ' / ' + groups.reduce((sum, group) => sum + group.questions.length, 0);
+    wide.hidden = n > 0 || !input.value.trim() || !groups.some(group =>
+      group.questions.some(({ text }) => words.every(word => text.includes(word))));
     help.querySelector('[data-faq-empty]').hidden = n > 0;
     sync();
   }
@@ -244,6 +246,14 @@ function setupAutoMotoHelp(root) {
   }
   topics.forEach(button => button.addEventListener('click', () => filter(button)));
   input.addEventListener('input', () => filter());
+  wide.addEventListener('click', () => {
+    filter(topics[0]);
+    const first = visible[0];
+    if (first) {
+      first.open = true;
+      first.querySelector('summary').focus();
+    }
+  });
   help.addEventListener('toggle', sync, true);
   expand.addEventListener('click', () => {
     const open = expand.getAttribute('aria-expanded') !== 'true';
@@ -494,3 +504,25 @@ function enableAlternatePhoto(image) {
 }
 document.addEventListener('load', event => enableAlternatePhoto(event.target), true);
 document.querySelectorAll('.product .studio-card-secondary').forEach(enableAlternatePhoto);
+
+function setupContents(root) {
+  root.querySelectorAll('.vm-article .am-contents[hidden]').forEach(menu => {
+    const headings = menu.nextElementSibling.querySelectorAll(':scope > h2');
+    if (headings.length < 2) return;
+    const list = menu.querySelector('ol');
+    headings.forEach((heading, i) => {
+      heading.id ||= 'sekcja-' + (i + 1);
+      heading.tabIndex = -1;
+      const link = document.createElement('a');
+      link.textContent = heading.textContent;
+      link.href = '#' + heading.id;
+      const item = document.createElement('li');
+      item.append(link);
+      list.append(item);
+      if (location.hash === link.hash) requestAnimationFrame(() => heading.scrollIntoView());
+    });
+    menu.hidden = false;
+  });
+}
+setupContents(document);
+document.addEventListener('shop:section-load', event => setupContents(event.target));

@@ -1,4 +1,8 @@
 {%- comment -%} Page and blog bodies: parsed Markdown subset (plain data, escaped here). Param: blocks {%- endcomment -%}
+{% assign headings = blocks | where: 'type', 'h2' %}
+{% if headings.size > 1 %}
+<details class="am-contents" hidden><summary>Spis treści</summary><ol></ol></details>
+{% endif %}
 <div class="rich-text">
 {%- for b in blocks %}
 {%- case b.type %}

@@ -1126,3 +1126,15 @@ html:has(.am-preview[open],.am-filter-sheet[open]){overflow:hidden}
 .am-recovery a{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 14px;background:var(--c-surface);overflow-wrap:anywhere;font-weight:600;font-size:14px}
 .am-recovery a:hover{text-decoration:underline}
 .studio-chips span{overflow-wrap:anywhere;max-width:100%}
+.am-help-empty button+button{margin-inline-start:12px}
+.am-help-empty [hidden]+button{margin-inline-start:0}
+.am-contents{margin:24px 0;border-block:1px solid var(--c-line);font-size:15px}
+.am-contents summary{cursor:pointer;padding:15px 0;font-weight:650}
+.am-contents ol{list-style:decimal;padding:0 0 12px 24px}
+.am-contents li::marker{color:var(--c-muted);font-variant-numeric:tabular-nums}
+.am-contents a{display:block;padding:10px 6px;overflow-wrap:anywhere}
+.am-contents a:hover{text-decoration:underline;text-underline-offset:4px}
+.vm-article .rich-text h2[id],.am-answers summary{scroll-margin-top:calc(var(--studio-header-height,124px) + 18px)}
+.shop-contact [aria-invalid=true]{outline:2px solid #b52b19;outline-offset:2px}
+.shop-contact [data-shop-error]:not(:empty){margin:0;color:#a52a18;font-size:14px;line-height:1.45}
+.shop-contact :is(input,textarea){scroll-margin-block:150px 100px}
