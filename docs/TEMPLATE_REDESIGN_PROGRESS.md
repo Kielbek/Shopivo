@@ -565,3 +565,10 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Wspólny wybór wariantów otwiera powiadomienie dla niedostępnego rozmiaru. Powrót do dostępnego zamyka automatycznie otwarty formularz.
 - [x] District, Chromium i testowe API, 13 szerokości 320–1920 px. Produkt, koszyk i kasa bez poziomego przewijania. Sprawdzone ceny S/M, powiadomienie, ulubione, zmiana ilości, zachowanie wpisanego kodu i przekazanie wyłącznie zaznaczonych pozycji.
 - [ ] Sprawdzić wysyłkę powiadomienia i płatność z docelowym backendem.
+
+### District 2.7.14 — konto klienta
+
+- [x] Aktywna zakładka, skróty powitalne, szczegóły zamówienia i dostęp do dolnego menu na stronie punktów.
+- [x] Chromium z testowym API, 13 szerokości 320–1920 px. Konto, zamówienie, formularz zwrotu, obie listy opinii, edycja opinii, punkty, powiększenie QR i dodanie adresu bez poziomego przepełnienia.
+- [x] Powrót do wyszukiwania, ostrzeżenie o niezapisanym adresie i zamykanie QR przez Escape. 146 testów silnika.
+- [ ] Potwierdzić skanowanie rzeczywistej karty i zapis formularzy na backendzie.
