@@ -151,6 +151,10 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 - W tabeli „Ceny i limity” na `/cennik` jest nowy wiersz „Opisy produktów z AI miesięcznie” z podpowiedzią (AI pisze szkic tylko z podanych cech, tekst sprawdzasz przed zapisaniem). Wartości pochodzą z katalogu planów: Starter „nie”, Business 100, Professional 1000. Kredyty nie pojawiają się drugi raz na ogólnej liście funkcji.
 - Uwaga wdrożeniowa: funkcja działa tylko z ustawionym `ANTHROPIC_API_KEY` na serwerze.
 - Testy: storefront 178/178 (spec cennika sprawdza nowy wiersz), build storefront OK, zrzut `/cennik`.
+
+### Cennik: opisy z AI na kartach planów (2027-01-02)
+- Karty planów na `/cennik` mają pod czterema limitami linię „100 opisów produktów z AI miesięcznie” (Business) i „1000 …” (Professional). Plan bez AI (Starter) nie ma tej linii. Wartości pochodzą z katalogu planów.
+- Testy: storefront 178/178 (spec sprawdza linię na karcie), build OK, zrzut kart; na telefonie nic nie wychodzi poza ekran.
 ## Komunikaty błędów: zawsze po polsku i zwykłym językiem (31.12.2026)
 
 - Błędy pól z serwera zależały od języka przeglądarki: dla angielskiej przychodziło „must not be blank”, a po polsku nienaturalne „nie może być odstępem”. Nowy `ValidationMessages.properties` daje polskie teksty dla wszystkich wbudowanych ograniczeń, dla każdego języka żądania („To pole jest wymagane.”, „Wpisz poprawny adres e-mail.”, „Za długa wartość — dozwolone maksymalnie 100.”). Sprawdzone na żywym serwerze z `Accept-Language` pl, en-US i de. Pilnuje tego nowy test `ValidationMessagesTest`.

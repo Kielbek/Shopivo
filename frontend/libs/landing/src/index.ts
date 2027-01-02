@@ -158,6 +158,14 @@ function billingSwitch(data: PlansResponse): string {
   return `<div class="v-pc-switch" role="group" aria-label="Okres rozliczenia" data-billing-switch><button type="button" data-billing="month" aria-pressed="true">Miesięcznie</button><button type="button" data-billing="year" aria-pressed="false">Rocznie${save > 0 ? ` <span>oszczędź do ${save}%</span>` : ''}</button></div>`;
 }
 
+/** The plan's AI descriptions as a card line; none when the plan has no AI. */
+function aiItem(p: PlanView): string[] {
+  const raw = p.entitlements['ai.monthly_credits'];
+  if (raw === undefined || raw === '0') return [];
+  const n = Number(raw);
+  return [n < 0 ? 'Opisy produktów z AI bez limitu' : `${count(n)} ${plural(n, 'opis', 'opisy', 'opisów')} produktów z AI miesięcznie`];
+}
+
 /** Plan cards of the pricing page. */
 function planCards(data: PlansResponse, panelUrl: string): string {
   const featured = featuredOf(data);
@@ -166,7 +174,7 @@ function planCards(data: PlansResponse, panelUrl: string): string {
   ${p.description ? `<p>${esc(p.description)}</p>` : ''}
   <div class="v-pc-price" aria-live="polite">${switchingPrice(p, 'v-pc-unit')}</div>${chargeNote(data, p)}
   <a class="v-cta v-pc-select ${i === featured ? 'v-pc-primary' : 'v-pc-secondary'}" href="${esc(panelUrl)}/rejestracja">${esc(signupLabel(p))}</a>
-  <ul>${planItems(data, p).slice(0, 4).map((t) => `<li><span class="v-pc-tick" aria-hidden="true">✓</span>${esc(t)}</li>`).join('')}</ul>
+  <ul>${[...planItems(data, p).slice(0, 4), ...aiItem(p)].map((t) => `<li><span class="v-pc-tick" aria-hidden="true">✓</span>${esc(t)}</li>`).join('')}</ul>
 </article>`).join('')}</section>`;
 }
 
