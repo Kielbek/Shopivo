@@ -1089,6 +1089,7 @@ describe('back in stock', () => {
       expect(soldOut.indexOf('data-shop-form="notify"'), p.code).toBeGreaterThan(soldOut.indexOf('</form>', soldOut.indexOf('data-shop-add-form')));
       // some sizes gone: folded, a choice of the missing ones only
       const partial = await render(detail([v('v1', 'S', true), v('v2', 'M', false), v('v3', 'L', false)]));
+      expect(partial, p.code).toContain('data-alert-choice');
       expect(partial, p.code).toContain('Powiadom mnie o dostępności wariantu');
       expect(partial, p.code).toContain('<option value="v2" selected>M</option><option value="v3">L</option>');
       expect(await render(detail([v('v1', 'S', true)])), p.code).not.toContain('data-shop-form="notify"');

@@ -629,3 +629,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Stan wybranego wariantu, ostatnie sztuki i ukrywanie terminu przed wyborem oraz przy braku dostępności.
 - [x] 13 motywów, testowe API, zmiany wariantu na telefonie i kontrola szerokości przy 320, 390, 768 i 1440 px. 147 testów silnika, 4 runtime i kontrola szablonów.
 - [ ] Sprawdzić rzeczywiste ustawienia magazynu i wysyłki. Termin doręczenia wymaga danych o czasie transportu.
+
+### Etap 1 — powiadomienia o dostępności
+- [x] Formularz powiązany z opcjami produktu, zachowanie adresu e-mail i ulubionych, ukrycie zakupu dla niedostępnego wariantu.
+- [x] 13 motywów na testowym API. Zmiana dwóch niedostępnych rozmiarów przez dostępny, szerokości 320, 390, 768 i 1440 px. 147 testów silnika i 4 runtime oraz kontrola szablonów.
+- [ ] Potwierdzić zapis i dostarczenie e-maila z rzeczywistym backendem i CAPTCHA.

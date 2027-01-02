@@ -453,6 +453,10 @@ button.shop-drawer__link{border:0;background:none;padding:4px 0;font:inherit;fon
 .pdp-quantity input::-webkit-inner-spin-button,.pdp-quantity input::-webkit-outer-spin-button{appearance:none;margin:0}
 .pdp-quantity button{flex:1;align-self:stretch;cursor:pointer;font-size:19px}
 .pdp-buy .pdp-save{cursor:pointer}
+[data-shop-add-form]:has([data-stock=unavailable]) .pdp-buy{display:flex}
+[data-shop-add-form]:has([data-stock=unavailable]) .pdp-buy>:not(.pdp-save){display:none}
+[data-shop-add-form]:has([data-stock=unavailable]) .pdp-buy .pdp-save{gap:10px;font-size:14px}
+[data-shop-add-form]:has([data-stock=unavailable]) .pdp-save::after{content:attr(aria-label)}
 .pdp-save[aria-pressed=true] svg{fill:currentColor}
 .pdp-quantity:focus-within,.pdp-save:hover{border-color:currentColor}
 @container(max-width:365px){
@@ -630,7 +634,14 @@ summary.shop-facet__button::after{content:"";width:6px;height:6px;margin:-3px 1p
 /* ---- „Powiadom mnie, gdy wróci” on the product page (shop-notify-me) ---- */
 .shop-notify{flex-basis:100%;margin-top:18px;padding:16px 18px;border:1px solid var(--shop-line,var(--c-line,rgba(0,0,0,.12)));
   border-radius:min(var(--shop-radius,10px),16px);font-size:14px;color:var(--shop-ink,var(--c-text,#1d1d1b))}
-.shop-notify.is-partial{padding:0;border:0}
+.shop-notify.is-partial,.shop-notify.is-linked{padding:0;border:0;color:inherit}
+.shop-notify[hidden],.shop-notify [hidden],.shop-notify__choice,.shop-notify.is-linked :is(summary,.shop-notify__label,.shop-notify__title,.shop-notify__text){display:none}
+.shop-notify.is-linked .shop-notify__choice{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.shop-notify__choice strong{border-inline-start:1px solid currentColor;padding-inline-start:9px}
+.shop-notify .shop-notify__row>*{min-height:46px}
+.shop-notify .shop-notify__input{font-size:16px}
+.shop-notify .shop-notify__submit{flex:1 0 auto}
+.shop-notify .shop-notify__legal{color:inherit;opacity:.8;line-height:1.5}
 .shop-notify__more>summary{cursor:pointer;font-size:13.5px;color:var(--shop-muted,var(--c-muted,#6b6b6b));text-decoration:underline;text-underline-offset:3px}
 .shop-notify__more[open]>summary{margin-bottom:12px}
 .shop-notify__title{margin:0;font-weight:600;font-size:15px;color:var(--shop-ink,var(--c-text,#1d1d1b))}

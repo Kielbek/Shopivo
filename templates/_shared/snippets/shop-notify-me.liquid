@@ -5,10 +5,11 @@ bought, a folded link when only some variants are gone. One e-mail goes out when
 {%- endcomment -%}
 {%- if shop.back_in_stock and product.release == blank -%}
 {%- assign out_count = 0 -%}{%- assign out_id = '' -%}
-{%- for v in product.variants -%}{%- unless v.available -%}{%- assign out_count = out_count | plus: 1 -%}{%- if out_id == '' or v.selected -%}{%- assign out_id = v.id -%}{%- endif -%}{%- endunless -%}{%- endfor -%}
+{%- for v in product.variants -%}{%- unless v.available -%}{%- assign out_count = out_count | plus: 1 -%}{%- if out_id == '' or v.selected -%}{%- assign out_id = v.id -%}{%- assign out_title = v.title -%}{%- endif -%}{%- endunless -%}{%- endfor -%}
 {%- if out_count > 0 %}
 <div class="shop-notify{% if product.available %} is-partial{% endif %}">
 {%- if product.available %}<details class="shop-notify__more"><summary>Powiadom mnie o dostępności wariantu</summary>{% endif %}
+<p class="shop-notify__choice"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20a2.5 2.5 0 0 0 4 0"/></svg>Powiadom o dostępności <strong data-alert-choice></strong></p>
 <form class="shop-notify__form" data-shop-form="notify" novalidate>
 {%- unless product.available %}
 <p class="shop-notify__title">Powiadom mnie, gdy wróci</p>
@@ -17,7 +18,7 @@ bought, a folded link when only some variants are gone. One e-mail goes out when
 {%- if out_count > 1 %}
 <label class="shop-notify__label">Wariant<select name="variantId" class="shop-notify__select {% render 'shop-field-class' %}">{% for v in product.variants %}{% unless v.available %}<option value="{{ v.id }}"{% if v.id == out_id %} selected{% endif %}>{{ v.title }}</option>{% endunless %}{% endfor %}</select></label>
 {%- else %}
-<input type="hidden" name="variantId" value="{{ out_id }}">
+<input type="hidden" data-title="{{ out_title }}" name="variantId" value="{{ out_id }}">
 {%- endif %}
 <div class="shop-notify__row">
 <input class="shop-notify__input {% render 'shop-field-class' %}" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="Twój adres e-mail" aria-label="Twój adres e-mail">

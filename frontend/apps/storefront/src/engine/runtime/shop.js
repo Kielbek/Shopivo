@@ -1039,7 +1039,7 @@
     const add = form.querySelector('button[type="submit"]');
     const status = form.querySelector('[data-shop-status]');
     if (add) add.disabled = addingForms.has(form) || available === false;
-    if (status && !addingForms.has(form)) status.textContent = available === false
+    if (status && !addingForms.has(form)) status.textContent = available === false && !(id && form.querySelector('[data-shop-stock-note]'))
       ? (id ? 'Ten wariant jest chwilowo niedostępny.' : 'Tej kombinacji nie ma w ofercie — wybierz inną.') : '';
   }
   function syncVariantSelect(select) {
@@ -1047,30 +1047,36 @@
     if (select.form) syncStockNote(select.form);
     showVariant(select.closest('form'), option?.value || '', option ? !option.disabled : false);
   }
-  function takeOverAlertPanel(event) {
-    delete event.currentTarget.closest('details').dataset.autoOpened;
-  }
+  // The standalone form keeps its selector when there is no product picker.
   function syncStockAlert(form, variant) {
     const scope = form.closest('[data-shop-section], section, main');
-    const alertForm = scope?.querySelector('[data-shop-form="notify"]');
+    const panel = scope?.querySelector('.shop-notify');
+    const alertForm = panel?.querySelector('[data-shop-form="notify"]');
     const field = alertForm?.querySelector('[name="variantId"]');
-    if (!field || alertForm.getAttribute('aria-busy') === 'true') return;
-    const panel = alertForm.closest('details');
-    if (variant && !variant.available) {
-      if (field.tagName === 'SELECT' && [...field.options].some(o => o.value === variant.id)) {
-        field.value = variant.id;
-      }
-      if (panel && field.value === variant.id && !panel.open) {
-        panel.open = true;
-        panel.dataset.autoOpened = 'true';
-        panel.querySelector('summary')?.addEventListener('click', takeOverAlertPanel, { once: true });
-      }
-    } else if (panel?.dataset.autoOpened) {
-      panel.open = false;
-      delete panel.dataset.autoOpened;
+    if (!field) return;
+    const id = variant && !variant.available ? variant.id : '';
+    const option = field.tagName === 'SELECT' && [...field.options].find(o => o.value === id);
+    panel.hidden = !id || (!option && field.value !== id);
+    if (panel.hidden) return;
+    if (alertForm.getAttribute('aria-busy') === 'true') {
+      panel.hidden = field.value !== id;
+      return;
     }
+    if (field.value !== id) {
+      field.value = id;
+      alertForm.querySelector('[data-shop-error]').textContent = '';
+      if (alertForm.hidden) {
+        panel.querySelector('[data-shop-done]').hidden = true;
+        alertForm.hidden = false;
+        resetCaptcha(alertForm);
+      }
+    }
+    panel.classList.add('is-linked');
+    const details = panel.querySelector('details');
+    if (details) details.open = true;
+    panel.querySelector('[data-alert-choice]').textContent = option ? option.textContent : field.dataset.title;
   }
-  function syncVariantPicker(box, userChange = false) {
+  function syncVariantPicker(box) {
     const form = box.closest('form');
     const groups = [...box.querySelectorAll('[data-shop-option]')];
     const variants = [...box.querySelectorAll('template[data-shop-variant]')].map((t) => {
@@ -1108,7 +1114,7 @@
       if (specs) specs.hidden = !sku.textContent;
     }
     showVariant(form, match?.id || '', complete ? !!match?.available : null);
-    if (form && userChange === true) syncStockAlert(form, match);
+    if (form) syncStockAlert(form, match);
     if (form) syncStockNote(form, complete);
   }
   // An incomplete choice and a combination that does not exist both have an empty ID.
@@ -1127,7 +1133,7 @@
   }
   document.addEventListener('change', (e) => {
     const box = e.target instanceof HTMLInputElement && e.target.closest('[data-shop-variants]');
-    if (box) syncVariantPicker(box, true);
+    if (box) syncVariantPicker(box);
     else if (e.target instanceof Element && e.target.matches('[data-shop-add-form] select[name="variant"]')) syncVariantSelect(e.target);
   });
   document.addEventListener('click', event => {
@@ -2781,6 +2787,10 @@
       }
     }
     form.removeAttribute('aria-busy');
+    if (name === 'notify') {
+      const picker = form.closest('[data-shop-section], section, main')?.querySelector('[data-shop-variants]');
+      if (picker) syncVariantPicker(picker);
+    }
     dialog?.querySelectorAll('[data-account-close]').forEach(control => control.disabled = false);
     busy(button, false);
   }
