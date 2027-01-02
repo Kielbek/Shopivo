@@ -592,3 +592,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Adres z wysłanego formularza i korekta po rejestracji lub prośbie o reset. Hasła czyszczone po rejestracji.
 - [x] 26 scenariuszy w Chromium z symulowanym API. Powrót do adresu, ponowienie resetu i ukrycie logowania Google w potwierdzeniu District. 146 testów silnika i 4 runtime.
 - [ ] Dostarczenie wiadomości i ponowne przejście CAPTCHA na działającym sklepie.
+
+### Niepełne i wygasłe linki — 13 motywów
+- [x] Aktywacja konta i reset hasła. Przejście do rejestracji, ponownego resetu lub logowania. Ukrycie nieaktualnych instrukcji i formularza.
+- [x] Chromium z symulowanym INVALID_TOKEN, kontrole szerokości 320, 390, 768 i 1440 px. Osobno WRONG_PASSWORD w District zachowuje formularz.
+- [ ] Sprawdzenie z rzeczywistymi linkami z poczty.

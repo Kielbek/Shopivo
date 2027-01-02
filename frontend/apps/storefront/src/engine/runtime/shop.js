@@ -2162,14 +2162,24 @@
     });
   }
   const linkToken = document.querySelector('[data-shop-needs-link-token]') ? takeLinkToken() : null;
-  document.querySelectorAll('[data-shop-needs-link-token]').forEach((el) => {
-    const missing = el.querySelector('[data-shop-link-missing]');
-    const form = el.querySelector('form');
-    if (!linkToken) {
-      if (form) form.hidden = true;
-      if (missing) missing.hidden = false;
+  function showLinkRecovery(section, expired = false) {
+    const recovery = section.querySelector('[data-shop-link-missing]');
+    const form = section.querySelector('form');
+    if (!recovery || !form) return;
+    const instruction = section.querySelector('[data-verify-instruction]');
+    if (instruction) instruction.hidden = true;
+    form.hidden = true;
+    recovery.hidden = false;
+    if (expired) {
+      form.reset();
+      const message = recovery.querySelector('[data-link-message]');
+      if (message) message.textContent = tr(form.dataset.shopForm === 'verify'
+        ? 'Link jest nieprawidłowy lub wygasł. Zarejestruj się ponownie, aby otrzymać nowy.'
+        : 'Link jest nieprawidłowy lub wygasł. Poproś o nowy.');
+      recovery.querySelector('a')?.focus();
     }
-  });
+  }
+  if (!linkToken) document.querySelectorAll('[data-shop-needs-link-token]').forEach(section => showLinkRecovery(section));
 
   /** A store-relative path from ?powrot= (no open redirects). */
   function backPath(fallback) {
@@ -2667,7 +2677,9 @@
       }
     } catch (e) {
       resetCaptcha(form);
-      if (e.code === 'WEAK_PASSWORD' && form.querySelector('#pass-hint')) {
+      if (e.code === 'INVALID_TOKEN' && (name === 'verify' || name === 'reset') && form.closest('[data-shop-needs-link-token]')) {
+        showLinkRecovery(form.closest('[data-shop-needs-link-token]'), true);
+      } else if (e.code === 'WEAK_PASSWORD' && form.querySelector('#pass-hint')) {
         const field = form.elements.namedItem(name === 'password' ? 'newPassword' : 'password');
         // A slow response may refer to a value the customer has already edited.
         if (field && field.value === d[field.name] && form.elements.namedItem('email')?.value === d.email) {

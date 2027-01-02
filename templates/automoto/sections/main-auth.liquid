@@ -41,13 +41,13 @@
 {%- when 'verify' %}
 {% render 'page-title', text: 'Potwierdź konto' %}
 <div data-shop-needs-link-token>
-<p class="mb-6 vm-muted">Dla bezpieczeństwa wpisz hasło ustawione przy zakładaniu konta.</p>
+<p data-verify-instruction class="mb-6 vm-muted">Dla bezpieczeństwa wpisz hasło ustawione przy zakładaniu konta.</p>
 <form class="{{ card }}" data-shop-form="verify">
 {% render 'am-password', view: auth.view %}
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Potwierdzanie…">Potwierdź i zaloguj</button>
 </form>
-<p class="{{ card }}" hidden data-shop-link-missing>Link jest niepełny. Otwórz go ponownie z wiadomości e-mail.</p>
+{% render 'shop-auth-recovery', card: card, gold: gold, verify: true %}
 <p class="mt-6 text-sm vm-muted">Nie zakładałeś(-aś) konta? Zamknij tę stronę — bez hasła konto nie zostanie aktywowane.</p>
 </div>
 {%- when 'reset_request' %}
@@ -71,7 +71,7 @@
 <button class="{{ gold }}" type="submit" data-busy-label="Zapisywanie…">Zapisz hasło</button>
 </form>
 <div class="{{ card }}" role="status" tabindex="-1" hidden data-shop-done><p>Hasło zostało zmienione. Wylogowaliśmy Cię ze wszystkich urządzeń.</p><a href="/konto/logowanie" class="{{ gold }} text-center">Zaloguj się</a></div>
-<div class="{{ card }}" hidden data-shop-link-missing><p>Brakuje części linku do zmiany hasła.</p><a href="/konto/reset" class="pill">Poproś o nowy link</a></div>
+{% render 'shop-auth-recovery', card: card, gold: gold, verify: false %}
 </div>
 {%- endcase %}
 </div></section>

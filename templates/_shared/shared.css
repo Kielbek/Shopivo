@@ -1868,3 +1868,7 @@ form:has([data-return-first][hidden]) .account-step[data-return-stage]::after{tr
 .shop-auth-sent:focus{outline:none}
 .district-view-auth .studio-auth-content:has(.shop-auth-sent:not([hidden])) > h1{display:none}
 .district-view-auth .shop-auth-sent strong{display:block;font-size:clamp(24px,4vw,32px);line-height:1.12;letter-spacing:-.04em;margin-bottom:12px}
+.shop-auth-recovery:not([hidden]){display:grid;gap:16px;line-height:1.55;overflow-wrap:anywhere}
+.shop-auth-recovery a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px}
+.shop-auth-recovery .shop-auth-login{color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+.shop-auth-recovery a:focus-visible{outline:2px solid currentColor;outline-offset:3px}

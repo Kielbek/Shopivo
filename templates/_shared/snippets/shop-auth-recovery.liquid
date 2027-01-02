@@ -1,0 +1,9 @@
+<div class="{{ card }} shop-auth-recovery" hidden data-shop-link-missing>
+  <p data-link-message>Link jest niepełny. Otwórz go ponownie z wiadomości e-mail.</p>
+  {% if verify %}
+    <a class="{{ gold }}" href="/konto/rejestracja">Wróć do rejestracji</a>
+  {% else %}
+    <a class="{{ gold }}" href="/konto/reset">Poproś o nowy link</a>
+  {% endif %}
+  <a href="/konto/logowanie" class="shop-auth-login">Wróć do logowania</a>
+</div>

@@ -61,13 +61,13 @@
 {%- when 'verify' %}
 <h1 class="vm-auth-title">Potwierdź konto</h1>
 <div data-shop-needs-link-token>
-<p class="vm-auth-lead">Dla bezpieczeństwa wpisz hasło ustawione przy zakładaniu konta.</p>
+<p data-verify-instruction class="vm-auth-lead">Dla bezpieczeństwa wpisz hasło ustawione przy zakładaniu konta.</p>
 <form class="{{ card }} vm-auth-form" data-shop-form="verify">
 <div class="vm-auth-label"><label for="vm-verify-pass">Hasło</label><span class="vm-auth-pass"><input id="vm-verify-pass" name="password" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
 <p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Potwierdzanie…">Potwierdź i zaloguj</button>
 </form>
-<p class="{{ card }}" hidden data-shop-link-missing>Link jest niepełny. Otwórz go ponownie z wiadomości e-mail.</p>
+{% render 'shop-auth-recovery', card: card, gold: gold, verify: true %}
 <p class="vm-auth-guest">Nie zakładałeś(-aś) konta? Zamknij tę stronę — bez hasła konto nie zostanie aktywowane.</p>
 </div>
 {%- when 'reset_request' %}
@@ -91,7 +91,7 @@
 <button class="{{ gold }}" type="submit" data-busy-label="Zapisywanie…">Zapisz hasło</button>
 </form>
 <div class="{{ card }} vm-auth-form" role="status" tabindex="-1" hidden data-shop-done><p>Hasło zostało zmienione. Wylogowaliśmy Cię ze wszystkich urządzeń.</p><a href="/konto/logowanie" class="{{ gold }}">Zaloguj się</a></div>
-<p class="{{ card }}" hidden data-shop-link-missing>Link jest niepełny. <a href="/konto/reset" class="vm-auth-link">Poproś o nowy</a>.</p>
+{% render 'shop-auth-recovery', card: card, gold: gold, verify: false %}
 </div>
 {%- endcase %}
 </div>
