@@ -553,3 +553,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] FAQ pozwala rozszerzyć wyszukiwanie na inne tematy bez utraty frazy. Poradniki i dokumenty z kilkoma nagłówkami H2 mają spis treści. Wspólny formularz kontaktowy wskazuje błędne pole i umieszcza przy nim komunikat.
 - [x] Chromium z testowym API. FAQ, blog, artykuł, kontakt, O nas, regulamin i 404 na 13 szerokościach. Sprawdzono zmianę tematu, rozwijanie i zwijanie pytań, reset, skok do nagłówka i walidację czterech pól bez wysyłki.
 - [ ] Pozostaje weryfikacja publikacji Studio, wysyłki i dostarczenia wiadomości oraz rzeczywistych integracji.
+
+### District — nagłówek i katalog
+- [x] Mobilne podpowiedzi kategorii i produktów, licznik koszyka, osobna ikona katalogu, etykiety filtrów, odświeżanie aktywnej kategorii i obsługa niedostępnego zdjęcia kategorii.
+- [x] Test Chromium z testowym API przy 13 szerokościach dla katalogu i filtrów. Na 390 px sprawdzono menu, podpowiedzi z wynikami i bez nich, Escape, zmianę kategorii i otwarcie koszyka z dolnego paska.
+- [ ] Pozostają pozostałe widoki District oraz sprawdzenie sklepu z docelowym API i Studio.

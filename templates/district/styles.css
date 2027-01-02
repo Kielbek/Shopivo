@@ -753,3 +753,17 @@ dialog.shop-side.shop-side-dark nav form input.field[type="search"]{background:r
 .launch-district .launch__unit b{font-weight:900;letter-spacing:-.07em}
 .launch-district .launch__btn{width:100%}
 .launch-district .launch__title{text-transform:uppercase}
+.district-filter-label{display:grid;gap:7px;min-width:0;font-size:13px;font-weight:700}
+.district-filter-label select{font-weight:400}
+#district-filters form>.pill{position:sticky;bottom:0;z-index:2}
+.district-view-catalog .studio-chips:empty{display:none}
+.district-view-catalog .studio-chips span{overflow-wrap:anywhere;max-width:100%}
+.district-category-rail a[aria-current=page]{text-decoration:underline;text-underline-offset:5px}
+.shop-side-dark .district-matches p{margin:20px 0 8px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:#fff}
+dialog.shop-side .district-matches a{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:48px;font-size:14px;border-bottom:1px solid var(--side-rule);overflow-wrap:anywhere}
+.district-matches img{width:56px;height:66px;object-fit:cover;flex:none}
+.district-matches span{flex:1;min-width:0}
+.district-matches strong{max-width:38%;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.district-mobile-bottom a{position:relative}
+.district-mobile-bottom [data-shop-cart-count]{position:absolute;top:0;left:calc(50% + 5px);min-width:16px;line-height:16px;padding:0 3px;border-radius:20px;text-align:center;color:var(--c-page);background:var(--c-text);font-size:10px;font-weight:700}
+.district-mobile-bottom [data-count="0"]{display:none}

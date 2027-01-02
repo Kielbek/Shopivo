@@ -163,12 +163,12 @@
       };
       button.addEventListener('click', open);
       panel.querySelector('[data-filter-close]').addEventListener('click', () => panel.close());
-      panel.addEventListener('submit', () => panel.close());
+      panel.addEventListener('submit', event => { if (!event.submitter?.closest('[data-shop-facet]')) panel.close(); });
       panel.addEventListener('close', () => button.setAttribute('aria-expanded', 'false'));
       panel.addEventListener('click', event => {
         if (event.target !== panel) return;
         const rect = panel.getBoundingClientRect();
-        if (event.clientX < rect.left || event.clientY < rect.top) panel.close();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) panel.close();
       });
       if (location.hash === '#filtry') open();
     });
@@ -196,3 +196,80 @@ function refresh(root){const category=root.querySelector('[data-faq-category][ar
 function sync(root){const ds=[...root.querySelectorAll('.dh-question:not([hidden])')];const all=ds.length>0&&ds.every(d=>d.open);const b=root.querySelector('[data-faq-expand]');b.textContent=all?'Zwiń wszystkie −':'Rozwiń wszystkie +';b.setAttribute('aria-expanded',String(all));}
 function init(){document.querySelectorAll(sel+':not([data-faq-ready])').forEach(root=>{root.dataset.faqReady='true';root.querySelectorAll('[data-faq-controls]').forEach(x=>x.hidden=false);refresh(root);});}
 document.addEventListener('input',e=>{if(e.target.matches('[data-faq-search]'))refresh(e.target.closest(sel));});document.addEventListener('click',e=>{const b=e.target.closest('button');const root=b?.closest(sel);if(!root)return;if(b.hasAttribute('data-faq-category')){root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));refresh(root);}else if(b.hasAttribute('data-faq-clear')||b.hasAttribute('data-faq-reset')){const i=root.querySelector('[data-faq-search]');i.value='';if(b.hasAttribute('data-faq-reset'))root.querySelectorAll('[data-faq-category]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.faqCategory==='all')));refresh(root);i.focus();}else if(b.hasAttribute('data-faq-expand')){const open=b.getAttribute('aria-expanded')!=='true';root.querySelectorAll('.dh-question:not([hidden])').forEach(d=>d.open=open);sync(root);}});document.addEventListener('toggle',e=>{if(e.target.matches?.('.dh-question')){const root=e.target.closest(sel);if(root)sync(root);}},true);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();window.addEventListener('hashchange',init);document.addEventListener('shop:section-load',init);new MutationObserver(init).observe(document.body,{childList:true,subtree:true});})();
+
+// The mobile drawer clones the search form. Keep each result list with its own form.
+document.addEventListener('focusin', event => {
+  const input = event.target;
+  const form = input.closest('.shop-side [data-district-find]');
+  if (!form || input.name !== 'q' || form.nextElementSibling?.matches('.district-matches')) return;
+  const source = form.querySelector('template').content;
+  const [categories, products, empty, error, from, release, sold] = [...source.querySelectorAll('span')].map(el => el.textContent);
+  const panel = document.createElement('div');
+  panel.className = 'district-matches';
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  const list = document.createElement('div');
+  panel.append(status, list);
+  form.after(panel);
+  let timer, pending;
+  function refresh() {
+    clearTimeout(timer);
+    pending?.abort();
+    const q = input.value.trim();
+    list.replaceChildren();
+    if (q.length < 2) {
+      status.textContent = source.querySelector('a') ? categories : '';
+      source.querySelectorAll('a').forEach(a => list.append(a.cloneNode(true)));
+      return;
+    }
+    status.textContent = '…';
+    timer = setTimeout(async () => {
+      if (!panel.isConnected) return;
+      pending = new AbortController();
+      const { signal } = pending;
+      try {
+        const response = await fetch('/_shop/search?' + new URLSearchParams({ q, lang: document.documentElement.lang }), { signal });
+        if (!response.ok) throw new Error();
+        const items = await response.json();
+        if (signal.aborted || !panel.isConnected) return;
+        status.textContent = items.length ? products : empty;
+        for (const item of items) {
+          const link = document.createElement('a');
+          link.href = item.url;
+          if (item.image) {
+            const img = new Image();
+            img.alt = '';
+            img.onerror = () => img.remove();
+            img.src = item.image;
+            link.append(img);
+          }
+          const name = document.createElement('span');
+          name.textContent = item.name;
+          const price = document.createElement('strong');
+          price.textContent = item.release ? release : item.soldOut ? sold : (item.range ? from + ' ' : '') + item.price;
+          link.append(name, price);
+          list.append(link);
+        }
+      } catch {
+        if (!signal.aborted) status.textContent = error;
+      }
+    }, 220);
+  }
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.isComposing) return;
+    e.preventDefault();
+    clearTimeout(timer);
+    pending?.abort();
+    form.closest('.shop-side').querySelector('.shop-side-bar button').click();
+  });
+  input.addEventListener('input', refresh);
+  refresh();
+});
+
+// A missing category photograph should leave the heading at full width.
+document.addEventListener('error', event => {
+  if (event.target.matches?.('.studio-catalog-hero > img')) event.target.remove();
+}, true);
+document.querySelectorAll('.studio-catalog-hero > img').forEach(image => {
+  if (image.complete && !image.naturalWidth) image.remove();
+});
