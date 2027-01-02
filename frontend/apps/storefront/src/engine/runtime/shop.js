@@ -1109,18 +1109,21 @@
     }
     showVariant(form, match?.id || '', complete ? !!match?.available : null);
     if (form && userChange === true) syncStockAlert(form, match);
-    if (form) syncStockNote(form);
+    if (form) syncStockNote(form, complete);
   }
-  /** „Ostatnie sztuki” (Sklep i zakupy → Katalog) of the variant in the form's `variant` field — buttons, a list or one variant. */
-  function syncStockNote(form) {
+  // An incomplete choice and a combination that does not exist both have an empty ID.
+  function syncStockNote(form, complete = true) {
     const note = form.querySelector('[data-shop-stock-note]');
     const field = form.querySelector('[name="variant"]');
     if (!note || !field) return;
-    const entry = (note.dataset.shopStockNote || '').split(',').map((x) => x.split(':')).find(([id]) => id === field.value);
-    const low = !!entry && entry[1] !== '-';
-    const left = low ? Number(entry[1]) || 0 : 0;
-    note.hidden = !low;
-    note.textContent = low ? (left ? `Ostatnie sztuki · w magazynie: ${left} szt.` : 'Ostatnie sztuki') : '';
+    const entry = note.dataset.shopStockNote.split(',').find(item => item.startsWith(field.value + ':'));
+    const [, state, left] = entry ? entry.split(':') : ['', complete ? 'unavailable' : 'pending'];
+    note.dataset.stock = state;
+    note.hidden = state === 'pending';
+    note.textContent = state === 'low' ? tr(left ? `Ostatnie sztuki · w magazynie: ${left} szt.` : 'Ostatnie sztuki')
+      : state === 'available' ? tr('Dostępny') : state === 'unavailable' ? tr('Niedostępny') : '';
+    const dispatch = form.querySelector('[data-shop-dispatch]');
+    if (dispatch) dispatch.hidden = state !== 'available' && state !== 'low';
   }
   document.addEventListener('change', (e) => {
     const box = e.target instanceof HTMLInputElement && e.target.closest('[data-shop-variants]');

@@ -1663,6 +1663,9 @@ describe('variant choice', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [] }, cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain('data-stock="pending" hidden');
+      expect(html, p.code).toContain('v3:unavailable:');
+      expect(html, p.code).not.toContain('data-shop-dispatch');
       expect(html.match(/data-size-open/g), p.code).toHaveLength(1);
       expect(html, p.code).toContain('data-size-value="45"');
       expect(html, p.code).toContain('data-option-photo="2"');

@@ -624,3 +624,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Playwright na danych testowych, 13 motywów × 13 szerokości. Wybór rozmiaru, aktualizacja ceny, ponowne otwarcie, Escape i szerokość okna.
 - [x] 147 testów silnika i 4 runtime, kontrola szablonów i TypeScript storefrontu.
 - [x] Długie tabele z przyklejonymi nagłówkami, powrotem do wybranego wiersza i opisem niedostępności. Sprawdzono 12 rozmiarów przy 390 × 667 w 13 motywach.
+
+### Etap 1 — dostępność i termin wysyłki
+- [x] Stan wybranego wariantu, ostatnie sztuki i ukrywanie terminu przed wyborem oraz przy braku dostępności.
+- [x] 13 motywów, testowe API, zmiany wariantu na telefonie i kontrola szerokości przy 320, 390, 768 i 1440 px. 147 testów silnika, 4 runtime i kontrola szablonów.
+- [ ] Sprawdzić rzeczywiste ustawienia magazynu i wysyłki. Termin doręczenia wymaga danych o czasie transportu.
