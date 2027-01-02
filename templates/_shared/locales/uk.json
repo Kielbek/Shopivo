@@ -1,4 +1,10 @@
 {
+  "6–128 znaków, w tym przynajmniej jedna cyfra.": "6–128 символів, зокрема хоча б одна цифра.",
+  "Powtórz hasło": "Повторіть пароль",
+  "Hasła nie są takie same.": "Паролі не збігаються.",
+  "Słabe": "Слабкий",
+  "Średnie": "Середній",
+  "Mocne": "Надійний",
  "language": "uk",
  "name": "Українська",
  "texts": {

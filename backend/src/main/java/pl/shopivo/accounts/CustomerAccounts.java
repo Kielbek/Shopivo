@@ -84,7 +84,7 @@ public class CustomerAccounts {
         String first = name(r.firstName(), "Imię");
         String last = name(r.lastName(), "Nazwisko");
         if (!r.termsAccepted()) throw new BusinessRuleException("TERMS_REQUIRED", "Zaakceptuj regulamin sklepu.");
-        policy.validate(r.password(), email);
+        policy.validateCustomer(r.password(), email);
         String hash = encoder.encode(r.password());
         UUID tenant = TenantContext.requireTenantId();
         Optional<Row> existing = byEmail(email);
@@ -249,7 +249,7 @@ public class CustomerAccounts {
         Optional<UUID> id = peek(token, "RESET");
         if (id.isEmpty()) throw new BusinessRuleException("INVALID_TOKEN", "Link jest nieprawidłowy lub wygasł. Poproś o nowy.");
         Account a = get(id.get());
-        policy.validate(password, a.email());
+        policy.validateCustomer(password, a.email());
         if (consume(token, "RESET").isEmpty()) throw new BusinessRuleException("INVALID_TOKEN", "Link jest nieprawidłowy lub wygasł. Poproś o nowy.");
         // Resetting through the e-mail also proves the address.
         jdbc.update("""
@@ -280,7 +280,7 @@ public class CustomerAccounts {
         if (current == null || !encoder.matches(current, a.passwordHash())) {
             throw new BusinessRuleException("WRONG_PASSWORD", "Obecne hasło jest nieprawidłowe.");
         }
-        policy.validate(password, a.email());
+        policy.validateCustomer(password, a.email());
         UUID tenant = TenantContext.requireTenantId();
         jdbc.update("update customer_accounts set password_hash = ?, updated_at = now() where id = ? and tenant_id = ?", encoder.encode(password),
                 accountId, tenant);

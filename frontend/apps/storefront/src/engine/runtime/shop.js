@@ -2224,6 +2224,42 @@
         authorName: (document.querySelector('[data-shop-review-author]')?.value || '').trim() || null } }),
   };
 
+  // Only a local hint. The strength estimate never gates submission.
+  function passwordLevel(value) {
+    const simple = /^(?:password|passw0rd|has[lł]o|qwerty|admin|abc|123456|iloveyou|welcome|zaq1|shopivo|polska|kochamcie)|^\d+$|^(.{1,6})\1+$/i;
+    if (value.length < 9 || simple.test(value) || new Set(value).size < 5) return 1;
+    return value.length >= 14 && new Set(value).size >= 8 ? 3 : 2;
+  }
+
+  function checkRepeat(form) {
+    const repeat = form.elements.namedItem('passwordConfirmation');
+    if (!repeat) return true;
+    const matches = repeat.value === form.elements.namedItem('password').value;
+    repeat.setAttribute('aria-invalid', String(!matches));
+    form.querySelector('#shop-repeat-error').hidden = matches;
+    return matches;
+  }
+
+  document.addEventListener('input', ({ target }) => {
+    if (!(target instanceof HTMLInputElement) || !target.form) return;
+    const form = target.form;
+    if (target.name === 'passwordConfirmation') {
+      if (target.hasAttribute('aria-invalid')) checkRepeat(form);
+      return;
+    }
+    if (target.autocomplete !== 'new-password') return;
+    const meter = form.querySelector('[data-pass-meter]');
+    if (!meter) return;
+    meter.hidden = !target.value;
+    const level = passwordLevel(target.value);
+    meter.dataset.level = String(level);
+    meter.querySelector('strong').textContent = tr(['Słabe', 'Średnie', 'Mocne'][level - 1]);
+    if (form.elements.namedItem('passwordConfirmation')?.value) checkRepeat(form);
+  });
+  document.addEventListener('focusout', ({ target }) => {
+    if (target.name === 'passwordConfirmation' && target.form && target.value) checkRepeat(target.form);
+  });
+
   /** Checks a form action can be sent; returns the problem in words or null. */
   function precheck(name, d, form) {
     if (name === 'register' && !d.termsAccepted) return 'Zaakceptuj regulamin sklepu.';
@@ -2477,6 +2513,18 @@
       if (el.type === 'checkbox') d[el.name] = el.checked;
       else if (el.type === 'radio') { if (el.checked) d[el.name] = el.value; }
       else d[el.name] = el.value;
+    }
+    if (['register', 'reset', 'password'].includes(name)) {
+      const field = form.elements.namedItem(name === 'password' ? 'newPassword' : 'password');
+      if (field && (field.value.length < 6 || field.value.length > 128 || !/[0-9]/.test(field.value))) {
+        say(tr('6–128 znaków, w tym przynajmniej jedna cyfra.'));
+        field.focus();
+        return;
+      }
+      if (name === 'register' && !checkRepeat(form)) {
+        form.elements.namedItem('passwordConfirmation').focus();
+        return;
+      }
     }
     const problem = precheck(name, d, form);
     if (problem) {

@@ -1,4 +1,10 @@
 {
+  "6–128 znaków, w tym przynajmniej jedna cyfra.": "6–128 characters, including at least one digit.",
+  "Powtórz hasło": "Confirm password",
+  "Hasła nie są takie same.": "Passwords do not match.",
+  "Słabe": "Weak",
+  "Średnie": "Fair",
+  "Mocne": "Strong",
  "language": "en",
  "name": "English",
  "texts": {

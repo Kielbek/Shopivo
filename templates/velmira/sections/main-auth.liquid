@@ -35,7 +35,8 @@
 <label class="vm-auth-label">Nazwisko<input name="lastName" autocomplete="family-name" maxlength="100" class="{{ field }}"></label>
 </div>
 <label class="vm-auth-label">E-mail<input name="email" type="email" required autocomplete="email" placeholder="adres@email.pl" class="{{ field }}"></label>
-<div class="vm-auth-label"><label for="vm-reg-pass">Hasło</label><span class="vm-auth-pass"><input id="vm-reg-pass" name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}" aria-describedby="pass-hint"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span><span id="pass-hint" class="vm-auth-hint">Co najmniej 10 znaków. Najlepiej kilka słów.</span></div>
+<div class="vm-auth-label"><label for="vm-reg-pass">Hasło</label><span class="vm-auth-pass"><input id="vm-reg-pass" name="password" type="password" required minlength="6" autocomplete="new-password" aria-describedby="pass-hint" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
+{% render 'shop-password-feedback', field: field, confirm: true %}
 <label class="vm-auth-check"><input type="checkbox" name="termsAccepted" class="vm-check"><span>Akceptuję <a href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a>.</span></label>
 {%- if auth.captcha_site_key %}<div data-shop-captcha="{{ auth.captcha_site_key }}"></div>{% endif %}
 <p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
@@ -83,7 +84,8 @@
 <h1 class="vm-auth-title">Ustaw nowe hasło</h1>
 <div data-shop-needs-link-token>
 <form class="{{ card }} vm-auth-form" data-shop-form="reset">
-<div class="vm-auth-label"><label for="vm-reset-pass">Nowe hasło</label><span class="vm-auth-pass"><input id="vm-reset-pass" name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span><span class="vm-auth-hint">Co najmniej 10 znaków.</span></div>
+<div class="vm-auth-label"><label for="vm-reset-pass">Nowe hasło</label><span class="vm-auth-pass"><input id="vm-reset-pass" name="password" type="password" required minlength="6" autocomplete="new-password" aria-describedby="pass-hint" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
+{% render 'shop-password-feedback', field: field, confirm: false %}
 <p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Zapisywanie…">Zapisz hasło</button>
 </form>

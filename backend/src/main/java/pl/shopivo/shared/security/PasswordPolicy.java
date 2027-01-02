@@ -24,14 +24,26 @@ public class PasswordPolicy {
             "shopivo123", "shopivo2026", "welcome123", "letmein123", "qazwsxedc1");
 
     public void validate(String password, String email) {
-        if (password == null || password.length() < MIN_LENGTH) {
-            throw weak("Hasło musi mieć co najmniej " + MIN_LENGTH + " znaków.", "TOO_SHORT");
+        validate(password, email, MIN_LENGTH, true);
+    }
+
+    /** Storefront customers only. Staff credentials retain the platform policy. */
+    public void validateCustomer(String password, String email) {
+        validate(password, email, 6, false);
+        if (password.chars().noneMatch(c -> c >= '0' && c <= '9')) {
+            throw weak("Hasło musi zawierać co najmniej jedną cyfrę.", "MISSING_DIGIT");
+        }
+    }
+
+    private void validate(String password, String email, int minimum, boolean blockCommon) {
+        if (password == null || password.length() < minimum) {
+            throw weak("Hasło musi mieć co najmniej " + minimum + " znaków.", "TOO_SHORT");
         }
         if (password.length() > MAX_LENGTH) {
             throw weak("Hasło może mieć maksymalnie " + MAX_LENGTH + " znaków.", "TOO_LONG");
         }
         String lower = password.toLowerCase(Locale.ROOT);
-        if (COMMON.contains(lower) || lower.chars().distinct().count() < 4) {
+        if (blockCommon && (COMMON.contains(lower) || lower.chars().distinct().count() < 4)) {
             throw weak("To hasło jest zbyt popularne lub zbyt proste. Wybierz inne.", "TOO_COMMON");
         }
         if (email != null) {

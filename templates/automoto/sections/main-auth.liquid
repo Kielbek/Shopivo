@@ -30,6 +30,7 @@
 </div>
 <label class="grid gap-2">E-mail<input name="email" type="email" required autocomplete="email" class="{{ field }}"></label>
 {% render 'am-password', view: auth.view %}
+{% render 'shop-password-feedback', field: field, confirm: true %}
 <label class="flex cursor-pointer items-start gap-2 text-xs leading-relaxed"><input type="checkbox" required name="termsAccepted" class="mt-0.5 size-4 shrink-0 vm-check"><span>Akceptuję <a class="font-bold underline" href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a>.</span></label>
 {%- if auth.captcha_site_key %}<div data-shop-captcha="{{ auth.captcha_site_key }}"></div>{% endif %}
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
@@ -65,6 +66,7 @@
 <div data-shop-needs-link-token>
 <form class="{{ card }}" data-shop-form="reset">
 {% render 'am-password', view: auth.view %}
+{% render 'shop-password-feedback', field: field, confirm: false %}
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Zapisywanie…">Zapisz hasło</button>
 </form>

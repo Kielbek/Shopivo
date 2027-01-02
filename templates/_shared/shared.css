@@ -1846,3 +1846,15 @@ form:has([data-return-first][hidden]) .account-step[data-return-stage]::after{tr
  .sp-qr-dialog .qr-shop{align-self:end}
  .sp-qr-dialog .sp-dialog-content p{align-self:start}
 }
+
+.shop-pass-feedback{display:grid;gap:8px;min-width:0}
+.shop-pass-feedback small,#shop-repeat-error,.shop-pass-meter strong{font:inherit;font-size:13px;line-height:1.45}
+.shop-pass-meter:not([hidden]){display:flex;align-items:center;gap:12px}
+.shop-pass-meter span{flex:1;height:4px;background:color-mix(in srgb,currentColor 14%,transparent)}
+.shop-pass-meter span:before{content:"";display:block;width:33.33%;height:100%;background:#c64539}
+.shop-pass-meter[data-level="2"] span:before{width:66.67%;background:#b87910}
+.shop-pass-meter[data-level="3"] span:before{width:100%;background:#178353}
+.shop-pass-repeat{position:relative;min-width:0}
+.shop-pass-repeat input#shop-repeat{width:100%;padding-inline-end:80px}
+.shop-pass-repeat button[data-shop-password-reveal]{position:absolute;inset:0 0 0 auto;padding:0 12px;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;background:transparent;color:inherit}
+#shop-repeat-error{color:var(--c-sale,#b32a24)}

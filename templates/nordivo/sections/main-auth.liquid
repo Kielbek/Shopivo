@@ -28,7 +28,8 @@
 <label class="grid gap-2">Nazwisko<input name="lastName" autocomplete="family-name" maxlength="100" class="{{ field }}"></label>
 </div>
 <label class="grid gap-2">E-mail<input name="email" type="email" required autocomplete="email" class="{{ field }}"></label>
-<label class="grid gap-2">Hasło<input name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}" aria-describedby="pass-hint"><span id="pass-hint" class="text-xs nd-muted">Co najmniej 10 znaków. Najlepiej kilka słów.</span></label>
+<label class="grid gap-2">Hasło<input name="password" type="password" required minlength="6" autocomplete="new-password" aria-describedby="pass-hint" class="{{ field }}"></label>
+{% render 'shop-password-feedback', field: field, confirm: true %}
 <label class="flex cursor-pointer items-start gap-2 text-xs leading-relaxed"><input type="checkbox" name="termsAccepted" class="mt-0.5 size-4 shrink-0 nd-check"><span>Akceptuję <a class="font-bold underline" href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a>.</span></label>
 {%- if auth.captcha_site_key %}<div data-shop-captcha="{{ auth.captcha_site_key }}"></div>{% endif %}
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
@@ -62,7 +63,8 @@
 {% render 'page-title', text: 'Ustaw nowe hasło' %}
 <div data-shop-needs-link-token>
 <form class="{{ card }}" data-shop-form="reset">
-<label class="grid gap-2">Nowe hasło<input name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}"></label>
+<label class="grid gap-2">Nowe hasło<input name="password" type="password" required minlength="6" autocomplete="new-password" aria-describedby="pass-hint" class="{{ field }}"></label>
+{% render 'shop-password-feedback', field: field, confirm: false %}
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Zapisywanie…">Zapisz hasło</button>
 </form>

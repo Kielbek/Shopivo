@@ -234,7 +234,7 @@
   <div class="sp-dialog-content">
 <div><p class="sp-acc-muted">Po zmianie wylogujemy Cię z innych urządzeń.</p></div>
 <div class="sp-auth-label"><label for="sp-cur-pass">Obecne hasło</label><span class="sp-auth-pass"><input id="sp-cur-pass" name="currentPassword" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
-<div class="sp-auth-label"><label for="sp-new-pass">Nowe hasło</label><span class="sp-auth-pass"><input id="sp-new-pass" name="newPassword" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span><span class="sp-auth-hint">Co najmniej 10 znaków.</span></div>
+<div class="sp-auth-label"><label for="sp-new-pass">Nowe hasło</label><span class="sp-auth-pass"><input id="sp-new-pass" name="newPassword" type="password" required minlength="6" autocomplete="new-password" aria-describedby="pass-hint" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span>{% render 'shop-password-feedback' %}</div>
     <p class="checkout-error sp-auth-error" tabindex="-1" role="alert" data-shop-error></p>
   </div>
   {% render 'account-dialog-actions', label: 'Zmień hasło', danger: false %}

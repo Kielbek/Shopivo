@@ -1,4 +1,10 @@
 {
+  "6–128 znaków, w tym przynajmniej jedna cyfra.": "6–128 znakov, aspoň jedna číslica.",
+  "Powtórz hasło": "Zopakujte heslo",
+  "Hasła nie są takie same.": "Heslá sa nezhodujú.",
+  "Słabe": "Slabé",
+  "Średnie": "Stredné",
+  "Mocne": "Silné",
  "language": "sk",
  "name": "Slovenčina",
  "texts": {

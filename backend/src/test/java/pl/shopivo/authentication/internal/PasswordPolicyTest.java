@@ -24,4 +24,16 @@ class PasswordPolicyTest {
         assertThatThrownBy(() -> policy.validate("kowalski-2026!", "kowalski@firma.pl")).isInstanceOf(BusinessRuleException.class);
         assertThatThrownBy(() -> policy.validate("x".repeat(129), "a@b.pl")).isInstanceOf(BusinessRuleException.class);
     }
+
+    @Test
+    void customerMinimumAndDigitDoNotChangeStaffPolicy() {
+        assertThatCode(() -> policy.validateCustomer("rower7", "jan@example.org")).doesNotThrowAnyException();
+        assertThatCode(() -> policy.validateCustomer("123456", "jan@example.org")).doesNotThrowAnyException();
+        assertThatCode(() -> policy.validateCustomer("password123", "jan@example.org")).doesNotThrowAnyException();
+        for (String invalid : new String[]{"abcd1", "rowerek", "rower123"}) {
+            assertThatThrownBy(() -> policy.validateCustomer(invalid, "rower123@example.org"))
+                    .isInstanceOf(BusinessRuleException.class);
+        }
+        assertThatThrownBy(() -> policy.validate("rower7", "jan@example.org")).isInstanceOf(BusinessRuleException.class);
+    }
 }

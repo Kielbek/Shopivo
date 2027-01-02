@@ -1,4 +1,10 @@
 {
+  "6–128 znaków, w tym przynajmniej jedna cyfra.": "6–128 Zeichen, davon mindestens eine Ziffer.",
+  "Powtórz hasło": "Passwort wiederholen",
+  "Hasła nie są takie same.": "Die Passwörter stimmen nicht überein.",
+  "Słabe": "Schwach",
+  "Średnie": "Mittel",
+  "Mocne": "Stark",
  "language": "de",
  "name": "Deutsch",
  "texts": {

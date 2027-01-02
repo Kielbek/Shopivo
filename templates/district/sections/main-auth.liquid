@@ -38,10 +38,11 @@
 <div class="grid gap-2">
 <label for="district-password">Hasło</label>
 <div class="district-password">
-<input id="district-password" name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}" aria-describedby="pass-hint">
+<input id="district-password" name="password" type="password" required minlength="6" autocomplete="new-password" aria-describedby="pass-hint" class="{{ field }}">
 <button type="button" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło" aria-controls="district-password">Pokaż</button>
 </div>
-<span id="pass-hint" class="text-xs vm-muted">Co najmniej 10 znaków. Najlepiej kilka słów.</span></div>
+</div>
+{% render 'shop-password-feedback', field: field, confirm: true %}
 <label class="flex cursor-pointer items-start gap-2 text-xs leading-relaxed"><input type="checkbox" name="termsAccepted" class="mt-0.5 size-4 shrink-0 vm-check"><span>Akceptuję <a class="font-bold underline" href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a>.</span></label>
 {%- if auth.captcha_site_key %}<div data-shop-captcha="{{ auth.captcha_site_key }}"></div>{% endif %}
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
@@ -85,10 +86,11 @@
 <div class="grid gap-2">
 <label for="district-password">Nowe hasło</label>
 <div class="district-password">
-<input id="district-password" name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}">
+<input id="district-password" name="password" type="password" required minlength="6" autocomplete="new-password" aria-describedby="pass-hint" class="{{ field }}">
 <button type="button" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło" aria-controls="district-password">Pokaż</button>
 </div>
 </div>
+{% render 'shop-password-feedback', field: field, confirm: false %}
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Zapisywanie…">Zapisz hasło</button>
 </form>

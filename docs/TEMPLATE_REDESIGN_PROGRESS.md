@@ -578,3 +578,10 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Nazwa sklepu z odnośnikiem do strony głównej, podgląd hasła, widoczny fokus, instrukcja resetowania.
 - [x] Chromium, 13 szerokości 320–1920 px. Logowanie, rejestracja, potwierdzenie, odzyskiwanie i nowe hasło. Podgląd i ukrywanie hasła, przejście gościa z ulubionych do logowania i powrót po zalogowaniu na testowym API. 146 testów silnika.
 - [ ] Rzeczywista wysyłka wiadomości, aktywacja i Google OAuth.
+
+### Rejestracja klientów — 13 motywów
+
+- [x] Potwierdzenie hasła, lokalna ocena siły i komunikat niezgodności. Potwierdzenie nie trafia do API. Wskaźnik również przy zmianie i resetowaniu hasła.
+- [x] Serwer dopuszcza popularne hasła klientów, wymaga 6–128 znaków i cyfry, zachowuje ograniczenie dotyczące nazwy z adresu e-mail. Bez zmian dla kont sprzedawców i logowania.
+- [x] Chromium z testowym API we wszystkich 13 motywach przy 13 szerokościach. Trzy poziomy siły, różne hasła, brak cyfry i wysłanie zgodnych haseł. 146 testów silnika, 4 runtime oraz 3 metody PasswordPolicyTest uruchomione bezpośrednio w Javie.
+- [ ] Pełny test integracyjny AccountsIT z bazą i pocztą.

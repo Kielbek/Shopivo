@@ -237,7 +237,7 @@ class AccountsIT extends IntegrationTest {
         assertThat(acc(HttpMethod.POST, s.host(), "/account/password-reset", null, Map.of("email", uniqueEmail("nikt"))).status()).isEqualTo(202);
         assertThat(acc(HttpMethod.POST, s.host(), "/account/password-reset", null, Map.of("email", victim)).status()).isEqualTo(202);
         String reset = link(victim, "Nowe hasło", "/konto/nowe-haslo");
-        assertThat(acc(HttpMethod.POST, s.host(), "/account/password-reset/confirm", null, Map.of("token", reset, "password", "1234567890")).code())
+        assertThat(acc(HttpMethod.POST, s.host(), "/account/password-reset/confirm", null, Map.of("token", reset, "password", "abcde")).code())
                 .isEqualTo("WEAK_PASSWORD");
         assertThat(acc(HttpMethod.POST, s.host(), "/account/password-reset/confirm", null, Map.of("token", reset, "password", "Nowe-Haslo-Klientki-7"))
                 .status()).isEqualTo(204);
