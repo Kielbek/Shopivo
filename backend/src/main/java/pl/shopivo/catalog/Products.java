@@ -86,7 +86,11 @@ public class Products {
     }
 
     /** {@code type}: text | color (empty = guessed from the name); {@code colors}: value → #rrggbb. */
-    public record OptionInput(String name, List<String> values, String type, Map<String, String> colors) {
+    public record OptionInput(String name, List<String> values, String type, Map<String, String> colors, Map<String, UUID> imageIds) {
+        public OptionInput(String name, List<String> values, String type, Map<String, String> colors) {
+            this(name, values, type, colors, Map.of());
+        }
+
         public OptionInput(String name, List<String> values) {
             this(name, values, null, null);
         }
@@ -484,7 +488,14 @@ public class Products {
                     colors.put(v, norm);
                 }
             }
-            result.add(new OptionInput(n, values, type, colors));
+            Map<String, UUID> imageIds = new java.util.LinkedHashMap<>();
+            if (o.imageIds() != null) {
+                for (String value : values) {
+                    UUID imageId = o.imageIds().get(value);
+                    if (imageId != null) imageIds.put(value, imageId);
+                }
+            }
+            result.add(new OptionInput(n, values, type, colors, imageIds));
         }
         return result;
     }

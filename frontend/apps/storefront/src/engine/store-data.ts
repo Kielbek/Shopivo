@@ -363,8 +363,8 @@ export interface ApiProduct {
   variants: { id: string; title: string; sku: string | null; priceMinor: number; compareAtMinor: number | null; lowestPrice30dMinor: number | null; available: boolean;
     optionValues?: Record<string, string>; lowStock?: boolean; stockLeft?: number | null }[];
   /** Options (size, colour…): `type` text = buttons, color = swatches; `colors` value → #rrggbb. */
-  options?: { name: string; values: string[]; type?: string | null; colors?: Record<string, string> | null }[];
-  images: { alt: string | null; width: number; height: number; urls: Record<string, string>; color?: string | null }[];
+  options?: { name: string; values: string[]; type?: string | null; imageIds?: Record<string, string> | null; colors?: Record<string, string> | null }[];
+  images: { id?: string; alt: string | null; width: number; height: number; urls: Record<string, string>; color?: string | null }[];
   breadcrumbs: { name: string; slug: string }[];
   seoTitle: string | null; seoDescription: string | null;
   releaseAt?: string | null;
@@ -465,12 +465,15 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
   const opts = (p.options ?? []).filter((o) => o.name && o.values?.length);
   const names = opts.map((o) => o.name);
   const picked = chosen ?? (p.variants.length === 1 ? p.variants[0] : null);
+  // Only resolve IDs present in this product's public gallery.
+  const positions = new Map(p.images.flatMap((image, i) => image.id ? [[image.id, i + 1] as const] : []));
   const options = opts.map((o, index) => {
     const type = o.type === 'color' ? 'color' : 'text';
     // an option with one value is chosen already
     const current = picked?.optionValues?.[o.name] ?? (o.values.length === 1 ? o.values[0] : null);
     return { name: o.name, type, index, current: current ?? '',
       values: o.values.map((value) => ({ value, selected: value === current,
+        photo: positions.get(o.imageIds?.[value] ?? '') ?? null,
         color: type === 'color' ? swatchCss(o.colors?.[value], value, o.name) : null,
         available: p.variants.some((v) => v.available && v.optionValues?.[o.name] === value) })) };
   });

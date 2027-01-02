@@ -1213,6 +1213,21 @@
     }
     thumbs.forEach((thumb, i) => thumb.addEventListener('click', () => select(i)));
     const gridPhotos = gallery.querySelectorAll('.ln-photos button');
+    const product = gallery.closest('[data-shop-section], [id^="shop-section-"], main');
+    const picker = product?.querySelector('[data-shop-add-form] [data-shop-variants]');
+    if (picker && thumbs.length > 1) {
+      function showOptionPhoto(input) {
+        const group = input?.closest('[data-shop-option]');
+        if (!group?.querySelector('[data-option-photo]')) return;
+        const position = Number(input.dataset.optionPhoto || 1) - 1;
+        if (!thumbs[position]) return;
+        select(position);
+        // Lunea displays the grid instead of the main photo on desktop.
+        gridPhotos.forEach((photo, i) => { photo.style.order = i === position ? '-1' : ''; });
+      }
+      picker.addEventListener('change', event => showOptionPhoto(event.target));
+      showOptionPhoto(picker.querySelector('input[data-option-photo]:checked'));
+    }
     gridPhotos.forEach((photo, i) => {
       photo.addEventListener('click', () => { select(i); expand(photo); });
     });

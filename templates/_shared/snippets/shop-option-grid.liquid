@@ -14,9 +14,9 @@ The shop script finds the variant of the chosen values, puts it in the form's `v
 <div class="shop-option__values">
 {%- for v in o.values %}
 {%- if o.type == 'color' and v.color %}
-<label class="shop-option__value shop-option__value--swatch{% unless v.available %} is-unavailable{% endunless %}" title="{{ v.value }}{% unless v.available %} (niedostępny){% endunless %}"><input type="radio" name="option-{{ o.index }}" value="{{ v.value }}"{% if v.selected %} checked{% endif %}><span class="shop-option__swatch" style="background: {{ v.color }}" aria-hidden="true"></span><span class="shop-option__sr">{{ v.value }}</span></label>
+<label class="shop-option__value shop-option__value--swatch{% unless v.available %} is-unavailable{% endunless %}" title="{{ v.value }}{% unless v.available %} (niedostępny){% endunless %}"><input type="radio" name="option-{{ o.index }}"{% if v.photo %} data-option-photo="{{ v.photo }}"{% endif %} value="{{ v.value }}"{% if v.selected %} checked{% endif %}><span class="shop-option__swatch" style="background: {{ v.color }}" aria-hidden="true"></span><span class="shop-option__sr">{{ v.value }}</span></label>
 {%- else %}
-<label class="shop-option__value{% unless v.available %} is-unavailable{% endunless %}"><input type="radio" name="option-{{ o.index }}" value="{{ v.value }}"{% if v.selected %} checked{% endif %}><span class="shop-option__text">{{ v.value }}</span></label>
+<label class="shop-option__value{% unless v.available %} is-unavailable{% endunless %}"><input type="radio" name="option-{{ o.index }}"{% if v.photo %} data-option-photo="{{ v.photo }}"{% endif %} value="{{ v.value }}"{% if v.selected %} checked{% endif %}><span class="shop-option__text">{{ v.value }}</span></label>
 {%- endif %}
 {%- endfor %}
 </div>

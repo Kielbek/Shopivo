@@ -608,3 +608,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Wspólna galeria. Przeciąganie powiększonego zdjęcia myszą, rozróżnienie kliknięcia i gestu oraz przywrócenie fokusu po zmianie układu Lunea.
 - [x] Chromium z testowym API. AutoMoto 13 szerokości. 13 szablonów przy 390 i 1440 px, gest dotykowy w Chromium, strzałki, przesuwanie myszą, powrót z powiększenia i Escape. Testowy plik oleju ma 356 × 356 px.
 - [ ] Fizyczny telefon i gest dwoma palcami, zdjęcia przypisane do wariantów, pozostałe elementy karty produktu.
+
+### Etap 1 — zdjęcia opcji wariantów
+- [x] Edycja produktu, sekcja Warianty → Zdjęcia wariantów przy co najmniej dwóch zapisanych zdjęciach. Powiązanie wartości opcji z UUID zdjęcia przechowywane w JSON opcji. Import zachowuje przypisania.
+- [x] 13 szablonów, Chromium 390 px i testowe API. Wybór dostępnego i niedostępnego wariantu oraz powrót, zdjęcie główne, powiększenie, cena, blokada zakupu. 146 testów silnika i 4 runtime. Kompilacja panelu, storefrontu i zmienionych klas Java.
+- [ ] Zapis i odczyt przez panel z rzeczywistą bazą, publikacja oraz test na urządzeniu. Przypisanie dotyczy wartości opcji, nie kombinacji kilku cech.
