@@ -20,6 +20,7 @@ The shop script finds the variant of the chosen values, puts it in the form's `v
 {%- endif %}
 {%- endfor %}
 </div>
+{% if o.measurements.size > 0 %}{% render 'shop-size-guide', option: o, product: product %}{% endif %}
 </fieldset>
 {%- endfor %}
 {% else %}

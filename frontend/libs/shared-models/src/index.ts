@@ -472,7 +472,7 @@ export interface Category {
 }
 export interface Brand { id: string; name: string; slug: string; productCount: number; }
 /** `type`: text = buttons with the value in the shop, color = colour swatches; `colors`: value → #rrggbb or "multi". */
-export interface ProductOption { name: string; values: string[]; type?: 'text' | 'color'; imageIds?: Record<string, string>; colors?: Record<string, string>; }
+export interface ProductOption { name: string; values: string[]; type?: 'text' | 'color'; imageIds?: Record<string, string>; measurements?: Record<string, string>; colors?: Record<string, string>; }
 export interface ProductVariant {
   id: string; optionValues: Record<string, string>; title: string; sku: string | null; ean: string | null; priceMinor: number;
   compareAtMinor: number | null; costMinor: number | null; currency: string; lowestPrice30dMinor: number | null;

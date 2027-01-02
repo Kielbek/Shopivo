@@ -86,9 +86,10 @@ public class Products {
     }
 
     /** {@code type}: text | color (empty = guessed from the name); {@code colors}: value → #rrggbb. */
-    public record OptionInput(String name, List<String> values, String type, Map<String, String> colors, Map<String, UUID> imageIds) {
+    public record OptionInput(String name, List<String> values, String type, Map<String, String> colors, Map<String, UUID> imageIds,
+            Map<String, String> measurements) {
         public OptionInput(String name, List<String> values, String type, Map<String, String> colors) {
-            this(name, values, type, colors, Map.of());
+            this(name, values, type, colors, Map.of(), Map.of());
         }
 
         public OptionInput(String name, List<String> values) {
@@ -334,7 +335,7 @@ public class Products {
         return create(new ProductInput(truncate(src.name() + " (kopia)", 200), null, src.description(), ProductStatus.DRAFT,
                 src.type(), src.brand() == null ? null : src.brand().id(), src.vatRateBps(),
                 src.categories().stream().map(CategoryRef::id).toList(), src.seoTitle(), src.seoDescription(),
-                src.options().stream().map(o -> new OptionInput(o.name(), o.values(), o.type(), o.colors())).toList(), vs, 0));
+                src.options().stream().map(o -> new OptionInput(o.name(), o.values(), o.type(), o.colors(), Map.of(), o.measurements())).toList(), vs, 0));
     }
 
     // ------------------------------------------------------------------------------------------------ images
@@ -495,7 +496,18 @@ public class Products {
                     if (imageId != null) imageIds.put(value, imageId);
                 }
             }
-            result.add(new OptionInput(n, values, type, colors, imageIds));
+            Map<String, String> measurements = new java.util.LinkedHashMap<>();
+            if (o.measurements() != null) {
+                for (String value : values) {
+                    String text = o.measurements().get(value);
+                    if (text == null || text.isBlank()) continue;
+                    if (text.length() > 200) {
+                        throw new BusinessRuleException("INVALID_MEASUREMENT", "Opis wymiarów może mieć najwyżej 200 znaków.");
+                    }
+                    measurements.put(value, text.strip());
+                }
+            }
+            result.add(new OptionInput(n, values, type, colors, imageIds, measurements));
         }
         return result;
     }

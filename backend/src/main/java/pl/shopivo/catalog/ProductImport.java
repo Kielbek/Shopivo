@@ -472,7 +472,7 @@ public class ProductImport {
         List<Products.OptionInput> options = optionValues.entrySet().stream().map(e -> {
             CatalogViews.OptionView was = previous.get(e.getKey());
             return was == null ? new Products.OptionInput(e.getKey(), e.getValue())
-                    : new Products.OptionInput(e.getKey(), e.getValue(), was.type(), was.colors(), was.imageIds());
+                    : new Products.OptionInput(e.getKey(), e.getValue(), was.type(), was.colors(), was.imageIds(), was.measurements());
         }).toList();
         String release = p.release() == null || p.release().at() == null ? null
                 : LocalDateTime.ofInstant(p.release().at(), Products.WARSAW).toString();

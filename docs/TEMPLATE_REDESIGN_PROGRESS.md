@@ -613,3 +613,8 @@ Zakres obejmuje AutoMoto, District, Velmira, Nordivo, Lullora, Bawiloo, Volto, F
 - [x] Edycja produktu, sekcja Warianty → Zdjęcia wariantów przy co najmniej dwóch zapisanych zdjęciach. Powiązanie wartości opcji z UUID zdjęcia przechowywane w JSON opcji. Import zachowuje przypisania.
 - [x] 13 szablonów, Chromium 390 px i testowe API. Wybór dostępnego i niedostępnego wariantu oraz powrót, zdjęcie główne, powiększenie, cena, blokada zakupu. 146 testów silnika i 4 runtime. Kompilacja panelu, storefrontu i zmienionych klas Java.
 - [ ] Zapis i odczyt przez panel z rzeczywistą bazą, publikacja oraz test na urządzeniu. Przypisanie dotyczy wartości opcji, nie kombinacji kilku cech.
+
+### Etap 1 — tabela rozmiarów
+- [x] Edycja produktu → Warianty → Tabela rozmiarów. Opis wymiarów do 200 znaków dla każdej wartości opcji. Brak danych ukrywa tabelę, puste lub usunięte wartości nie tworzą wierszy.
+- [x] 13 szablonów, 13 szerokości 320–1920 px, Chromium i dane testowe. Wybór z tabeli, zmiana ceny, ponowne otwarcie, Escape i powrót fokusu. Kompilacja panelu, storefrontu i zmienionych klas Java, testy silnika i runtime.
+- [ ] Zapis i odczyt na działającym sklepie z bazą. Następnie dostępność i przewidywana dostawa.

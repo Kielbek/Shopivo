@@ -26,15 +26,17 @@ public final class CatalogViews {
      * capacities…), {@code color} as colour swatches; {@code colors} maps a value to {@code #rrggbb}.
      * Options saved before types existed get {@code color} when named like a colour.
      */
-    public record OptionView(String name, List<String> values, String type, Map<String, String> colors, Map<String, UUID> imageIds) {
+    public record OptionView(String name, List<String> values, String type, Map<String, String> colors, Map<String, UUID> imageIds,
+            Map<String, String> measurements) {
         public OptionView(String name, List<String> values, String type, Map<String, String> colors) {
-            this(name, values, type, colors, Map.of());
+            this(name, values, type, colors, Map.of(), Map.of());
         }
 
         public OptionView {
             type = OptionTypes.type(type, name);
             colors = colors == null ? Map.of() : colors;
             imageIds = imageIds == null ? Map.of() : imageIds;
+            measurements = measurements == null ? Map.of() : measurements;
         }
 
         public OptionView(String name, List<String> values) {

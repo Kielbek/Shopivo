@@ -1127,6 +1127,33 @@
     if (box) syncVariantPicker(box, true);
     else if (e.target instanceof Element && e.target.matches('[data-shop-add-form] select[name="variant"]')) syncVariantSelect(e.target);
   });
+  document.addEventListener('click', event => {
+    const button = event.target instanceof Element && event.target.closest('.shop-size-guide button');
+    if (!button) return;
+    const guide = button.closest('.shop-size-guide');
+    const dialog = guide.querySelector('dialog');
+    const group = guide.closest('[data-shop-option]');
+    const inputs = [...group.querySelectorAll('input[type="radio"]')];
+    if (button.hasAttribute('data-size-open')) {
+      for (const row of dialog.querySelectorAll('[data-size-value]')) {
+        const input = inputs.find(el => el.value === row.dataset.sizeValue);
+        row.setAttribute('aria-pressed', String(!!input?.checked));
+        row.disabled = !input || input.disabled;
+        row.title = input?.getAttribute('aria-label') || '';
+        row.setAttribute('aria-label', row.title || row.textContent);
+      }
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      return;
+    }
+    dialog.close();
+    if (button.hasAttribute('data-size-value')) {
+      const input = inputs.find(el => el.value === button.dataset.sizeValue);
+      input?.click();
+      input?.focus({ preventScroll: true });
+    }
+  });
+
   document.querySelectorAll('[data-shop-variants]').forEach(syncVariantPicker);
 
   // Product media use the theme's own thumbnails and native modal. One index drives

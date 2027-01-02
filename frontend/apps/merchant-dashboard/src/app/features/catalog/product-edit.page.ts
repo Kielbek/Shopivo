@@ -282,6 +282,23 @@ function emptyVariant(): VariantRow {
 
             <sv-card id="options-panel" tabindex="-1" heading="Warianty">
               <sv-variant-options [limit]="variantLimit" [options]="options()" (optionsChange)="options.set($event); rebuild()" [industry]="industries()" [disabled]="!canWrite" />
+              @if (options().length) {
+                <details class="mt-4 border-t border-line">
+                  <summary class="cursor-pointer py-3 text-sm font-semibold">Tabela rozmiarów</summary>
+                  <p class="mb-3 text-sm">Wpisz wymiary wraz z jednostkami. Puste wiersze nie pojawią się w sklepie.</p>
+                  @for (option of options(); track $index; let i = $index) {
+                    @for (value of option.values; track value) {
+                      <label class="grid items-center gap-2 py-2 text-sm sm:grid-cols-[1fr_2fr]">
+                        <span class="break-words">{{ option.name }} · {{ value }}</span>
+                        <input class="sv-input" maxlength="200" [disabled]="!canWrite"
+                          placeholder="Np. klatka 96–100 cm, talia 80–84 cm"
+                          [value]="option.measurements?.[value] ?? ''"
+                          (input)="setMeasurement(i, value, $any($event.target).value)" />
+                      </label>
+                    }
+                  }
+                </details>
+              }
               @if (options().length && images().length > 1) {
                 <details class="mt-4 border-t border-line">
                   <summary class="cursor-pointer py-3 text-sm font-semibold">Zdjęcia wariantów</summary>
@@ -705,7 +722,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     this.length = first?.lengthMm ?? null;
     this.width = first?.widthMm ?? null;
     this.height = first?.heightMm ?? null;
-    this.options.set(p.options.map((o) => ({ name: o.name, values: [...o.values], type: o.type, imageIds: o.imageIds, colors: { ...(o.colors ?? {}) } })));
+    this.options.set(p.options.map((o) => ({ name: o.name, values: [...o.values], type: o.type, imageIds: o.imageIds, measurements: o.measurements, colors: { ...(o.colors ?? {}) } })));
     this.categoryIds.set(p.categories.map((c) => c.id));
     this.images.set(p.images ?? []);
     this.variants.set(p.variants.map((v) => ({
@@ -885,6 +902,12 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     if (!(await this.router.navigate(path, { replaceUrl, queryParams }))) this.leaving = false;
   }
 
+  protected setMeasurement(index: number, value: string, text: string): void {
+    this.options.update(rows => rows.map((row, i) => i === index
+      ? { ...row, measurements: { ...row.measurements, [value]: text } } : row));
+    this.changes.touch();
+  }
+
   protected assignPhoto(index: number, value: string, id: string): void {
     this.options.update(rows => rows.map((row, i) => {
       if (i !== index) return row;
@@ -895,14 +918,16 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     this.changes.touch();
   }
 
-  private parsedOptions(): { name: string; values: string[]; type: 'text' | 'color'; imageIds: Record<string, string>; colors: Record<string, string> }[] {
+  private parsedOptions(): { name: string; values: string[]; type: 'text' | 'color'; imageIds: Record<string, string>; measurements: Record<string, string>; colors: Record<string, string> }[] {
     return this.options()
       .map((o) => {
         const values = [...new Set(o.values.map((v) => v.trim()).filter(Boolean))];
         const type = optionType(o);
         const imageIds = Object.fromEntries(Object.entries(o.imageIds ?? {}).filter(([value, id]) =>
           values.includes(value) && this.images().some(image => image.id === id)));
-        return { name: o.name.trim(), values, type, imageIds, colors: type === 'color' ? optionColors(o, values) : {} };
+        const measurements = Object.fromEntries(Object.entries(o.measurements ?? {}).filter(([value, text]) =>
+          values.includes(value) && text.trim()));
+        return { name: o.name.trim(), values, type, imageIds, measurements, colors: type === 'color' ? optionColors(o, values) : {} };
       })
       .filter((o) => o.name && o.values.length);
   }

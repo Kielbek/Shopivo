@@ -5,7 +5,7 @@ import { ButtonComponent, icons } from '@shopivo/shared-ui';
 import { OPTION_PRESETS, OptionPreset, presetsFor } from './industries';
 
 /** `type` unset = guessed from the name (Kolor → swatches); `colors`: value → #rrggbb (set by the merchant). */
-export interface OptionRow { name: string; values: string[]; type?: 'text' | 'color'; imageIds?: Record<string, string>; colors?: Record<string, string>; }
+export interface OptionRow { name: string; values: string[]; type?: 'text' | 'color'; imageIds?: Record<string, string>; measurements?: Record<string, string>; colors?: Record<string, string>; }
 
 export const MAX_OPTIONS = 3;
 const MAX_VALUES = 50;

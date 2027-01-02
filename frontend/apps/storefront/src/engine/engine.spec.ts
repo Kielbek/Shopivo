@@ -1631,12 +1631,13 @@ describe('variant choice', () => {
       priceMinor: price, compareAtMinor: price === 3400 ? 5000 : null, lowestPrice30dMinor: price === 3400 ? 3400 : null, available,
       optionValues: { Rozmiar: size, Kolor: color } });
     const product = toProductDetail({ id: 'p1', slug: 'bluza', name: 'Bluza', description: null, brand: null, currency: 'PLN',
-      options: [{ name: 'Rozmiar', values: ['45', '46'], type: 'text' },
+      options: [{ name: 'Rozmiar', values: ['45', '46'], type: 'text', measurements: { '45': ' 29 cm ', '46': '  ', '47': '31 cm' } },
         { name: 'Kolor', values: ['Czarny', 'Mięta"x', 'Tęcza'], type: 'color', imageIds: { Czarny: 'back', 'Tęcza': 'deleted' }, colors: { 'Mięta"x': '#A7F3D0', 'Tęcza': 'multi' } }],
       variants: [v('v1', '45', 'Czarny', 3400), v('v2', '46', 'Czarny', 3900), v('v3', '45', 'Mięta"x', 3400, false), v('v4', '46', 'Tęcza', 3900)],
       images: ['front', 'back'].map(id => ({ id, width: 900, height: 900, alt: id, urls: { w400: '/small.jpg', w1200: '/' + id + '.jpg' } })),
       breadcrumbs: [], seoTitle: null, seoDescription: null });
     expect(product.options[1].values.map(value => value.photo)).toEqual([2, null, null]);
+    expect(product.options[0].measurements).toEqual([{ value: '45', text: '29 cm' }]);
     expect(product.selected_variant_id).toBe(''); // the customer chooses
     // saved colour, palette by name, nothing for an unknown name (shown as text, no rainbow)
     expect(product.options[1].values.map((x) => x.color)).toEqual(['#1c1c1c', '#a7f3d0', null]);
@@ -1647,6 +1648,8 @@ describe('variant choice', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [] }, cart: toCart(null), head: '', footer: '' });
+      expect(html.match(/data-size-open/g), p.code).toHaveLength(1);
+      expect(html, p.code).toContain('data-size-value="45"');
       expect(html, p.code).toContain('data-option-photo="2"');
       expect(html, p.code).toContain('data-shop-variant-omnibus="v2"');
       expect(html, p.code).not.toContain('id="opinie"');
@@ -1665,6 +1668,7 @@ describe('variant choice', () => {
       expect(html, p.code).not.toContain('data-product-dock');
       expect(html, p.code).toContain('data-photo-step=');
       expect(fallback, p.code).not.toContain('data-photo-step=');
+      expect(fallback, p.code).not.toContain('data-size-open');
       expect(html, p.code).not.toContain('<select class="field" name="variant"');
       expect(html, p.code).not.toMatch(/<select[^>]*name="variant"/);
       expect(html, p.code).toContain('<span class="shop-option__text">45</span>');
